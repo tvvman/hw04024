@@ -1,0 +1,51 @@
+# Hollow County
+
+An open-world zombie survival game for Roblox: scavenge, fight, form factions, survive.
+Built **server-authoritative**: the client only *asks*, the server *decides*. That's how we keep cheaters out.
+
+## Quick start
+
+1. Set up your tools once: **[docs/01-SETUP.md](docs/01-SETUP.md)** (Rojo, Studio plugin, Git, VS Code).
+2. In this folder run `rojo serve`, then in Studio click **Plugins → Rojo → Connect**.
+3. Press **Play**. In Studio you spawn with all 4 guns next to a shooting range.
+4. Test the gun system: **[docs/02-GUN-SYSTEM.md](docs/02-GUN-SYSTEM.md)**.
+
+## Controls
+
+| Action | Keyboard / mouse | Gamepad |
+|---|---|---|
+| Shoot | Left click | R2 |
+| Reload / clear jam | R | X |
+| First / third person | V | R3 |
+| Switch gun | 1-4 | L1 / R1 (hotbar) |
+
+## Project layout
+
+```
+src/
+  server/   -> ServerScriptService.Server       (all game rules, never visible to players)
+    Main.server.luau        starts every system
+    Services/               one module per game system (WeaponService, ...)
+    Security/               Guard (remote checks), RateLimiter, FlagLog
+    Weapons/                factory, hit validation, damage, projectiles
+    Inventory/              AmmoBank (temporary until system #3)
+    Dev/                    Studio-only shooting range
+  shared/   -> ReplicatedStorage.Shared          (config + remote list, readable by both sides)
+  client/   -> StarterPlayerScripts.Client       (input, camera, HUD, effects only)
+    UI/Theme.luau           the game's UI style: use it for every new menu
+docs/       setup + testing guides, roadmap
+```
+
+## Build order
+
+- [x] Project setup (Rojo, Git, tooling)
+- [x] 1. Server-side guns (pistol, rifle, shotgun, crossbow) with hit validation + jamming
+- [ ] 2. Zombie AI (wander, sight + sound, hordes, throwable distractions)
+- [ ] 3. Loot spawns + inventory + DataStore saving
+- [ ] 4. Factions (custom ranks/permissions, banner respawns with cooldown)
+- [ ] 5. Team ping on G (faction-only)
+- [ ] 6. Vehicles (car + motorcycle)
+- [ ] 7. The island map
+- [ ] Movement anti-cheat (speed / teleport / noclip) + admin tools (reports, flag log panel, Ban API)
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan and the original setting.

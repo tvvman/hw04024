@@ -1,0 +1,66 @@
+--[[
+	Remotes
+	The ONE place where all RemoteEvents are listed. The server creates them on startup;
+	clients wait for them. Use Remotes.event("Name") or Remotes.unreliable("Name").
+
+	Remember: anything a client sends can be faked by a cheater. Every client -> server
+	remote MUST be connected through Server/Security/Guard (rate limit + type checks).
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local FOLDER_NAME = "Remotes"
+
+local DEFINITIONS: { [string]: string } = {
+	-- client -> server (requests)
+	WeaponFire = "RemoteEvent", -- (origin: Vector3, direction: Vector3, claimedPart: BasePart?)
+	WeaponAction = "RemoteEvent", -- (action: "Reload" | "Unjam")
+
+	-- server -> client (results / effects)
+	HitConfirm = "RemoteEvent", -- (damage: number, headshot: boolean, killed: boolean)
+	WeaponNotice = "RemoteEvent", -- (notice: string)
+	ShotFx = "UnreliableRemoteEvent", -- (weaponId, origin, endPoints)
+	ProjectileFx = "UnreliableRemoteEvent", -- (weaponId, origin, velocity, shooter)
+}
+
+local folder: Folder
+if RunService:IsServer() then
+	folder = ReplicatedStorage:FindFirstChild(FOLDER_NAME) :: Folder
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = FOLDER_NAME
+		folder.Parent = ReplicatedStorage
+	end
+	for name, className in DEFINITIONS do
+		if not folder:FindFirstChild(name) then
+			local remote = Instance.new(className)
+			remote.Name = name
+			remote.Parent = folder
+		end
+	end
+else
+	folder = ReplicatedStorage:WaitForChild(FOLDER_NAME) :: Folder
+end
+
+local function find(name: string): Instance
+	assert(DEFINITIONS[name], "Unknown remote '" .. name .. "'. Add it to DEFINITIONS in Shared/Net/Remotes.")
+	local remote = folder:FindFirstChild(name)
+	if not remote then
+		remote = folder:WaitForChild(name, 10)
+	end
+	assert(remote, "Remote '" .. name .. "' was not created by the server")
+	return remote
+end
+
+local Remotes = {}
+
+function Remotes.event(name: string): RemoteEvent
+	return find(name) :: RemoteEvent
+end
+
+function Remotes.unreliable(name: string): UnreliableRemoteEvent
+	return find(name) :: UnreliableRemoteEvent
+end
+
+return Remotes

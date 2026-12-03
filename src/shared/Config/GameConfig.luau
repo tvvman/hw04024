@@ -1,0 +1,37 @@
+--[[
+	GameConfig
+	Global tuning values. Change numbers here instead of inside the systems.
+	Shared = both the server and the clients can read it (never put secrets here).
+]]
+
+local GameConfig = {
+	PvPEnabled = true,
+
+	-- Helpers that ONLY work inside Roblox Studio playtests. They are ignored in the live game.
+	Dev = {
+		GiveAllWeaponsInStudio = true,
+		SpawnShootingRangeInStudio = true,
+		StartingAmmo = {
+			["9mm"] = 72,
+			["556"] = 150,
+			["12ga"] = 36,
+			["Bolt"] = 12,
+		},
+	},
+
+	AntiCheat = {
+		-- Extra shots a player may "bank" to absorb network jitter. The long-run fire rate is still exact.
+		FireRateBurstAllowance = 2,
+		-- How far (studs) the shot origin may be from where the server sees the player's head.
+		MaxOriginOffset = 5,
+		-- Lag compensation window cap in seconds (fast movers + high ping get a bit more slack, up to this).
+		MaxLagCompensation = 0.4,
+		-- Lag compensation for hits the client reports: max distance from the bullet line to the body part.
+		ClaimedHitTolerance = 3.5,
+		-- How many suspicious events within StrikeWindow seconds before a flag is written to the log.
+		StrikeThreshold = 3,
+		StrikeWindow = 10,
+	},
+}
+
+return GameConfig

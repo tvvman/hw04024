@@ -1,0 +1,9 @@
+# Studio lock files and local builds
+*.rbxl.lock
+*.rbxlx.lock
+/build/
+sourcemap.json
+
+# OS / editor junk
+.DS_Store
+Thumbs.db

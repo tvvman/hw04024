@@ -1,0 +1,46 @@
+# Roadmap & world bible
+
+## The rule: inspired, not copied
+
+Hollow County plays like the survival games our players love (loot, factions, zombies,
+PvP, community servers) but every name, place, character and asset is **ours**.
+Don't use names from the TV show or other games (no "walkers", no famous towns or characters,
+no copied maps/logos/models). Players who know the genre will feel at home anyway.
+
+**Our zombies:** *the Hollow* ("a Hollow", "Hollows"), which ties into the county's name.
+
+## The island (system #7): original locations
+
+A large island in the American South, cut off after the outbreak. Roads link everything;
+a river and a ring road make natural routes and ambush spots.
+
+| Location | What it is | Loot tier |
+|---|---|---|
+| **Millbrook Farms** | farmland, barns, silos, fields of tall grass | low (food, tools) |
+| **Greystone Correctional** | fenced prison, guard towers, cell blocks | high (guns, armor) |
+| **St. Avery Medical Center** | multi-floor hospital | medical |
+| **Copperhead Quarry** | open pit, machinery, cliffs | tools, explosives |
+| **Hollow County Sheriff's Office** | police station, armory (keycard) | guns, ammo |
+| **Lucky Pines Motel** | roadside motel + gas station | mixed |
+| **Fort Haven** | walled town, safe-ish trading hub | mixed |
+| **Radio tower / National Guard checkpoint** | military | high, contested |
+
+## Systems (build order)
+
+1. ✅ **Guns**: server hit validation, falloff, headshots, jamming, crossbow projectile
+2. **The Hollow (zombie AI)**: wander → hear (gunshots use `noiseRadius`) → see → chase; hordes;
+   throw bottles/rocks to make noise and pull them away (server-simulated like the crossbow bolt)
+3. **Loot + inventory + saving**: server-only inventory, DataStore with session locking, loot respawn timers
+4. **Factions**: create/join, owner-made ranks with permissions, faction banners as respawn points
+   with a **respawn cooldown timer** (stops a team respawning instantly on a fight)
+5. **Team ping (G)**: visible to faction members only
+6. **Vehicles**: car + motorcycle (fuel, damage, server-owned when parked)
+7. **The island map**
+8. **Movement anti-cheat**: speed, teleport and noclip (inside walls) checks, rubber-band + flag
+9. **Admin tools**: report button, flag log panel, kick/ban with Roblox Ban API, whitelisted admin commands
+
+## Ideas for later (players ask for these)
+
+Bleeding + bandages · private storage boxes · seasons/weather · military supply drops (plane flyover) ·
+handcuffs / hands-up robbing · community servers with editable rules · weapon condition + cleaning kits ·
+proximity chat + walkie-talkie · console action wheel
