@@ -317,7 +317,7 @@ local function sign(b: Builder, text: string, size: Vector3, cf: CFrame, board: 
 	label.Size = UDim2.fromScale(1, 1)
 	label.Text = text
 	label.TextScaled = true
-	label.FontFace = Font.fromEnum(Enum.Font.Arcade)
+	label.FontFace = Font.fromEnum(Enum.Font.RobotoMono)
 	label.TextColor3 = textColor
 	label.Parent = gui
 end

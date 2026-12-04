@@ -1,9 +1,10 @@
 --[[
 	Theme
-	One look for every piece of UI in the game (docs/STYLE-GUIDE.md section 7):
-	  - pixel style: one pixel font (Arcade), hard edges
-	  - dark semi-transparent panels with a thin 1px grey border, sharp corners
-	  - no big rounded cartoon buttons; strong colour only for accents (red / green / yellow)
+	One look for every piece of UI in the game (docs/STYLE-GUIDE.md section 0, realistic style):
+	  - one monospace font (Roboto Mono), off-white text
+	  - dark semi-transparent panels, a thin 1px brown-grey border, small 4px rounded corners
+	  - muted amber for highlights, dried-blood red for buttons, damage and alerts
+	  - no cartoon buttons, no emojis
 	  - key prompts drawn as a small bordered box with the key inside: [F] Search crate
 	Build new menus with these helpers so the whole game stays consistent.
 ]]
@@ -11,19 +12,20 @@
 local Theme = {}
 
 Theme.Colors = {
-	Panel = Color3.fromRGB(12, 12, 12),
-	PanelLight = Color3.fromRGB(28, 28, 28),
-	Stroke = Color3.fromRGB(62, 62, 62),
-	StrokeLight = Color3.fromRGB(150, 150, 145),
-	Text = Color3.fromRGB(232, 232, 230),
-	TextDim = Color3.fromRGB(150, 152, 155),
-	Accent = Color3.fromRGB(140, 22, 22),
-	AccentBright = Color3.fromRGB(196, 38, 38),
+	Panel = Color3.fromRGB(15, 15, 12),
+	PanelLight = Color3.fromRGB(32, 30, 26),
+	Stroke = Color3.fromRGB(58, 52, 44),
+	StrokeLight = Color3.fromRGB(140, 132, 118),
+	Text = Color3.fromRGB(232, 228, 220),
+	TextDim = Color3.fromRGB(150, 144, 132),
+	Accent = Color3.fromRGB(122, 31, 31), -- dried blood: buttons, alerts
+	AccentBright = Color3.fromRGB(200, 150, 58), -- muted amber: underlines, highlights
 	Warn = Color3.fromRGB(214, 140, 52),
 	Good = Color3.fromRGB(116, 186, 98),
 }
 
-Theme.PanelTransparency = 0.3
+Theme.PanelTransparency = 0.15
+Theme.Corner = 4
 
 -- Weapon / item condition colours (style guide section 6)
 Theme.ConditionColors = {
@@ -33,13 +35,19 @@ Theme.ConditionColors = {
 	Broken = Color3.fromRGB(210, 62, 58),
 }
 
--- Pixel style (docs/STYLE-GUIDE.md section 0): one pixel font for all UI text.
-local PIXEL_FONT = Font.fromEnum(Enum.Font.Arcade)
+-- Realistic style (docs/STYLE-GUIDE.md section 0): one plain monospace font.
 Theme.Fonts = {
-	Bold = PIXEL_FONT,
-	Medium = PIXEL_FONT,
-	Regular = PIXEL_FONT,
+	Bold = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Bold),
+	Medium = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Medium),
+	Regular = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Regular),
 }
+
+local function corner(parent: GuiObject)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, Theme.Corner)
+	c.Parent = parent
+end
+Theme.corner = corner
 
 -- Shared screen layout so HUD pieces line up (pixels)
 Theme.Layout = {
@@ -71,6 +79,7 @@ function Theme.panel(props: { [string]: any }?): Frame
 	frame.BackgroundTransparency = Theme.PanelTransparency
 	frame.BorderSizePixel = 0
 	Theme.stroke(frame)
+	corner(frame)
 	apply(frame, props)
 	return frame
 end
@@ -139,6 +148,7 @@ function Theme.button(text: string, primary: boolean?, props: { [string]: any }?
 	local hover = if primary then Theme.Colors.AccentBright else Theme.Colors.PanelLight
 	button.BackgroundColor3 = base
 	button.BackgroundTransparency = if primary then 0 else Theme.PanelTransparency
+	corner(button)
 	Theme.stroke(button, if primary then Color3.fromRGB(90, 14, 14) else Theme.Colors.Stroke)
 
 	if primary then

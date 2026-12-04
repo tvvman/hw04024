@@ -1,7 +1,7 @@
 --[[
 	CameraController  (docs/STYLE-GUIDE.md section 4)
 
-	  Default      third person, behind and above, fairly far back (whole body + surroundings)
+	  Default      first person (realistic style); V switches to third person behind and above
 	  Z            shift-lock on/off: mouse locked to the screen centre, character turns with the
 	               camera and is offset slightly to the side (for strafing / aiming)
 	  V            first person / third person ("Perspective")
@@ -30,7 +30,7 @@ local NORMAL_FOV = 70
 
 local CameraController = {}
 
-local firstPerson = false
+local firstPerson = true -- realistic style: first person by default, V for third person
 local shiftLock = false
 local gunEquipped = false
 local aiming = false
@@ -44,6 +44,13 @@ local changedCallbacks: { () -> () } = {}
 local kickPitch, kickYaw = 0, 0
 local appliedPitch, appliedYaw = 0, 0
 local shake = 0
+
+-- movement feel (style guide section 0): head bob, sprint FOV, slide tilt
+local SPRINT_FOV_BONUS = 5
+local SLIDE_TILT = 8 -- degrees the view tips back while sliding
+local BOB_VERTICAL, BOB_SIDE = 0.05, 0.02 -- studs at walking speed
+local bobTime = 0
+local slidePitch = 0
 
 local function getHumanoidAndRoot(): (Humanoid?, BasePart?)
 	local character = player.Character
@@ -136,7 +143,14 @@ local function updateFeel(dt: number)
 	local camera = Workspace.CurrentCamera
 
 	local normalFov = Settings.get("FieldOfView") or NORMAL_FOV
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local stance = character and character:GetAttribute("Stance")
+	local moving = humanoid ~= nil and humanoid.MoveDirection.Magnitude > 0.1 and humanoid.Health > 0
 	local targetFov = if aiming then Effects.AimFieldOfView * normalFov / NORMAL_FOV else normalFov
+	if not aiming and stance == "Sprint" and moving then
+		targetFov += SPRINT_FOV_BONUS
+	end
 	camera.FieldOfView += (targetFov - camera.FieldOfView) * math.min(1, dt * 14)
 
 	-- recoil: the camera modules read the current camera angle each frame, so we only add the
@@ -151,13 +165,27 @@ local function updateFeel(dt: number)
 	-- roll is not kept by the camera modules, so it is applied fresh every frame
 	local roll = if shake > 0 then (math.random() * 2 - 1) * shake * 0.6 else 0
 
-	local targetPitch, targetYaw = kickPitch + jitterPitch, kickYaw + jitterYaw
+	slidePitch += ((if stance == "Slide" then SLIDE_TILT else 0) - slidePitch) * math.min(1, dt * 10)
+	local targetPitch, targetYaw = kickPitch + jitterPitch + slidePitch, kickYaw + jitterYaw
 	local deltaPitch, deltaYaw = targetPitch - appliedPitch, targetYaw - appliedYaw
 	appliedPitch, appliedYaw = targetPitch, targetYaw
 
-	if deltaPitch ~= 0 or deltaYaw ~= 0 or roll ~= 0 then
+	-- head bob in first person (position is rebuilt by Roblox every frame, so it never adds up)
+	local bob = CFrame.identity
+	if firstPerson and moving and humanoid and not humanoid.Sit and stance ~= "Slide" then
+		local speedScale = math.clamp(humanoid.WalkSpeed / 16, 0.4, 1.6)
+		bobTime += dt * 8 * speedScale
+		bob = CFrame.new(
+			math.cos(bobTime / 2) * BOB_SIDE * speedScale,
+			math.abs(math.sin(bobTime)) * BOB_VERTICAL * speedScale,
+			0
+		)
+	end
+
+	if deltaPitch ~= 0 or deltaYaw ~= 0 or roll ~= 0 or bob ~= CFrame.identity then
 		camera.CFrame = camera.CFrame
 			* CFrame.Angles(math.rad(deltaPitch), math.rad(deltaYaw), math.rad(roll))
+			* bob
 	end
 end
 

@@ -89,7 +89,7 @@ function BannerService.place(info: BannerInfo, position: Vector3)
 	text.Text = info.name
 	text.TextColor3 = Color3.fromRGB(230, 230, 228)
 	text.TextStrokeTransparency = 0.5
-	text.FontFace = Font.fromEnum(Enum.Font.Arcade) -- pixel style
+	text.FontFace = Font.fromEnum(Enum.Font.RobotoMono)
 	text.TextSize = 14
 	text.Parent = label
 	label.Parent = pole
