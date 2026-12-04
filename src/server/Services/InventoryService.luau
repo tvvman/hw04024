@@ -1,0 +1,828 @@
+--[[
+	InventoryService  (System #3)
+	Your items exist ONLY here on the server:
+	  Direct Storage   20 slots (backpacks that add more storage come later)
+	  Hotbar           5 slots for weapons and throwables; each hotbar item becomes a Tool you can hold
+	The client gets a copy to draw the inventory screen (InventorySync) and can only ASK to move,
+	drop, use or loot items (InventoryAction). Every request is checked: does the item exist, is it
+	yours, is the container close enough, is there room?
+
+	Death: everything you carry goes into your body, which others can search. You respawn empty
+	(in Studio you get the test kit again).
+	Saving: DataService, on leave, every 90 s and when the server shuts down.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Shared = game:GetService("ReplicatedStorage").Shared
+local GameConfig = require(Shared.Config.GameConfig)
+local Items = require(Shared.Config.Items)
+local Remotes = require(Shared.Net.Remotes)
+
+local Server = script.Parent.Parent
+local Guard = require(Server.Security.Guard)
+local FlagLog = require(Server.Security.FlagLog)
+local Container = require(Server.Inventory.Container)
+local DataService = require(Server.Services.DataService)
+local LootService = require(Server.Services.LootService)
+
+local POCKETS_CAPACITY = 20
+local HOTBAR_SIZE = 5
+local GROUND_RADIUS = 10
+local AUTOSAVE_INTERVAL = 90
+
+type Item = Container.Item
+
+type ToolKind = {
+	make: (player: Player, item: Item) -> Tool?,
+	save: ((tool: Tool, item: Item) -> ())?, -- copy the tool's state (e.g. magazine) back into the item
+}
+
+type State = {
+	pockets: Container.Container,
+	hotbar: { Item | false },
+	tools: { [string]: Tool }, -- item uid -> its Tool
+	open: LootService.LootContainer?,
+	loaded: boolean,
+	saveEnabled: boolean,
+	syncQueued: boolean,
+	openUiNext: boolean,
+}
+
+local InventoryService = {}
+
+local states: { [Player]: State } = {}
+local toolKinds: { [string]: ToolKind } = {}
+local syncRemote = Remotes.event("InventorySync")
+
+---------------------------------------------------------------------------------------------------
+-- tools (hotbar items you can hold)
+---------------------------------------------------------------------------------------------------
+
+-- WeaponService / ThrowableService tell us how to turn their items into Tools.
+function InventoryService.registerToolKind(category: string, kind: ToolKind)
+	toolKinds[category] = kind
+end
+
+local function kindOf(item: Item): ToolKind?
+	local def = Items.get(item.id)
+	return def and toolKinds[def.category]
+end
+
+local function saveToolState(item: Item, tool: Tool?)
+	local kind = kindOf(item)
+	if tool and kind and kind.save then
+		kind.save(tool, item)
+	end
+end
+
+-- Copies the state of every held tool (magazine etc.) back into the items.
+local function flushTools(state: State)
+	for _, item in state.hotbar do
+		if item then
+			saveToolState(item, state.tools[item.uid])
+		end
+	end
+end
+
+local function destroyTool(state: State, uid: string)
+	local tool = state.tools[uid]
+	state.tools[uid] = nil
+	if tool then
+		tool:Destroy()
+	end
+end
+
+-- Makes sure every hotbar item has a Tool (in the right slot) and nothing else does.
+local function refreshTools(player: Player, state: State)
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	local keep: { [string]: boolean } = {}
+	for slot, item in state.hotbar do
+		if item then
+			keep[item.uid] = true
+			local tool = state.tools[item.uid]
+			if not tool or not tool.Parent then
+				local kind = kindOf(item)
+				tool = kind and kind.make(player, item)
+				if tool and backpack then
+					tool:SetAttribute("ItemUid", item.uid)
+					tool:SetAttribute("HotbarSlot", slot)
+					tool.Parent = backpack
+					state.tools[item.uid] = tool
+				end
+			elseif tool then
+				tool:SetAttribute("HotbarSlot", slot)
+			end
+		end
+	end
+	for uid, tool in state.tools do
+		if not keep[uid] then
+			state.tools[uid] = nil
+			tool:Destroy()
+		end
+	end
+end
+
+---------------------------------------------------------------------------------------------------
+-- sync to the client
+---------------------------------------------------------------------------------------------------
+
+local function updateAmmoAttributes(player: Player, state: State)
+	local totals: { [string]: number } = {}
+	for _, item in state.pockets.items do
+		local def = Items.get(item.id)
+		if def and def.ammoType then
+			totals[def.ammoType] = (totals[def.ammoType] or 0) + item.count
+		end
+	end
+	for _, def in Items.all() do
+		if def.ammoType then
+			player:SetAttribute("Ammo_" .. def.ammoType, totals[def.ammoType] or 0)
+		end
+	end
+end
+
+local function buildSnapshot(player: Player, state: State)
+	local hotbar = {}
+	for slot = 1, HOTBAR_SIZE do
+		local item = state.hotbar[slot]
+		hotbar[slot] = if item then table.clone(item) else false
+	end
+
+	local looting = nil
+	local open = state.open
+	if open then
+		looting = {
+			key = open.key,
+			name = open.name,
+			isBody = open.isBody,
+			used = open.container:used(),
+			capacity = if open.isBody then 0 else open.container.capacity,
+			items = open.container:snapshot(),
+		}
+	end
+
+	local groundItems = {}
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		for _, entry in LootService.groundNear(root.Position, GROUND_RADIUS) do
+			table.insert(groundItems, table.clone(entry.item))
+		end
+	end
+
+	return {
+		pockets = {
+			used = state.pockets:used(),
+			capacity = state.pockets.capacity,
+			items = state.pockets:snapshot(),
+		},
+		hotbar = hotbar,
+		looting = looting,
+		ground = groundItems,
+	}
+end
+
+-- Sends the player a fresh copy of their inventory (batched: many changes in one frame = one message).
+function InventoryService.sync(player: Player, openUi: boolean?)
+	local state = states[player]
+	if not state then
+		return
+	end
+	state.openUiNext = state.openUiNext or openUi == true
+	if state.syncQueued then
+		return
+	end
+	state.syncQueued = true
+	task.defer(function()
+		state.syncQueued = false
+		if player.Parent ~= Players then
+			return
+		end
+		updateAmmoAttributes(player, state)
+		refreshTools(player, state)
+		local open = state.openUiNext
+		state.openUiNext = false
+		syncRemote:FireClient(player, buildSnapshot(player, state), open)
+	end)
+end
+
+-- Re-sends everyone who has this container open (someone else took something out of it).
+local function syncViewers(container: LootService.LootContainer)
+	for viewer in container.viewers do
+		InventoryService.sync(viewer)
+	end
+end
+
+---------------------------------------------------------------------------------------------------
+-- giving / ammo (used by other systems)
+---------------------------------------------------------------------------------------------------
+
+local function isEquippable(item: Item): boolean
+	local def = Items.get(item.id)
+	return def ~= nil and (def.category == "Weapon" or def.category == "Throwable")
+end
+
+local function firstFreeHotbarSlot(state: State): number?
+	for slot = 1, HOTBAR_SIZE do
+		if not state.hotbar[slot] then
+			return slot
+		end
+	end
+	return nil
+end
+
+-- Puts an item in the player's inventory. Returns how many didn't fit (0 = all good).
+function InventoryService.give(player: Player, item: Item, toHotbar: boolean?): number
+	local state = states[player]
+	if not state then
+		return item.count
+	end
+	if toHotbar and isEquippable(item) then
+		-- stack onto the same throwable already in the hotbar
+		local def = Items.get(item.id)
+		for _, other in state.hotbar do
+			if other and def and other.id == item.id and other.count < def.stack then
+				local moved = math.min(def.stack - other.count, item.count)
+				other.count += moved
+				item.count -= moved
+			end
+		end
+		local slot = firstFreeHotbarSlot(state)
+		if item.count > 0 and slot then
+			state.hotbar[slot] = item
+			item = Container.newItem(item.id, 0)
+		end
+	end
+	local leftover = if item.count > 0 then state.pockets:add(item) else 0
+	InventoryService.sync(player)
+	return leftover
+end
+
+function InventoryService.countAmmo(player: Player, ammoType: string): number
+	local state = states[player]
+	if not state then
+		return 0
+	end
+	local total = 0
+	for _, item in state.pockets.items do
+		local def = Items.get(item.id)
+		if def and def.ammoType == ammoType then
+			total += item.count
+		end
+	end
+	return total
+end
+
+function InventoryService.takeAmmo(player: Player, ammoType: string, amount: number): number
+	local state = states[player]
+	if not state then
+		return 0
+	end
+	local taken = 0
+	for index = #state.pockets.items, 1, -1 do
+		local item = state.pockets.items[index]
+		local def = Items.get(item.id)
+		if taken < amount and def and def.ammoType == ammoType then
+			local take = math.min(item.count, amount - taken)
+			item.count -= take
+			taken += take
+			if item.count <= 0 then
+				table.remove(state.pockets.items, index)
+			end
+		end
+	end
+	if taken > 0 then
+		InventoryService.sync(player)
+	end
+	return taken
+end
+
+-- A held tool changed its item (e.g. a bottle was thrown): update or remove the hotbar item.
+function InventoryService.toolCountChanged(player: Player, tool: Tool, count: number)
+	local state = states[player]
+	local uid = tool:GetAttribute("ItemUid")
+	if not state or not uid then
+		return
+	end
+	for slot, item in state.hotbar do
+		if item and item.uid == uid then
+			item.count = count
+			if count <= 0 then
+				state.hotbar[slot] = false
+				state.tools[uid] = nil
+			end
+		end
+	end
+	InventoryService.sync(player)
+end
+
+---------------------------------------------------------------------------------------------------
+-- finding items for actions
+---------------------------------------------------------------------------------------------------
+
+type Location = "Pockets" | "Hotbar" | "Looting" | "Ground"
+
+-- Where is this item (from this player's point of view)? Returns location + item + extra info.
+local function locate(player: Player, state: State, uid: string): (Location?, Item?, any)
+	local _, pocketItem = state.pockets:find(uid)
+	if pocketItem then
+		return "Pockets", pocketItem, nil
+	end
+	for slot, item in state.hotbar do
+		if item and item.uid == uid then
+			return "Hotbar", item, slot
+		end
+	end
+	local open = state.open
+	if open then
+		local _, lootItem = open.container:find(uid)
+		if lootItem then
+			if not LootService.inReach(player, open) then
+				return nil, nil, nil
+			end
+			return "Looting", lootItem, open
+		end
+	end
+	local entry = LootService.findGround(uid)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if entry and root and (entry.part.Position - root.Position).Magnitude <= GROUND_RADIUS + 2 then
+		return "Ground", entry.item, entry
+	end
+	return nil, nil, nil
+end
+
+-- Takes `item` out of where it is now (does nothing for Ground until the move succeeded).
+local function detach(state: State, location: Location, item: Item, extra: any)
+	if location == "Pockets" then
+		state.pockets:remove(item.uid)
+	elseif location == "Hotbar" then
+		saveToolState(item, state.tools[item.uid])
+		destroyTool(state, item.uid)
+		state.hotbar[extra :: number] = false
+	elseif location == "Looting" then
+		local open = extra :: LootService.LootContainer
+		open.container:remove(item.uid)
+		LootService.markLooted(open)
+	end
+end
+
+-- Finishes taking a ground item: whole item moved -> remove it from the world; partly -> update.
+local function finishGround(entry: any, leftover: number)
+	if leftover <= 0 then
+		LootService.takeGround(entry)
+	else
+		entry.item.count = leftover
+		LootService.refreshGround(entry)
+	end
+end
+
+---------------------------------------------------------------------------------------------------
+-- actions
+---------------------------------------------------------------------------------------------------
+
+local function moveTo(player: Player, state: State, uid: string, target: string, slot: number?): boolean
+	local location, item, extra = locate(player, state, uid)
+	if not (location and item) then
+		return false
+	end
+	if location == target and target ~= "Hotbar" then
+		return false
+	end
+
+	if target == "Pockets" then
+		if location == "Hotbar" then
+			if state.pockets:used() + Container.sizeOf(item) > state.pockets.capacity then
+				return false
+			end
+			detach(state, location, item, extra)
+			state.pockets:add(item)
+			return true
+		end
+		-- from a container / the ground: move as much as fits (a copy with its own id)
+		local moving = table.clone(item)
+		moving.uid = Container.newItem(item.id).uid
+		local leftover = state.pockets:add(moving)
+		if leftover == item.count then
+			return false -- nothing fitted
+		end
+		if location == "Ground" then
+			finishGround(extra, leftover)
+		elseif leftover > 0 then
+			item.count = leftover -- the rest stays in the container
+			LootService.markLooted(extra)
+		else
+			detach(state, location, item, extra)
+		end
+		return true
+	elseif target == "Hotbar" then
+		if not (slot and slot >= 1 and slot <= HOTBAR_SIZE and isEquippable(item)) then
+			return false
+		end
+		local occupant = state.hotbar[slot]
+		if occupant and occupant.uid == item.uid then
+			return false
+		end
+		if occupant then
+			-- swap: the item already in that slot goes to where the new one came from
+			if location == "Hotbar" then
+				state.hotbar[extra :: number] = occupant
+				state.hotbar[slot] = item
+				return true
+			end
+			if state.pockets:used() + Container.sizeOf(occupant) > state.pockets.capacity then
+				return false
+			end
+			saveToolState(occupant, state.tools[occupant.uid])
+			destroyTool(state, occupant.uid)
+			state.hotbar[slot] = false
+			state.pockets:add(occupant)
+		end
+		if location == "Ground" then
+			finishGround(extra, 0)
+		else
+			detach(state, location, item, extra)
+		end
+		state.hotbar[slot] = item
+		return true
+	elseif target == "Looting" then
+		local open = state.open
+		if not open or not LootService.inReach(player, open) then
+			return false
+		end
+		if location ~= "Pockets" and location ~= "Hotbar" then
+			return false
+		end
+		if open.container:used() + Container.sizeOf(item) > open.container.capacity and not open.isBody then
+			return false
+		end
+		detach(state, location, item, extra)
+		open.container:add(item, open.isBody)
+		return true
+	end
+	return false
+end
+
+local function quickMove(player: Player, state: State, uid: string): boolean
+	local location, item = locate(player, state, uid)
+	if not (location and item) then
+		return false
+	end
+	if location == "Looting" or location == "Ground" then
+		-- weapons / throwables straight into a free hotbar slot, everything else into storage
+		local slot = if isEquippable(item) then firstFreeHotbarSlot(state) else nil
+		if slot then
+			return moveTo(player, state, uid, "Hotbar", slot)
+		end
+		return moveTo(player, state, uid, "Pockets")
+	elseif location == "Pockets" then
+		if state.open and LootService.inReach(player, state.open) then
+			return moveTo(player, state, uid, "Looting")
+		end
+		local slot = if isEquippable(item) then firstFreeHotbarSlot(state) else nil
+		return slot ~= nil and moveTo(player, state, uid, "Hotbar", slot)
+	else -- Hotbar
+		return moveTo(player, state, uid, "Pockets")
+	end
+end
+
+local function dropItem(player: Player, state: State, uid: string): boolean
+	local location, item, extra = locate(player, state, uid)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not (item and root) or (location ~= "Pockets" and location ~= "Hotbar") then
+		return false
+	end
+	detach(state, location, item, extra)
+	LootService.dropPlayerItem(root.Position + root.CFrame.LookVector * 2, item)
+	return true
+end
+
+local function useItem(player: Player, state: State, uid: string): boolean
+	local location, item, extra = locate(player, state, uid)
+	local def = item and Items.get(item.id)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not (item and def and humanoid) or (location ~= "Pockets" and location ~= "Hotbar") then
+		return false
+	end
+	if def.category ~= "Medical" or humanoid.Health <= 0 or humanoid.Health >= humanoid.MaxHealth then
+		return false
+	end
+	humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + (def.heal or 0))
+	item.count -= 1
+	if item.count <= 0 then
+		detach(state, location, item, extra)
+	end
+	return true
+end
+
+local function onAction(player: Player, action: string, uid: string?, target: string?, slot: number?)
+	local state = states[player]
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not (state and state.loaded and humanoid and humanoid.Health > 0) then
+		return
+	end
+
+	if action == "Refresh" then
+		InventoryService.sync(player)
+		return
+	elseif action == "Close" then
+		if state.open then
+			state.open.viewers[player] = nil
+			state.open = nil
+		end
+		InventoryService.sync(player)
+		return
+	end
+	if not uid then
+		return
+	end
+
+	local openBefore = state.open
+	local changed = false
+	if action == "Move" and target then
+		changed = moveTo(player, state, uid, target, slot)
+	elseif action == "QuickMove" then
+		changed = quickMove(player, state, uid)
+	elseif action == "Drop" then
+		changed = dropItem(player, state, uid)
+	elseif action == "Use" then
+		changed = useItem(player, state, uid)
+	end
+
+	if not changed then
+		-- normal when clicking faster than the server answers; repeated nonsense gets noticed
+		FlagLog.strike(player, "BadInventoryAction", action .. " " .. tostring(target))
+	end
+	InventoryService.sync(player)
+	if openBefore then
+		syncViewers(openBefore)
+	end
+end
+
+---------------------------------------------------------------------------------------------------
+-- save data
+---------------------------------------------------------------------------------------------------
+
+local function serializeItem(item: Item)
+	return { id = item.id, count = item.count, mag = item.mag, condition = item.condition }
+end
+
+local function serialize(state: State)
+	flushTools(state)
+	local pockets = {}
+	for _, item in state.pockets.items do
+		table.insert(pockets, serializeItem(item))
+	end
+	local hotbar = {}
+	for slot = 1, HOTBAR_SIZE do
+		local item = state.hotbar[slot]
+		hotbar[slot] = if item then serializeItem(item) else false
+	end
+	return { version = 1, pockets = pockets, hotbar = hotbar }
+end
+
+local function deserializeItem(saved: any): Item?
+	if type(saved) ~= "table" or type(saved.id) ~= "string" or not Items.get(saved.id) then
+		return nil
+	end
+	local count = if type(saved.count) == "number" then math.max(1, math.floor(saved.count)) else 1
+	return Container.newItem(saved.id, count, {
+		mag = if type(saved.mag) == "number" then saved.mag else nil,
+		condition = if type(saved.condition) == "string" then saved.condition else nil,
+	})
+end
+
+local function giveStudioKit(state: State)
+	local kit = GameConfig.Dev.StudioKit
+	for slot, entry in kit.hotbar do
+		if slot <= HOTBAR_SIZE and Items.get(entry.id) then
+			state.hotbar[slot] =
+				Container.newItem(entry.id, entry.count or 1, { condition = entry.condition })
+		end
+	end
+	for _, entry in kit.pockets do
+		if Items.get(entry.id) then
+			state.pockets:add(Container.newItem(entry.id, entry.count or 1))
+		end
+	end
+end
+
+local function isEmpty(state: State): boolean
+	if #state.pockets.items > 0 then
+		return false
+	end
+	for _, item in state.hotbar do
+		if item then
+			return false
+		end
+	end
+	return true
+end
+
+local function save(player: Player, release: boolean)
+	local state = states[player]
+	if state and state.loaded and state.saveEnabled then
+		DataService.save(player, serialize(state), release)
+	end
+end
+
+---------------------------------------------------------------------------------------------------
+-- players
+---------------------------------------------------------------------------------------------------
+
+local function onDied(player: Player, character: Model)
+	local state = states[player]
+	if not state or not state.loaded then
+		return
+	end
+	flushTools(state)
+	local carried: { Item } = {}
+	for _, item in state.pockets.items do
+		table.insert(carried, item)
+	end
+	for slot, item in state.hotbar do
+		if item then
+			table.insert(carried, item)
+			state.hotbar[slot] = false
+		end
+	end
+	table.clear(state.pockets.items)
+	for uid in state.tools do
+		destroyTool(state, uid)
+	end
+	if state.open then
+		state.open.viewers[player] = nil
+		state.open = nil
+	end
+	-- Lose Inventory: everything stays on your body for others to loot
+	LootService.createPlayerBody(character, carried, player.DisplayName)
+	character:Destroy()
+	InventoryService.sync(player)
+	task.spawn(save, player, false)
+end
+
+local function onCharacter(player: Player, character: Model)
+	local state = states[player]
+	if not state then
+		return
+	end
+	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	humanoid.BreakJointsOnDeath = false -- keep the body in one piece so it can become a lootable body
+	humanoid.Died:Connect(function()
+		onDied(player, character)
+	end)
+	if RunService:IsStudio() and GameConfig.Dev.GiveAllWeaponsInStudio and isEmpty(state) then
+		giveStudioKit(state)
+	end
+	table.clear(state.tools) -- the old Backpack (and its tools) is gone after respawning
+	player:WaitForChild("Backpack")
+	InventoryService.sync(player)
+end
+
+local function onPlayerAdded(player: Player)
+	local state: State = {
+		pockets = Container.new("Direct Storage", POCKETS_CAPACITY),
+		hotbar = table.create(HOTBAR_SIZE, false),
+		tools = {},
+		open = nil,
+		loaded = false,
+		saveEnabled = false,
+		syncQueued = false,
+		openUiNext = false,
+	}
+	states[player] = state
+
+	local data, status = DataService.load(player)
+	if player.Parent ~= Players then
+		return
+	end
+	if status == "locked" then
+		player:Kick("Your data is still being saved on another server. Please rejoin in a minute.")
+		return
+	end
+	state.saveEnabled = status == "ok"
+	if type(data) == "table" then
+		for _, saved in (if type(data.pockets) == "table" then data.pockets else {}) do
+			local item = deserializeItem(saved)
+			if item then
+				state.pockets:add(item, true)
+			end
+		end
+		if type(data.hotbar) == "table" then
+			for slot = 1, HOTBAR_SIZE do
+				local item = deserializeItem(data.hotbar[slot])
+				state.hotbar[slot] = if item and isEquippable(item) then item else false
+			end
+		end
+	end
+	state.loaded = true
+
+	player.CharacterAdded:Connect(function(character)
+		onCharacter(player, character)
+	end)
+	if player.Character then
+		task.spawn(onCharacter, player, player.Character)
+	end
+end
+
+---------------------------------------------------------------------------------------------------
+
+function InventoryService.init()
+	Guard.connect(Remotes.event("InventoryAction"), {
+		name = "InventoryAction",
+		rate = 10,
+		burst = 15,
+		args = {
+			Guard.Check.enum({ "Move", "QuickMove", "Drop", "Use", "Refresh", "Close" }),
+			Guard.Check.optional(Guard.Check.string(64)),
+			Guard.Check.optional(Guard.Check.enum({ "Pockets", "Hotbar", "Looting" })),
+			Guard.Check.optional(Guard.Check.integer(1, HOTBAR_SIZE)),
+		},
+	}, onAction)
+
+	LootService.onOpened(function(player, container)
+		local state = states[player]
+		if not (state and state.loaded and LootService.inReach(player, container)) then
+			return
+		end
+		if state.open then
+			state.open.viewers[player] = nil
+		end
+		state.open = container
+		container.viewers[player] = true
+		InventoryService.sync(player, true)
+	end)
+
+	LootService.onPickup(function(player, entry)
+		local state = states[player]
+		if not (state and state.loaded) then
+			return
+		end
+		local item = entry.item
+		local slot = if isEquippable(item) then firstFreeHotbarSlot(state) else nil
+		if slot then
+			moveTo(player, state, item.uid, "Hotbar", slot)
+		else
+			moveTo(player, state, item.uid, "Pockets")
+		end
+		-- still on the ground = no room: open the inventory screen so the player sees why
+		InventoryService.sync(player, LootService.findGround(item.uid) ~= nil)
+	end)
+end
+
+function InventoryService.start()
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		local state = states[player]
+		if state and state.open then
+			state.open.viewers[player] = nil
+		end
+		save(player, true)
+		states[player] = nil
+	end)
+
+	-- close containers you walked away from
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for player, state in states do
+				local open = state.open
+				if open and not LootService.inReach(player, open) then
+					open.viewers[player] = nil
+					state.open = nil
+					InventoryService.sync(player)
+				end
+			end
+		end
+	end)
+
+	-- autosave
+	task.spawn(function()
+		while true do
+			task.wait(AUTOSAVE_INTERVAL)
+			for player in states do
+				task.spawn(save, player, false)
+			end
+		end
+	end)
+
+	game:BindToClose(function()
+		local pending = 0
+		for player in states do
+			pending += 1
+			task.spawn(function()
+				save(player, true)
+				pending -= 1
+			end)
+		end
+		local started = os.clock()
+		while pending > 0 and os.clock() - started < 25 do
+			task.wait(0.2)
+		end
+	end)
+end
+
+return InventoryService

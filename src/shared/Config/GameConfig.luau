@@ -11,13 +11,23 @@ local GameConfig = {
 	Dev = {
 		GiveAllWeaponsInStudio = true,
 		SpawnShootingRangeInStudio = true,
-		-- throwables in the Studio loadout (hotbar has 5 slots: 4 guns + this). Try { Rock = 3 } too.
-		StudioThrowables = { Bottle = 3 },
-		StartingAmmo = {
-			["9mm"] = 72,
-			["556"] = 150,
-			["12ga"] = 36,
-			["Bolt"] = 12,
+		-- What you get in Studio when your inventory is empty (fresh start / after dying).
+		StudioKit = {
+			hotbar = {
+				{ id = "Pistol", condition = "Pristine" },
+				{ id = "Rifle", condition = "Worn" },
+				{ id = "Shotgun", condition = "Pristine" },
+				{ id = "Crossbow", condition = "Pristine" },
+				{ id = "Bottle", count = 3 },
+			},
+			pockets = {
+				{ id = "Ammo9mm", count = 60 },
+				{ id = "Ammo556", count = 60 },
+				{ id = "Ammo556", count = 60 },
+				{ id = "Ammo12ga", count = 24 },
+				{ id = "Bolts", count = 12 },
+				{ id = "Bandage", count = 3 },
+			},
 		},
 	},
 

@@ -16,6 +16,8 @@ Built **server-authoritative**: the client only *asks*, the server *decides*. Th
 
 | Action | Keyboard / mouse | Gamepad |
 |---|---|---|
+| Inventory | TAB | Back |
+| Search / pick up | F | X |
 | Aim | Right mouse (hold) | L2 |
 | Shoot (while aiming) | Right + left mouse | L2 + R2 |
 | Reload / clear jam | R | X |
@@ -35,7 +37,7 @@ src/
     Services/               one module per game system (WeaponService, ...)
     Security/               Guard (remote checks), RateLimiter, FlagLog
     Weapons/                factory, placeholder models, hit validation, damage, projectiles
-    Inventory/              AmmoBank (temporary until system #3)
+    Inventory/              Container (item lists), AmmoBank (guns' view of your ammo items)
     Dev/                    Studio-only shooting range, one-time TerrainBuilder
   shared/   -> ReplicatedStorage.Shared          (config + remote list, readable by both sides)
   client/   -> StarterPlayerScripts.Client       (input, camera, HUD, effects, sounds, animations only)
@@ -50,7 +52,7 @@ default.project.json   Rojo mapping + Lighting (Future, fog, colour grading, blo
 - [x] 1. Server-side guns (pistol, rifle, shotgun, crossbow) with hit validation + jamming
 - [x] Visual polish: lighting, terrain, effects, recoil, sound + animation slots
 - [x] 2. Zombie AI (wander, sight + sound, hordes, throwable distractions): [docs/05-ZOMBIES.md](docs/05-ZOMBIES.md)
-- [ ] 3. Loot spawns + inventory + DataStore saving
+- [x] 3. Loot spawns + inventory + DataStore saving: [docs/06-LOOT-INVENTORY.md](docs/06-LOOT-INVENTORY.md)
 - [ ] 4. Factions (custom ranks/permissions, banner respawns with cooldown)
 - [ ] 5. Team ping on G (faction-only)
 - [ ] 6. Vehicles (car + motorcycle)

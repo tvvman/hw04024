@@ -33,6 +33,7 @@ local firstPerson = false
 local shiftLock = false
 local gunEquipped = false
 local aiming = false
+local uiOpen = false -- a full-screen menu (inventory) is open: free mouse, no aiming
 local wasLocked = false
 local defaultMaxZoom = 32
 local savedZoom = DEFAULT_DISTANCE
@@ -109,7 +110,7 @@ local function updateCharacter(dt: number)
 		return
 	end
 
-	local usable = humanoid.Health > 0 and not humanoid.Sit and not firstPerson
+	local usable = humanoid.Health > 0 and not humanoid.Sit and not firstPerson and not uiOpen
 	local aimLock = usable and aiming
 	local locked = usable and (shiftLock or aiming)
 	local targetOffset = if aimLock then AIM_OFFSET elseif locked then SHIFTLOCK_OFFSET else Vector3.zero
@@ -172,7 +173,7 @@ end
 
 -- WeaponController: right mouse / L2 pressed or released (ignored without a gun).
 function CameraController.setAiming(value: boolean)
-	value = value and gunEquipped
+	value = value and gunEquipped and not uiOpen
 	if value == aiming then
 		return
 	end
@@ -186,6 +187,24 @@ function CameraController.setAiming(value: boolean)
 		end
 	end
 	notify()
+end
+
+-- InventoryController: a full-screen menu opened / closed (frees the mouse, stops aiming).
+function CameraController.setUiOpen(value: boolean)
+	uiOpen = value
+	if value then
+		CameraController.setAiming(false)
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		if firstPerson then
+			player.CameraMode = Enum.CameraMode.Classic -- first person would keep the mouse locked
+		end
+	elseif firstPerson then
+		player.CameraMode = Enum.CameraMode.LockFirstPerson
+	end
+end
+
+function CameraController.isUiOpen(): boolean
+	return uiOpen
 end
 
 function CameraController.isAiming(): boolean

@@ -1,6 +1,8 @@
 --[[
 	Hotbar  (docs/STYLE-GUIDE.md section 7)
-	Replaces Roblox's default backpack bar with 5 square slots at the bottom centre.
+	Replaces Roblox's default backpack bar with 5 square slots at the bottom centre. The server decides
+	which item sits in which slot (InventoryService, tool attribute "HotbarSlot"); drag items onto
+	the slots in the inventory screen (TAB) to change them.
 	Keys 1-5 take an item out / put it away; on gamepad L1 / R1 switch item.
 
 	Equipping only moves a Tool you already own into your hands; the server still checks that any
@@ -59,22 +61,46 @@ local function isOwned(tool: Tool): boolean
 	return tool.Parent ~= nil and (tool.Parent == backpack or tool.Parent == player.Character)
 end
 
-local function addTool(tool: Tool)
+local watched: { [Tool]: boolean } = {}
+
+-- Puts a tool in the slot the server chose (attribute "HotbarSlot"), or the first free slot.
+local function placeTool(tool: Tool)
 	for _, slot in slots do
 		if slot.tool == tool then
-			refresh()
-			return
+			slot.tool = nil
 		end
 	end
-	for _, slot in slots do
-		if slot.tool == nil then
-			slot.tool = tool
-			-- names can change (e.g. "Glass Bottle (2)") -> redraw
-			table.insert(connections, tool:GetPropertyChangedSignal("Name"):Connect(refresh))
-			break
+	local wanted = tool:GetAttribute("HotbarSlot")
+	local target = if type(wanted) == "number" then slots[wanted] else nil
+	if target then
+		target.tool = tool
+	else
+		for _, slot in slots do
+			if slot.tool == nil then
+				slot.tool = tool
+				break
+			end
 		end
 	end
 	refresh()
+end
+
+local function addTool(tool: Tool)
+	if not watched[tool] then
+		watched[tool] = true
+		-- names change ("Glass Bottle (2)") and items can be moved to another slot -> redraw
+		table.insert(connections, tool:GetPropertyChangedSignal("Name"):Connect(refresh))
+		table.insert(
+			connections,
+			tool:GetAttributeChangedSignal("HotbarSlot"):Connect(function()
+				placeTool(tool)
+			end)
+		)
+		tool.Destroying:Connect(function()
+			watched[tool] = nil
+		end)
+	end
+	placeTool(tool)
 end
 
 -- A tool left both the backpack and the character (dropped / destroyed): free its slot.
@@ -149,6 +175,7 @@ local function onCharacter(character: Model)
 		connection:Disconnect()
 	end
 	table.clear(connections)
+	table.clear(watched)
 	for _, slot in slots do
 		slot.tool = nil
 	end

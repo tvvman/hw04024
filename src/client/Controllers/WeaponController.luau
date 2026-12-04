@@ -148,7 +148,7 @@ local function tryFire()
 	end
 	local def, tool = e.def, e.tool
 
-	if not CameraController.isAiming() then
+	if CameraController.isUiOpen() or not CameraController.isAiming() then
 		return -- hold right mouse / L2 to aim first; keep the trigger state so auto fire starts on aim
 	end
 	local now = os.clock()

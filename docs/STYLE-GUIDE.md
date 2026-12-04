@@ -67,8 +67,8 @@ Status markers: ✅ done · 🟡 partly done · ⏳ planned (see ROADMAP.md)
 - 🟡 Realistic, detailed weapon models of real-world types (SMG, carbine, compact AK-style rifle,
   bolt-action sniper, pump shotgun, pistols). Use generic/original names in-game (e.g. "Compact SMG .45",
   "Bolt Rifle 7.62"). (Placeholders now; real models via docs/04-CREATOR-STORE-MODELS.md.)
-- ⏳ Weapons have condition: Pristine (green text) / Worn (yellow) / Damaged (orange) / Broken (red).
-  Worse condition = more jams. (The HUD already shows a `Condition` attribute if a gun has one.)
+- ✅ Weapons have condition: Pristine (green text) / Worn (yellow) / Damaged (orange) / Broken (red).
+  Worse condition = more jams. (⏳ wear from use / repair kits.)
 - ✅ Each weapon shows ammo type + reserve count, e.g. ".45 ACP [61x]".
 - ⏳ Fire mode switch on X (Semi-Auto / Full-Auto). Unload on U.
 - ⏳ Attachments exist (e.g. suppressor) and show in the item tooltip.
@@ -82,8 +82,8 @@ Gotham/Builder Sans), no big rounded cartoon buttons.
   triangle marks the facing direction. ⏳ Pings/markers appear on the compass.
 - ✅ Top right: small FPS and "Server: players/max" text.
 - ⏳ Top centre-ish (red text): zone/event warnings when relevant (e.g. "Combat log active (25s)").
-- 🟡 Bottom centre: hotbar of 5 square slots (numbered 1–5) with weapon/item icons, plus ⏳ 2 special
-  slots on the right: radio (walkie-talkie) and map.
+- 🟡 Bottom centre: hotbar of 5 square slots (numbered 1–5) with weapon/item icons (✅ server-driven
+  slots; ⏳ item icons), plus ⏳ 2 special slots on the right: radio (walkie-talkie) and map.
 - ✅ Under the hotbar: one row of key hints, small grey text:
   `[TAB] Inventory [Z] ShiftLock [V] Perspective [RMB+LMB] Fight [M] Map [ALT] Emotes`
   (only keys that already work are shown).
@@ -94,10 +94,17 @@ Gotham/Builder Sans), no big rounded cartoon buttons.
 - ⏳ Bottom left: body status icon, a small white anatomical figure with heart and blood-drop icons
   that change colour for bleeding, hunger, thirst and injuries. NO big health bar.
 - ⏳ Left side: chat with small text and a "(Walkie)" tag on radio messages.
-- ⏳ Interaction prompts: small dark pill in the world near the object ("Pick up M4", "Search crate").
+- ✅ Interaction prompts: small dark pill in the world near the object ("Pick up M4", "Search crate").
 - ✅ Light vignette around the screen edges.
 
-## 8. Inventory screen (TAB) ⏳
+## 8. Inventory screen (TAB) 🟡
+
+Status: ✅ overlay with dim + blur, tab bar (only Inventory works yet), three columns (Looting with a
+Ground section, Equipment with character preview + hotbar slots, Inventory with Direct Storage
+(used/capacity)), tiles sized by slot count, red medical tiles, condition bars, drag & drop, click
+quick-move, right-click menu (Use / Drop), tooltips, gamepad navigation. ⏳ gear slots (helmet, vest,
+backpack, mask, clothing), extra storage from backpacks/duffel bags, item icons, "Uses left".
+
 
 Full-screen overlay with the world dimmed and blurred behind it.
 
@@ -206,7 +213,10 @@ Full-screen overlay with the world dimmed and blurred behind it.
   (use our own, e.g. "Frozen Crossing", "Dead Signal").
 - After joining: black screen with "Generating Spawn Location" + small spinner, then a random spawn.
 
-## 18. Death screen ⏳
+## 18. Death screen 🟡
+
+(✅ your body stays in the world as a lootable corpse with all your gear; ⏳ the death screen itself.)
+
 
 - The world turns grey/desaturated, the camera stays on your body. Fades in centred: "YOU DIED", a big
   white skull, then "Life #73" (counts how many lives you've had), "Cause of Death: Human Violence"
@@ -252,8 +262,8 @@ Full-screen overlay with the world dimmed and blurred behind it.
 ## 24. Loading & spawn ⏳
 
 - Game start: black screen, game logo in the centre, small spinner and "Loading Game".
-- Fresh spawn: you start with an empty hotbar and no gear (only radio + map). Everything else must be
-  looted. (Today the Studio-only test loadout gives guns; the live game already gives nothing.)
+- ✅ Fresh spawn: you start with an empty hotbar and no gear (⏳ radio + map). Everything else must be
+  looted. (Studio gives a test kit when your inventory is empty.)
 
 ## 25. Factions (more) ⏳
 

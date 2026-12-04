@@ -1,54 +1,31 @@
 --[[
-	AmmoBank  (TEMPORARY)
-	Reserve ammo per player, kept in server memory. System #3 (inventory + saving) will replace
-	the inside of this module, but keep the same functions (get / add / take) so the gun system
-	does not need to change.
-
-	The amounts are mirrored to Player attributes ("Ammo_9mm" etc.) so the HUD can show them.
-	Clients cannot change these: attribute changes made on a client never reach the server.
+	AmmoBank
+	The guns' view of your reserve ammo. Since system #3 the ammo is real items in your inventory
+	(e.g. "9mm Rounds" stacks); this module just counts and removes them for WeaponService.
+	The totals are mirrored to Player attributes ("Ammo_9mm" etc.) for the HUD by InventoryService.
 ]]
 
-local Players = game:GetService("Players")
-
-local banks: { [Player]: { [string]: number } } = {}
+local InventoryService = require(script.Parent.Parent.Services.InventoryService)
+local Items = require(game:GetService("ReplicatedStorage").Shared.Config.Items)
+local Container = require(script.Parent.Container)
 
 local AmmoBank = {}
 
-local function bankOf(player: Player): { [string]: number }
-	local bank = banks[player]
-	if not bank then
-		bank = {}
-		banks[player] = bank
-	end
-	return bank
-end
-
-local function sync(player: Player, ammoType: string)
-	player:SetAttribute("Ammo_" .. ammoType, bankOf(player)[ammoType] or 0)
-end
-
 function AmmoBank.get(player: Player, ammoType: string): number
-	return bankOf(player)[ammoType] or 0
-end
-
-function AmmoBank.add(player: Player, ammoType: string, amount: number)
-	local bank = bankOf(player)
-	bank[ammoType] = math.max(0, (bank[ammoType] or 0) + math.floor(amount))
-	sync(player, ammoType)
+	return InventoryService.countAmmo(player, ammoType)
 end
 
 -- Removes up to `amount`; returns how much was actually taken.
 function AmmoBank.take(player: Player, ammoType: string, amount: number): number
-	local bank = bankOf(player)
-	local available = bank[ammoType] or 0
-	local taken = math.clamp(math.floor(amount), 0, available)
-	bank[ammoType] = available - taken
-	sync(player, ammoType)
-	return taken
+	return InventoryService.takeAmmo(player, ammoType, amount)
 end
 
-Players.PlayerRemoving:Connect(function(player)
-	banks[player] = nil
-end)
+-- Adds ammo as inventory items (whatever doesn't fit is lost; callers check room first).
+function AmmoBank.add(player: Player, ammoType: string, amount: number)
+	local itemId = Items.ammoItemFor(ammoType)
+	if itemId and amount > 0 then
+		InventoryService.give(player, Container.newItem(itemId, math.floor(amount)))
+	end
+end
 
 return AmmoBank

@@ -22,7 +22,7 @@
 
 - **Magazine ammo** is a table on the server. The HUD reads tool *attributes*, which only the server
   can write. A cheater editing them only fools their own screen.
-- **Reserve ammo** lives in `Inventory/AmmoBank` (temporary; the inventory system replaces it).
+- **Reserve ammo** is real items in your inventory ("9mm Rounds" stacks, see docs/06).
 - **Shotgun** pellet spread is rolled **on the server**, so cheaters can't make every pellet go straight.
 - **Crossbow** fires a real bolt the **server** simulates (speed + gravity). It's almost silent
   (`noiseRadius = 15`), which matters once zombies can hear.

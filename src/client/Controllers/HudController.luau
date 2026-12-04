@@ -147,8 +147,8 @@ end
 local function refreshHints()
 	local pad = UserInputService:GetLastInputType().Name:find("Gamepad") ~= nil
 	hintsLabel.Text = if pad
-		then "[R3] Perspective    [L2+R2] Fight    [X] Reload    [L1/R1] Switch item"
-		else "[Z] ShiftLock    [V] Perspective    [RMB+LMB] Fight    [R] Reload    [1-5] Hotbar"
+		then "[Back] Inventory    [R3] Perspective    [L2+R2] Fight    [X] Reload    [L1/R1] Switch item"
+		else "[TAB] Inventory    [Z] ShiftLock    [V] Perspective    [RMB+LMB] Fight    [R] Reload    [1-5] Hotbar"
 end
 
 local function buildHints()

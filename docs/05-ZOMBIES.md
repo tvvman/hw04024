@@ -59,7 +59,7 @@ head (**Wander** grey, **Investigate** yellow, **Chase** red); this only appears
 | 10 | Stand still a long time | More small groups keep appearing out in the fog (max 14 near you) |
 
 **Too many zombies while testing guns?** Set `SpawnInStudio = false` and/or `TestHordeInStudio = false`
-in `Zombies.luau`. To test rocks, change `StudioThrowables = { Rock = 3 }` in `GameConfig.luau`.
+in `Zombies.luau`. To test rocks, change the Bottle entry of `Dev.StudioKit` in `GameConfig.luau` to `{ id = "Rock", count = 3 }`.
 
 ### "Pretend to be a cheater" checks
 

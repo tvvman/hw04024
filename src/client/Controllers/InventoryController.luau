@@ -1,0 +1,855 @@
+--[[
+	InventoryController  (docs/STYLE-GUIDE.md section 8: Inventory screen, TAB)
+	Full-screen overlay, world dimmed and blurred behind it. Three columns:
+	  Looting    the crate / locker / body you're searching + "Ground" (items lying near you)
+	  Equipment  a preview of your character and the 5 hotbar slots
+	  Inventory  Direct Storage (used / capacity)
+
+	Mouse:   drag a tile onto a column / hotbar slot to move it, drag it outside the panels to drop it
+	         on the ground, click = quick move (take / put / to hotbar), right-click = menu (Use, Drop)
+	Gamepad: move between tiles with the stick / D-pad, A = quick move, Y = menu, Back = close
+
+	Nothing here changes your items directly: every action is a request to the server
+	(InventoryAction), which checks it and sends back the new state (InventorySync).
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Items = require(Shared.Config.Items)
+local Weapons = require(Shared.Config.Weapons)
+local Remotes = require(Shared.Net.Remotes)
+local Theme = require(script.Parent.Parent.UI.Theme)
+local CameraController = require(script.Parent.CameraController)
+
+local player = Players.LocalPlayer
+local Colors = Theme.Colors
+local actionRemote = Remotes.event("InventoryAction")
+
+local CELL = 56 -- pixels per inventory cell
+local DRAG_THRESHOLD = 6
+
+type Location = "Pockets" | "Hotbar" | "Looting" | "Ground"
+type Pressed = { item: any, location: Location, slot: number?, start: Vector2, tile: GuiObject }
+
+local InventoryController = {}
+
+local snapshot: any = nil
+local isOpen = false
+
+local gui: ScreenGui
+local blur: BlurEffect
+local lootPanel: Frame
+local pocketsPanel: Frame
+local equipmentPanel: Frame
+local lootTitle: TextLabel
+local lootFlow: Frame
+local groundTitle: TextLabel
+local groundFlow: Frame
+local lootEmpty: TextLabel
+local pocketsTitle: TextLabel
+local pocketsFlow: Frame
+local hotbarSlots: { Frame } = {}
+local viewport: ViewportFrame
+local tooltip: Frame
+local menu: Frame
+local ghost: TextLabel
+
+local pressed: Pressed? = nil
+local dragging = false
+
+---------------------------------------------------------------------------------------------------
+-- small builders
+---------------------------------------------------------------------------------------------------
+
+local function frame(props: { [string]: any }): Frame
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.BackgroundTransparency = 1
+	for key, value in props do
+		(f :: any)[key] = value
+	end
+	return f
+end
+
+local function list(
+	parent: Instance,
+	direction: Enum.FillDirection,
+	padding: number,
+	wraps: boolean?
+): UIListLayout
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = direction
+	layout.Padding = UDim.new(0, padding)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Wraps = wraps == true
+	layout.Parent = parent
+	return layout
+end
+
+local function columnPanel(title: string, xScale: number): (Frame, Frame)
+	local panel = Theme.panel({
+		Name = title,
+		Position = UDim2.fromScale(xScale, 0),
+		Size = UDim2.fromScale(0.32, 1),
+		BackgroundTransparency = 0.2,
+	})
+	panel.Parent = gui:FindFirstChild("Body")
+	Theme.label(title, 13, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 8),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = panel,
+	})
+	frame({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 30),
+		Size = UDim2.new(0.6, 0, 0, 1),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Colors.Accent,
+		Parent = panel,
+	})
+	local content = Instance.new("ScrollingFrame")
+	content.Name = "Content"
+	content.Position = UDim2.fromOffset(10, 40)
+	content.Size = UDim2.new(1, -20, 1, -50)
+	content.BackgroundTransparency = 1
+	content.BorderSizePixel = 0
+	content.ScrollBarThickness = 3
+	content.ScrollBarImageColor3 = Colors.Stroke
+	content.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	content.CanvasSize = UDim2.new()
+	content.Parent = panel
+	list(content, Enum.FillDirection.Vertical, 6)
+	return panel, content :: any
+end
+
+local function sectionTitle(parent: Instance, order: number): TextLabel
+	return Theme.label("", 12, {
+		LayoutOrder = order,
+		TextColor3 = Colors.TextDim,
+		FontFace = Theme.Fonts.Regular,
+		Parent = parent,
+	})
+end
+
+local function flow(parent: Instance, order: number): Frame
+	local f = frame({
+		LayoutOrder = order,
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Parent = parent,
+	})
+	list(f, Enum.FillDirection.Horizontal, 0, true)
+	return f
+end
+
+local function mousePosition(): Vector2
+	return UserInputService:GetMouseLocation()
+end
+
+local function inside(object: GuiObject, point: Vector2): boolean
+	local position, size = object.AbsolutePosition, object.AbsoluteSize
+	return point.X >= position.X
+		and point.X <= position.X + size.X
+		and point.Y >= position.Y
+		and point.Y <= position.Y + size.Y
+end
+
+local function send(action: string, uid: string?, target: string?, slot: number?)
+	actionRemote:FireServer(action, uid, target, slot)
+end
+
+---------------------------------------------------------------------------------------------------
+-- tooltip + menu
+---------------------------------------------------------------------------------------------------
+
+local function itemTitle(item: any): string
+	local def = Items.get(item.id)
+	return if def then def.name else item.id
+end
+
+local function showTooltip(item: any)
+	local def = Items.get(item.id)
+	if not def then
+		return
+	end
+	local lines = tooltip:FindFirstChild("Lines") :: Frame
+	for _, child in lines:GetChildren() do
+		if child:IsA("TextLabel") then
+			child:Destroy()
+		end
+	end
+	local order = 0
+	local function line(text: string, size: number, color: Color3, font: Font?)
+		order += 1
+		Theme.label(text, size, {
+			LayoutOrder = order,
+			TextColor3 = color,
+			FontFace = font or Theme.Fonts.Regular,
+			TextWrapped = true,
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Size = UDim2.fromOffset(220, 0),
+			Parent = lines,
+		})
+	end
+
+	line(
+		def.name .. (if item.count > 1 then string.format("  x%d", item.count) else ""),
+		14,
+		Colors.Text,
+		Theme.Fonts.Medium
+	)
+	line(
+		def.category .. "  ·  " .. def.size .. (if def.size == 1 then " slot" else " slots"),
+		11,
+		Colors.TextDim
+	)
+	if item.condition then
+		line(item.condition, 12, Theme.ConditionColors[item.condition] or Colors.Text, Theme.Fonts.Medium)
+	end
+	local weapon = def.weaponId and Weapons.get(def.weaponId)
+	if weapon then
+		line(
+			string.format(
+				"Damage %s  ·  %d rpm  ·  %s",
+				if weapon.pellets > 1
+					then weapon.damage .. " x" .. weapon.pellets
+					else tostring(weapon.damage),
+				weapon.fireRate,
+				if weapon.fireMode == "Auto" then "Full-Auto" else "Semi-Auto"
+			),
+			12,
+			Colors.Text
+		)
+		line(
+			string.format(
+				"Magazine %d / %d  ·  %s",
+				item.mag or 0,
+				weapon.magSize,
+				Weapons.ammoName(weapon.ammoType)
+			),
+			12,
+			Colors.Text
+		)
+	end
+	if def.heal then
+		line(string.format("Heals %d", def.heal), 12, Colors.Text)
+	end
+	line(def.description, 12, Colors.TextDim)
+	tooltip.Visible = true
+end
+
+local function hideTooltip()
+	tooltip.Visible = false
+end
+
+local function closeMenu()
+	menu.Visible = false
+	for _, child in menu:GetChildren() do
+		if child:IsA("GuiButton") then
+			child:Destroy()
+		end
+	end
+end
+
+local function openMenu(item: any, location: Location, at: Vector2)
+	closeMenu()
+	hideTooltip()
+	local def = Items.get(item.id)
+	local own = location == "Pockets" or location == "Hotbar"
+	local options: { { text: string, run: () -> () } } = {}
+	if own and def and def.category == "Medical" then
+		table.insert(options, {
+			text = "Use",
+			run = function()
+				send("Use", item.uid)
+			end,
+		})
+	end
+	local moveText = if location == "Looting" or location == "Ground"
+		then "Take"
+		elseif location == "Hotbar" then "Move to storage"
+		elseif snapshot and snapshot.looting then "Put in " .. snapshot.looting.name
+		else "Move to hotbar"
+	table.insert(options, {
+		text = moveText,
+		run = function()
+			send("QuickMove", item.uid)
+		end,
+	})
+	if own then
+		table.insert(options, {
+			text = "Drop",
+			run = function()
+				send("Drop", item.uid)
+			end,
+		})
+	end
+
+	for index, option in options do
+		local button = Theme.button(option.text, false, {
+			LayoutOrder = index,
+			Size = UDim2.fromOffset(170, 28),
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local padding = Instance.new("UIPadding")
+		padding.PaddingLeft = UDim.new(0, 10)
+		padding.Parent = button
+		button.Activated:Connect(function()
+			closeMenu()
+			option.run()
+		end)
+		button.Parent = menu
+	end
+	menu.Position = UDim2.fromOffset(at.X + 4, at.Y + 4)
+	menu.Visible = true
+	if GuiService.SelectedObject then
+		GuiService.SelectedObject = menu:FindFirstChildWhichIsA("GuiButton")
+	end
+end
+
+---------------------------------------------------------------------------------------------------
+-- tiles
+---------------------------------------------------------------------------------------------------
+
+local TILE_COLORS = {
+	Weapon = Color3.fromRGB(34, 35, 37),
+	Ammo = Color3.fromRGB(58, 52, 38),
+	Throwable = Color3.fromRGB(34, 44, 38),
+	Medical = Color3.fromRGB(92, 26, 26), -- medical items have a red background (style guide)
+}
+
+local function makeTile(item: any, location: Location, slot: number?, fill: boolean?): Frame
+	local def = Items.get(item.id)
+	local shape = if fill then Vector2.new(1, 1) else Items.tileShape(def and def.size or 1)
+	local holder = frame({
+		Name = item.uid,
+		Size = if fill then UDim2.fromScale(1, 1) else UDim2.fromOffset(shape.X * CELL, shape.Y * CELL),
+	})
+
+	local tile = Instance.new("TextButton")
+	tile.Name = "Tile"
+	tile.AutoButtonColor = false
+	tile.Text = ""
+	tile.Position = UDim2.fromOffset(2, 2)
+	tile.Size = UDim2.new(1, -4, 1, -4)
+	tile.BackgroundColor3 = TILE_COLORS[def and def.category or "Weapon"] or TILE_COLORS.Weapon
+	tile.BorderSizePixel = 0
+	tile.Selectable = true
+	tile.Parent = holder
+	local stroke = Theme.stroke(tile)
+
+	if def and def.icon ~= "" then
+		local icon = Instance.new("ImageLabel")
+		icon.BackgroundTransparency = 1
+		icon.Image = def.icon
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.Size = UDim2.new(1, -8, 1, -14)
+		icon.Position = UDim2.fromOffset(4, 4)
+		icon.Parent = tile
+	else
+		Theme.label(itemTitle(item), 10, {
+			Position = UDim2.fromOffset(4, 3),
+			Size = UDim2.new(1, -8, 1, -16),
+			AutomaticSize = Enum.AutomaticSize.None,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			FontFace = Theme.Fonts.Regular,
+			Parent = tile,
+		})
+	end
+	if item.count > 1 then
+		Theme.label("x" .. item.count, 10, {
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -4, 1, -3),
+			TextColor3 = Colors.TextDim,
+			Parent = tile,
+		})
+	end
+	if item.condition then
+		frame({
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.new(1, 0, 0, 2),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Theme.ConditionColors[item.condition] or Colors.Text,
+			Parent = tile,
+		})
+	end
+
+	tile.MouseEnter:Connect(function()
+		stroke.Color = Colors.StrokeLight
+		if not dragging then
+			showTooltip(item)
+		end
+	end)
+	tile.MouseLeave:Connect(function()
+		stroke.Color = Colors.Stroke
+		hideTooltip()
+	end)
+	tile.SelectionGained:Connect(function()
+		showTooltip(item)
+	end)
+	tile.SelectionLost:Connect(hideTooltip)
+
+	tile.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			closeMenu()
+			pressed = { item = item, location = location, slot = slot, start = mousePosition(), tile = tile }
+		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
+			openMenu(item, location, mousePosition())
+		end
+	end)
+	-- gamepad A: quick move
+	tile.Activated:Connect(function(input)
+		if input and input.UserInputType.Name:find("Gamepad") then
+			send("QuickMove", item.uid)
+		end
+	end)
+	tile:SetAttribute("Location", location)
+	return holder
+end
+
+---------------------------------------------------------------------------------------------------
+-- render
+---------------------------------------------------------------------------------------------------
+
+local function clear(container: Instance)
+	for _, child in container:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+end
+
+local function render()
+	if not (isOpen and snapshot) then
+		return
+	end
+	local selectedName = GuiService.SelectedObject
+		and GuiService.SelectedObject.Parent
+		and GuiService.SelectedObject.Parent.Name
+
+	-- Inventory column
+	clear(pocketsFlow)
+	local pockets = snapshot.pockets
+	pocketsTitle.Text = string.format("Direct Storage (%d/%d)", pockets.used, pockets.capacity)
+	for index, item in pockets.items do
+		local tile = makeTile(item, "Pockets")
+		tile.LayoutOrder = index
+		tile.Parent = pocketsFlow
+	end
+
+	-- Looting column
+	clear(lootFlow)
+	clear(groundFlow)
+	local looting = snapshot.looting
+	lootTitle.Visible = looting ~= nil
+	lootFlow.Visible = looting ~= nil
+	lootEmpty.Visible = looting == nil
+	if looting then
+		lootTitle.Text = if looting.isBody
+			then looting.name
+			else string.format("%s (%d/%d)", looting.name, looting.used, looting.capacity)
+		for index, item in looting.items do
+			local tile = makeTile(item, "Looting")
+			tile.LayoutOrder = index
+			tile.Parent = lootFlow
+		end
+	end
+	groundTitle.Text = string.format("Ground (%d)", #snapshot.ground)
+	for index, item in snapshot.ground do
+		local tile = makeTile(item, "Ground")
+		tile.LayoutOrder = index
+		tile.Parent = groundFlow
+	end
+
+	-- Hotbar slots
+	for slot, slotFrame in hotbarSlots do
+		clear(slotFrame:FindFirstChild("Item") :: Frame)
+		local item = snapshot.hotbar[slot]
+		if item then
+			makeTile(item, "Hotbar", slot, true).Parent = slotFrame:FindFirstChild("Item")
+		end
+	end
+
+	-- keep the gamepad selection on the same item if it still exists
+	if selectedName and GuiService.SelectedObject == nil then
+		local again = gui:FindFirstChild(selectedName, true)
+		if again and again:FindFirstChild("Tile") then
+			GuiService.SelectedObject = again:FindFirstChild("Tile") :: GuiObject
+		end
+	end
+end
+
+local function refreshPreview()
+	for _, child in viewport:GetChildren() do
+		if not child:IsA("Camera") then
+			child:Destroy()
+		end
+	end
+	local character = player.Character
+	if not character then
+		return
+	end
+	local wasArchivable = character.Archivable
+	character.Archivable = true
+	local copy = character:Clone()
+	character.Archivable = wasArchivable
+	if not copy then
+		return
+	end
+	for _, item in copy:GetDescendants() do
+		if item:IsA("LuaSourceContainer") then
+			item:Destroy()
+		end
+	end
+	local world = Instance.new("WorldModel")
+	world.Parent = viewport
+	copy:PivotTo(CFrame.new(0, 3, 0) * CFrame.Angles(0, math.rad(200), 0))
+	copy.Parent = world
+	local camera = viewport:FindFirstChildOfClass("Camera") or Instance.new("Camera")
+	camera.FieldOfView = 30
+	camera.CFrame = CFrame.lookAt(Vector3.new(0, 4.4, -14), Vector3.new(0, 3, 0))
+	camera.Parent = viewport
+	viewport.CurrentCamera = camera
+end
+
+---------------------------------------------------------------------------------------------------
+-- open / close / drag
+---------------------------------------------------------------------------------------------------
+
+local function setOpen(open: boolean, tellServer: boolean)
+	if open == isOpen then
+		return
+	end
+	isOpen = open
+	gui.Enabled = open
+	blur.Size = if open then 14 else 0
+	CameraController.setUiOpen(open)
+	closeMenu()
+	hideTooltip()
+	if open then
+		refreshPreview()
+		render()
+		if tellServer then
+			send("Refresh")
+		end
+		if UserInputService.GamepadEnabled then
+			GuiService.SelectedObject = pocketsFlow:FindFirstChild("Tile", true) :: GuiObject?
+		end
+	else
+		GuiService.SelectedObject = nil
+		if tellServer then
+			send("Close")
+		end
+	end
+end
+
+function InventoryController.toggle()
+	setOpen(not isOpen, true)
+end
+
+local function finishDrag(at: Vector2)
+	local info = pressed
+	pressed = nil
+	ghost.Visible = false
+	local wasDragging = dragging
+	dragging = false
+	if not info then
+		return
+	end
+	if not wasDragging then
+		send("QuickMove", info.item.uid) -- a simple click
+		return
+	end
+
+	for slot, slotFrame in hotbarSlots do
+		if inside(slotFrame, at) then
+			send("Move", info.item.uid, "Hotbar", slot)
+			return
+		end
+	end
+	if inside(pocketsPanel, at) then
+		if info.location ~= "Pockets" then
+			send("Move", info.item.uid, "Pockets")
+		end
+	elseif inside(lootPanel, at) then
+		if info.location == "Pockets" or info.location == "Hotbar" then
+			send("Move", info.item.uid, "Looting")
+		end
+	elseif not inside(equipmentPanel, at) then
+		-- dropped outside every panel -> on the ground
+		if info.location == "Pockets" or info.location == "Hotbar" then
+			send("Drop", info.item.uid)
+		end
+	end
+end
+
+---------------------------------------------------------------------------------------------------
+-- build
+---------------------------------------------------------------------------------------------------
+
+local function build()
+	gui = Instance.new("ScreenGui")
+	gui.Name = "Inventory"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 10
+	gui.Enabled = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	blur = Instance.new("BlurEffect")
+	blur.Name = "InventoryBlur"
+	blur.Size = 0
+	blur.Parent = Lighting
+
+	frame({
+		Name = "Dim",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 0.45,
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		Parent = gui,
+	})
+
+	-- top tab bar
+	local tabs = frame({
+		Name = "Tabs",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 10),
+		Size = UDim2.fromOffset(760, 34),
+		Parent = gui,
+	})
+	local tabLayout = list(tabs, Enum.FillDirection.Horizontal, 34)
+	tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	for index, name in { "Inventory", "Faction", "Settings", "Friends", "Report Player", "Main Menu" } do
+		local active = index == 1
+		local tab = Theme.label(string.upper(name), 13, {
+			LayoutOrder = index,
+			TextColor3 = if active then Colors.Text else Colors.TextDim,
+			FontFace = if active then Theme.Fonts.Medium else Theme.Fonts.Regular,
+			Parent = tabs,
+		})
+		if active then
+			frame({
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new(0, 0, 1, 6),
+				Size = UDim2.new(1, 0, 0, 2),
+				BackgroundTransparency = 0,
+				BackgroundColor3 = Colors.AccentBright,
+				Parent = tab,
+			})
+		end
+	end
+
+	frame({
+		Name = "Body",
+		Position = UDim2.fromOffset(40, 62),
+		Size = UDim2.new(1, -80, 1, -104),
+		Parent = gui,
+	})
+
+	-- Looting
+	local lootContent
+	lootPanel, lootContent = columnPanel("Looting", 0)
+	lootTitle = sectionTitle(lootContent, 1)
+	lootFlow = flow(lootContent, 2)
+	lootEmpty = Theme.label("Nothing open. Search a crate, locker or body with [F].", 12, {
+		LayoutOrder = 3,
+		TextColor3 = Colors.TextDim,
+		FontFace = Theme.Fonts.Regular,
+		TextWrapped = true,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.fromScale(1, 0),
+		Parent = lootContent,
+	})
+	groundTitle = sectionTitle(lootContent, 4)
+	groundFlow = flow(lootContent, 5)
+
+	-- Equipment
+	local equipContent
+	equipmentPanel, equipContent = columnPanel("Equipment", 0.34)
+	viewport = Instance.new("ViewportFrame")
+	viewport.LayoutOrder = 1
+	viewport.Size = UDim2.new(1, 0, 0, 300)
+	viewport.BackgroundTransparency = 1
+	viewport.Ambient = Color3.fromRGB(150, 150, 150)
+	viewport.LightColor = Color3.fromRGB(230, 230, 225)
+	viewport.Parent = equipContent
+	sectionTitle(equipContent, 2).Text = "Hotbar"
+	local slotRow = frame({ LayoutOrder = 3, Size = UDim2.new(1, 0, 0, CELL + 18), Parent = equipContent })
+	local rowLayout = list(slotRow, Enum.FillDirection.Horizontal, 6)
+	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	for slot = 1, 5 do
+		local slotFrame = Theme.panel({
+			Name = "Slot" .. slot,
+			LayoutOrder = slot,
+			Size = UDim2.fromOffset(CELL, CELL),
+			BackgroundTransparency = 0.5,
+		})
+		slotFrame.Parent = slotRow
+		Theme.label(tostring(slot), 10, {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 1, 2),
+			TextColor3 = Colors.TextDim,
+			Parent = slotFrame,
+		})
+		frame({ Name = "Item", Size = UDim2.fromScale(1, 1), Parent = slotFrame })
+		hotbarSlots[slot] = slotFrame
+	end
+	Theme.label("Only weapons and throwables go in the hotbar.", 11, {
+		LayoutOrder = 4,
+		TextColor3 = Colors.TextDim,
+		FontFace = Theme.Fonts.Regular,
+		Parent = equipContent,
+	})
+
+	-- Inventory
+	local pocketsContent
+	pocketsPanel, pocketsContent = columnPanel("Inventory", 0.68)
+	pocketsTitle = sectionTitle(pocketsContent, 1)
+	pocketsFlow = flow(pocketsContent, 2)
+
+	-- help line under the columns
+	Theme.label(
+		"Drag between columns  ·  click = quick move  ·  right-click = options  ·  drag outside to drop  ·  [TAB] close",
+		11,
+		{
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -12),
+			TextColor3 = Colors.TextDim,
+			FontFace = Theme.Fonts.Regular,
+			Parent = gui,
+		}
+	)
+
+	-- tooltip, context menu, drag ghost (drawn above everything)
+	tooltip =
+		Theme.panel({ Name = "Tooltip", AutomaticSize = Enum.AutomaticSize.XY, Visible = false, ZIndex = 20 })
+	tooltip.Parent = gui
+	local tooltipPadding = Instance.new("UIPadding")
+	tooltipPadding.PaddingTop = UDim.new(0, 8)
+	tooltipPadding.PaddingBottom = UDim.new(0, 8)
+	tooltipPadding.PaddingLeft = UDim.new(0, 10)
+	tooltipPadding.PaddingRight = UDim.new(0, 10)
+	tooltipPadding.Parent = tooltip
+	local lines =
+		frame({ Name = "Lines", AutomaticSize = Enum.AutomaticSize.XY, ZIndex = 20, Parent = tooltip })
+	list(lines, Enum.FillDirection.Vertical, 3)
+
+	menu = Theme.panel({ Name = "Menu", AutomaticSize = Enum.AutomaticSize.XY, Visible = false, ZIndex = 30 })
+	menu.Parent = gui
+	list(menu, Enum.FillDirection.Vertical, 0)
+
+	ghost = Theme.label("", 11, {
+		Name = "Ghost",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		AutomaticSize = Enum.AutomaticSize.None,
+		Size = UDim2.fromOffset(CELL, CELL),
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		BackgroundTransparency = 0.25,
+		BackgroundColor3 = Colors.PanelLight,
+		Visible = false,
+		ZIndex = 40,
+		Parent = gui,
+	})
+end
+
+function InventoryController.init()
+	build()
+
+	-- TAB opens the inventory, so the Roblox player list (also on TAB) is turned off
+	task.spawn(function()
+		for _ = 1, 10 do
+			if pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, false) then
+				break
+			end
+			task.wait(0.5)
+		end
+	end)
+
+	ContextActionService:BindActionAtPriority("HC_Inventory", function(_, state)
+		if state == Enum.UserInputState.Begin then
+			InventoryController.toggle()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Tab, Enum.KeyCode.ButtonSelect)
+
+	-- gamepad Y: options for the selected item
+	ContextActionService:BindActionAtPriority("HC_InventoryMenu", function(_, state)
+		if state ~= Enum.UserInputState.Begin or not isOpen then
+			return Enum.ContextActionResult.Pass
+		end
+		local selected = GuiService.SelectedObject
+		local holder = selected and selected.Parent
+		if selected and holder and selected.Name == "Tile" then
+			local location = selected:GetAttribute("Location")
+			local found
+			for _, group in
+				{ snapshot.pockets.items, snapshot.ground, snapshot.looting and snapshot.looting.items or {} }
+			do
+				for _, item in group do
+					if item.uid == holder.Name then
+						found = item
+					end
+				end
+			end
+			for _, item in snapshot.hotbar do
+				if item and item.uid == holder.Name then
+					found = item
+				end
+			end
+			if found then
+				openMenu(found, location, selected.AbsolutePosition + selected.AbsoluteSize / 2)
+			end
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonY)
+
+	Remotes.event("InventorySync").OnClientEvent:Connect(function(newSnapshot, openScreen: boolean?)
+		snapshot = newSnapshot
+		if openScreen and not isOpen then
+			setOpen(true, false)
+		end
+		render()
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseMovement or not isOpen then
+			return
+		end
+		local at = mousePosition()
+		tooltip.Position = UDim2.fromOffset(at.X + 16, at.Y + 12)
+		local info = pressed
+		if info and not dragging and (at - info.start).Magnitude > DRAG_THRESHOLD then
+			dragging = true
+			hideTooltip()
+			ghost.Text = itemTitle(info.item)
+			ghost.Visible = true
+		end
+		if dragging then
+			ghost.Position = UDim2.fromOffset(at.X, at.Y)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and isOpen then
+			finishDrag(mousePosition())
+		end
+	end)
+
+	-- close when you respawn
+	player.CharacterAdded:Connect(function()
+		setOpen(false, false)
+	end)
+end
+
+return InventoryController

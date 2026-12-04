@@ -17,9 +17,11 @@ local DEFINITIONS: { [string]: string } = {
 	WeaponFire = "RemoteEvent", -- (origin: Vector3, direction: Vector3, claimedPart: BasePart?)
 	WeaponAction = "RemoteEvent", -- (action: "Reload" | "Unjam")
 	Throw = "RemoteEvent", -- (direction: Vector3) throw the bottle / rock in your hands
+	InventoryAction = "RemoteEvent", -- (action, itemUid?, target?, hotbarSlot?) move / drop / use / loot
 
 	-- server -> client (results / effects)
 	HitConfirm = "RemoteEvent", -- (damage: number, headshot: boolean, killed: boolean)
+	InventorySync = "RemoteEvent", -- (snapshot, openScreen) your inventory, the open container, ground items
 	WeaponNotice = "RemoteEvent", -- (notice: string)
 	ShotFx = "UnreliableRemoteEvent", -- (shooter, weaponId, origin, endPoints) to everyone but the shooter
 	ProjectileFx = "UnreliableRemoteEvent", -- (shooter, weaponId, origin, velocity) to everyone but the shooter

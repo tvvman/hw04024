@@ -17,6 +17,8 @@ local services = {
 	require(Server.Services.SeasonService),
 	require(Server.Services.ThrowableService),
 	require(Server.Services.ZombieService),
+	require(Server.Services.LootService),
+	require(Server.Services.InventoryService),
 }
 
 for _, service in services do

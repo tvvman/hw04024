@@ -8,11 +8,10 @@
 ]]
 
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
-local GameConfig = require(Shared.Config.GameConfig)
 local Throwables = require(Shared.Config.Throwables)
+local Items = require(Shared.Config.Items)
 local Remotes = require(Shared.Net.Remotes)
 
 local Server = script.Parent.Parent
@@ -20,6 +19,7 @@ local Guard = require(Server.Security.Guard)
 local Projectiles = require(Server.Weapons.Projectiles)
 local HitResolver = require(Server.Weapons.HitResolver)
 local NoiseService = require(Server.Services.NoiseService)
+local InventoryService = require(Server.Services.InventoryService)
 
 local THROW_COOLDOWN = 0.8 -- seconds between throws
 
@@ -39,24 +39,10 @@ local function updateTool(tool: Tool, info: Info)
 	tool:SetAttribute("Count", info.count)
 end
 
--- Gives `count` throwables (stacks onto one the player already has). The loot system will call this.
-function ThrowableService.give(player: Player, id: string, count: number)
+-- Builds the Tool for a throwable item stack (InventoryService puts it in the Backpack).
+function ThrowableService.makeTool(player: Player, id: string, count: number): Tool
 	local def = Throwables.get(id)
 	assert(def, "Unknown throwable " .. id)
-	local backpack = player:WaitForChild("Backpack")
-
-	for tool, info in registry do
-		if
-			info.owner == player
-			and info.id == id
-			and tool.Parent
-			and (tool.Parent == backpack or tool.Parent == player.Character)
-		then
-			info.count = math.min(def.maxCarry, info.count + count)
-			updateTool(tool, info)
-			return
-		end
-	end
 
 	local tool = Instance.new("Tool")
 	tool.CanBeDropped = false
@@ -80,7 +66,7 @@ function ThrowableService.give(player: Player, id: string, count: number)
 	tool.Destroying:Connect(function()
 		registry[tool] = nil
 	end)
-	tool.Parent = backpack
+	return tool
 end
 
 local function onThrow(player: Player, direction: Vector3)
@@ -132,6 +118,7 @@ local function onThrow(player: Player, direction: Vector3)
 	throwFx:FireAllClients("Launch", player, def.id, origin, velocity)
 
 	info.count -= 1
+	InventoryService.toolCountChanged(player, tool, info.count) -- the inventory item loses one too
 	if info.count <= 0 then
 		tool:Destroy()
 	else
@@ -149,26 +136,15 @@ function ThrowableService.init()
 end
 
 function ThrowableService.start()
-	local studioLoadout = RunService:IsStudio() and GameConfig.Dev.GiveAllWeaponsInStudio
-	local function onCharacter(player: Player)
-		if studioLoadout then
-			for id, count in GameConfig.Dev.StudioThrowables do
-				ThrowableService.give(player, id, count)
-			end
-		end
-	end
-	local function onPlayer(player: Player)
-		player.CharacterAdded:Connect(function()
-			onCharacter(player)
-		end)
-		if player.Character then
-			task.spawn(onCharacter, player)
-		end
-	end
-	Players.PlayerAdded:Connect(onPlayer)
-	for _, player in Players:GetPlayers() do
-		onPlayer(player)
-	end
+	-- throwables are inventory items: tell InventoryService how to turn a stack into a Tool
+	InventoryService.registerToolKind("Throwable", {
+		make = function(player, item)
+			local def = Items.get(item.id)
+			return if def and def.throwableId
+				then ThrowableService.makeTool(player, def.throwableId, item.count)
+				else nil
+		end,
+	})
 	Players.PlayerRemoving:Connect(function(player)
 		lastThrow[player] = nil
 	end)

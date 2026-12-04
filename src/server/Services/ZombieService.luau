@@ -63,6 +63,7 @@ type Zombie = {
 local ZombieService = {}
 
 local zombies: { Zombie } = {}
+local deathCallbacks: { (Model) -> () } = {}
 local folder: Folder
 local rng = Random.new()
 local sightCos = math.cos(math.rad(Config.SightAngle / 2))
@@ -496,6 +497,9 @@ function ZombieService.spawn(position: Vector3): Zombie?
 			track:Stop(0.1)
 		end
 		Ragdoll.apply(body.model)
+		for _, callback in deathCallbacks do
+			task.spawn(callback, body.model)
+		end
 		task.delay(Config.CorpseLifetime, function()
 			body.model:Destroy()
 		end)
@@ -519,6 +523,11 @@ function ZombieService.spawnHorde(center: Vector3, size: number): number
 		end
 	end
 	return spawned
+end
+
+-- Called with the zombie's body every time one dies (LootService uses it for zombie loot).
+function ZombieService.onDeath(callback: (Model) -> ())
+	table.insert(deathCallbacks, callback)
 end
 
 function ZombieService.count(): number

@@ -19,11 +19,11 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
 local Weapons = require(Shared.Config.Weapons)
+local Items = require(Shared.Config.Items)
 local Remotes = require(Shared.Net.Remotes)
 
 local Server = script.Parent.Parent
@@ -35,6 +35,7 @@ local HitResolver = require(Server.Weapons.HitResolver)
 local Damage = require(Server.Weapons.Damage)
 local Projectiles = require(Server.Weapons.Projectiles)
 local NoiseService = require(Server.Services.NoiseService)
+local InventoryService = require(Server.Services.InventoryService)
 
 local Check = Guard.Check
 local AC = GameConfig.AntiCheat
@@ -287,7 +288,9 @@ local function onFire(player: Player, origin: Vector3, direction: Vector3, claim
 	end
 
 	-- Jam check happens when the trigger is pulled.
-	if def.jamChance > 0 and rng:NextNumber() < def.jamChance then
+	-- worse condition = more jams (Pristine x1, Worn x2, Damaged x4, Broken x10)
+	local jamChance = def.jamChance * Items.jamMultiplier(tool:GetAttribute("Condition"))
+	if jamChance > 0 and rng:NextNumber() < jamChance then
 		setJammed(tool, state, true)
 		weaponNotice:FireClient(player, "Jammed")
 		return
@@ -371,14 +374,17 @@ end
 -- public API
 ---------------------------------------------------------------------------------------------------
 
--- Gives a player a gun (the loot system will call this). Returns the Tool.
-function WeaponService.giveWeapon(player: Player, weaponId: string): Tool
+-- Builds the Tool for a weapon item (InventoryService puts it in the Backpack).
+-- `mag` = rounds already loaded, `condition` = Pristine / Worn / Damaged / Broken (more jams).
+function WeaponService.makeTool(player: Player, weaponId: string, mag: number?, condition: string?): Tool
 	local def = Weapons.get(weaponId)
 	assert(def, "Unknown weapon " .. weaponId)
 
 	local tool = WeaponFactory.create(weaponId, player)
-	local state: ToolState = { mag = def.magSize, jammed = false, busy = false, actionToken = 0 }
+	local state: ToolState = { mag = 0, jammed = false, busy = false, actionToken = 0 }
 	toolStates[tool] = state
+	setMag(tool, state, math.clamp(mag or def.magSize, 0, def.magSize))
+	tool:SetAttribute("Condition", condition)
 
 	-- Unequipping cancels a reload/unjam in progress.
 	tool.AncestryChanged:Connect(function()
@@ -390,9 +396,13 @@ function WeaponService.giveWeapon(player: Player, weaponId: string): Tool
 	tool.Destroying:Connect(function()
 		toolStates[tool] = nil
 	end)
-
-	tool.Parent = player:WaitForChild("Backpack")
 	return tool
+end
+
+-- Rounds currently in this gun's magazine (saved back into the item).
+function WeaponService.getMag(tool: Tool): number?
+	local state = toolStates[tool]
+	return state and state.mag
 end
 
 function WeaponService.init()
@@ -412,31 +422,25 @@ function WeaponService.init()
 end
 
 function WeaponService.start()
-	local devLoadout = RunService:IsStudio() and GameConfig.Dev.GiveAllWeaponsInStudio
-
-	local function onCharacter(player: Player, character: Model)
-		HitResolver.prepareCharacter(character)
-		if devLoadout then
-			for _, weaponId in { "Pistol", "Rifle", "Shotgun", "Crossbow" } do
-				WeaponService.giveWeapon(player, weaponId)
-			end
-		end
-	end
+	-- guns are inventory items: tell InventoryService how to turn one into a Tool and back
+	InventoryService.registerToolKind("Weapon", {
+		make = function(player, item)
+			local def = Items.get(item.id)
+			return if def and def.weaponId
+				then WeaponService.makeTool(player, def.weaponId, item.mag, item.condition)
+				else nil
+		end,
+		save = function(tool, item)
+			item.mag = WeaponService.getMag(tool) or item.mag
+		end,
+	})
 
 	local function onPlayer(player: Player)
-		if devLoadout then
-			for ammoType, amount in GameConfig.Dev.StartingAmmo do
-				AmmoBank.add(player, ammoType, amount)
-			end
-		end
-		player.CharacterAdded:Connect(function(character)
-			onCharacter(player, character)
-		end)
+		player.CharacterAdded:Connect(HitResolver.prepareCharacter)
 		if player.Character then
-			onCharacter(player, player.Character)
+			HitResolver.prepareCharacter(player.Character)
 		end
 	end
-
 	Players.PlayerAdded:Connect(onPlayer)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayer, player)

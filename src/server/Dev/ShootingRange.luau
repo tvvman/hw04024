@@ -9,6 +9,7 @@
 	Dummies respawn 3 seconds after dying. Delete or disable this once you build the real map.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
@@ -164,6 +165,57 @@ function ShootingRange.build()
 
 	-- wall test: the dummy behind this wall must never take damage
 	makePart("ConcreteWall", Vector3.new(14, 12, 2), CFrame.new(22, 6, -40), concrete, Enum.Material.Concrete)
+
+	-- loot to test the inventory (refills 1 minute after looting in Studio)
+	local function lootBox(
+		name: string,
+		size: Vector3,
+		position: Vector3,
+		color: Color3,
+		material: Enum.Material,
+		lootTable: string,
+		capacity: number
+	)
+		local box =
+			makePart(name, size, CFrame.new(position + Vector3.new(0, size.Y / 2, 0)), color, material)
+		box:SetAttribute("DisplayName", name)
+		box:SetAttribute("LootTable", lootTable)
+		box:SetAttribute("Capacity", capacity)
+		CollectionService:AddTag(box, "LootContainer")
+	end
+	lootBox(
+		"Wooden Crate",
+		Vector3.new(3, 2.4, 3),
+		Vector3.new(-12, 0, 8),
+		wood,
+		Enum.Material.WoodPlanks,
+		"Residential",
+		12
+	)
+	lootBox(
+		"Military Crate",
+		Vector3.new(4, 2, 2.4),
+		Vector3.new(-12, 0, 14),
+		Color3.fromRGB(64, 70, 52),
+		Enum.Material.Metal,
+		"Military",
+		20
+	)
+	lootBox(
+		"Medical Cabinet",
+		Vector3.new(2.6, 5, 1.4),
+		Vector3.new(12, 0, 10),
+		Color3.fromRGB(196, 194, 188),
+		Enum.Material.Metal,
+		"Medical",
+		8
+	)
+	for i, position in { Vector3.new(6, 0.2, 16), Vector3.new(-4, 0.2, 18), Vector3.new(16, 0.2, 18) } do
+		local marker =
+			makePart("LootSpawn" .. i, Vector3.new(1, 0.2, 1), CFrame.new(position), wood, Enum.Material.Wood)
+		marker:SetAttribute("LootTable", "Residential")
+		CollectionService:AddTag(marker, "LootSpawn")
+	end
 
 	spawnDummy("Dummy 25", Vector3.new(-8, 0, -25))
 	spawnDummy("Dummy 60", Vector3.new(0, 0, -60))
