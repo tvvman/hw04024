@@ -6,26 +6,53 @@ assets. **Read this file before any visual, UI, camera, lighting or asset work.*
 
 Status markers: ✅ done · 🟡 partly done · ⏳ planned (see ROADMAP.md)
 
-## 0. ART DIRECTION: PIXEL STYLE (owner decision, overrides "realistic" below)
+## 0. ART DIRECTION: REALISTIC (owner decision; replaces the earlier pixel style)
 
-The owner chose a **pixel style** to stand out from other zombie survival games. Keep everything
-about the *mood* (grim, cold, desaturated, foggy, dark nights, quiet and tense) but render it as
-**pixel art in 3D**:
+**Gritty, grounded, mid-2000s rural America gone quiet.** Overcast mornings, peeling paint, rusted
+trucks, boarded windows. No neon, no cartoon outlines, no "gamey" highlights, **no pixel art**. The
+world feels like people lived here, left in a hurry, and never came back. (Merged from the owner's
+second style guide; the sections below still hold the notes from the gameplay clips.)
 
-- **Textures:** low-resolution pixel-art textures (e.g. 32×32 or 64×64), drawn with a limited,
-  desaturated palette, upscaled with *nearest-neighbour* before uploading so they stay crisp (Roblox
-  smooths small textures). Applied with **MaterialVariants** (MaterialService) so terrain and parts
-  all switch at once. ⏳ texture pack.
-- **Models:** blocky, chunky shapes built from parts/boxes; no smooth curves or fine bevels. Guns,
-  vehicles, props, buildings all read as low-poly pixel objects. (Current gun models are blocky
-  already; re-texture them with pixel textures later.)
-- **UI:** pixel font (Roblox *Arcade*), square corners, 1–2 px borders, hard edges, no gradients
-  except the screen vignette. ✅ font + square prompts.
-- **Effects:** chunky/blocky particles and debris cubes rather than soft smoke where possible.
-- Lighting, fog, colour grading, day/night and seasons stay as they are (they give the mood).
+**Colour & light**
+- Dynamic day/night; nights really dark (moon + ambient only). ✅
+- Overcast, muted sky, low thick clouds; fog that never fully clears. ✅
+- Colour grading desaturated, cool cyan-green shadows, warm amber highlights; subtle bloom only on
+  wet/metal edges; sun rays off except dawn/dusk. 🟡 (grading exists; tune toward these numbers)
+- Reference palette: sky `#6B7A8A`, distant trees `#3D4A3F`, dry grass `#8A7D5E`, rust `#7B4A2E`,
+  peeling paint `#5A4F3D`, dried blood `#4A1A1A`, moonlight `#A8B8D0`.
 
-Where the sections below say "realistic", read "realistic *subject matter* in pixel style"
-(real-world gun types, real places, survivors in tactical gear), never "photo-realistic textures".
+**Materials:** cracked oily asphalt, spalled concrete with moss, greyed splintered wood, rusted
+dented metal, mostly broken dusty glass, brown grass and dead kudzu (no bright green), murky still
+water. No clean plastic, sci-fi panels or glowing emissives. 🟡 (Roblox materials now; real PBR
+textures via MaterialVariants ⏳)
+
+**Architecture (original):** ranch houses with sagging porches, two-storey farmhouses, mobile homes,
+storm cellars; gas station with bent canopy, diner, hardware store, U-shaped motel; grain silo,
+warehouse with jammed roller doors, water tower, power substation; brick sheriff's office, school with
+collapsed gym roof, church with fallen steeple, clinic with rotted triage tents. All enterable,
+lootable, hinged doors, interior debris that tells a story. 🟡 (farmhouse, gas station, clinic, sheriff,
+garage, checkpoint, prison cell block ✅; diner, hardware, motel, silo, warehouse, water tower,
+school, church, trailer ⏳)
+
+**Props:** tire stacks, pallets, leaking drums, shopping carts, bikes, propane tanks, rotted sandbags,
+rusted wire; wrecks (sedan on blocks, pickup in a ditch, jackknifed semi, burned ambulance, smashed
+cruiser); hand-painted plywood signs ("QUARANTINE", "NO GAS", "THEY HEAR"), faded route markers. ⏳
+
+**Sound:** wind in dry grass, a distant crow, creaking metal; surface-aware footsteps; dry mechanical
+guns; wet throat sounds from zombies (no screams); diesel clatter from vehicles. ⏳ (slots exist)
+
+**UI / HUD** ✅
+- Font: one monospace font (Roboto Mono). Off-white text `#E8E4DC`, muted amber accents `#C8963A`,
+  dried-blood red `#7A1F1F` for buttons, damage and alerts.
+- Panels: dark semi-transparent, 1 px border `#3A342C`, 4 px rounded corners. No emojis.
+- Damage vignette: dark red edges + colours drain, in 0.3 s, out 1.5 s. ✅ (FeedbackController)
+- Hit direction: thin amber arc at the screen edge, fades in 0.8 s. ✅
+- Nearest lootable container gets a soft amber outline. ✅
+
+**Camera & movement** ✅
+- First person by default; V for third person (pulled back ~16 studs, shoulder offset).
+- Subtle head bob that scales with speed; sprint = FOV +5; crouch lowers smoothly; slide tips the
+  view back 8°, dust puff, ~0.8 s, ends crouched.
 
 ## 1. Overall mood
 

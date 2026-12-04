@@ -27,6 +27,7 @@ local controllers = {
 	require(Controllers.SettingsController),
 	require(Controllers.FriendsController),
 	require(Controllers.ReportController),
+	require(Controllers.FeedbackController),
 	require(Controllers.MapController),
 	require(Controllers.MenuController), -- last: it hides the other screens while it is open
 }
