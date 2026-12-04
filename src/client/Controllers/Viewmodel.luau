@@ -153,7 +153,7 @@ local function update(dt: number)
 		built = build(tool :: Tool, handle :: BasePart, character :: Model)
 		current = built
 	end
-	assert(built)
+	assert(built, "viewmodel not built")
 	for _, part in built.real do
 		part.LocalTransparencyModifier = 1
 	end
