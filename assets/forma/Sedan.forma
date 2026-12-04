@@ -1,0 +1,62 @@
+# Old Sedan (Hollow County). Units = studs. Forma axes: +Y = forward, +Z = up, +X = right.
+# Origin = the game's invisible Chassis centre (VehicleFactory), so the model lines up with the physics.
+# Wheels: centres at x=+-2.65, y=+3.7 (front) / -3.6 (rear), z=-1.2, radius 1.1.
+
+body = box(5.8, 11.2, 1.3, at=(0, 0, -0.45))
+  | bevel(vertical, 0.9, segs=3)
+  | bevel(top_rim, 0.3, segs=2)
+  | cut(cyl(1.38, 7, axis=x, segs=28), at=[(0, 3.7, -1.2), (0, -3.6, -1.2)])
+  | cut(box(6.2, 0.05, 1.0), at=[(0, 1.0, -0.4), (0, -1.5, -0.4)])
+  | mat("paint", color=(0.4, 0.18, 0.16), metallic=0.3, roughness=0.55)
+
+cabin = loft([
+    (0.2, [(-2.55, -4.3), (2.55, -4.3), (2.55, 2.9), (-2.55, 2.9)]),
+    (2.85, [(-2.2, -3.1), (2.2, -3.1), (2.2, 1.3), (-2.2, 1.3)]),
+  ])
+  | mat("glass", color=(0.16, 0.2, 0.22), metallic=0.2, roughness=0.15)
+
+roof = box(4.6, 4.6, 0.26, at=(0, -0.9, 2.95))
+  | bevel(vertical, 0.4, segs=2)
+  | bevel(top_rim, 0.1)
+  | mat("paint", color=(0.36, 0.16, 0.14), metallic=0.3, roughness=0.55)
+
+pillars = tube([(2.45, 2.85, 0.25), (2.15, 1.25, 2.9)], r=0.14)
+  | add(tube([(-2.45, 2.85, 0.25), (-2.15, 1.25, 2.9)], r=0.14))
+  | add(tube([(2.45, -4.25, 0.25), (2.15, -3.05, 2.9)], r=0.16))
+  | add(tube([(-2.45, -4.25, 0.25), (-2.15, -3.05, 2.9)], r=0.16))
+  | add(box(4.9, 0.3, 2.6, at=(0, -0.9, 1.55)))
+  | mat("paint", color=(0.36, 0.16, 0.14), metallic=0.3, roughness=0.55)
+
+bumpers = box(6.0, 0.45, 0.5, at=[(0, 5.75, -1.0), (0, -5.75, -1.0)])
+  | bevel(all, 0.1)
+  | mat("chrome", color=(0.5, 0.5, 0.5), metallic=0.9, roughness=0.35)
+
+grille = box(2.4, 0.14, 0.5, at=(0, 5.62, -0.35))
+  | cut(box(2.2, 0.3, 0.06), at=[(0, 5.62, -0.5 + i*0.12) for i in range(3)])
+  | mat("trim", color=(0.08, 0.08, 0.08), metallic=0.5, roughness=0.6)
+
+headlights = box(0.9, 0.16, 0.42, at=[(-2.05, 5.6, -0.35), (2.05, 5.6, -0.35)])
+  | bevel(all, 0.06)
+  | mat("lamp", color=(0.9, 0.88, 0.76), roughness=0.2, emissive=(0.25, 0.23, 0.18))
+
+taillights = box(0.8, 0.16, 0.36, at=[(-2.15, -5.6, -0.35), (2.15, -5.6, -0.35)])
+  | bevel(all, 0.05)
+  | mat("redlamp", color=(0.45, 0.06, 0.05), roughness=0.3)
+
+mirrors = box(0.5, 0.2, 0.3, at=[(-3.0, 2.4, 0.55), (3.0, 2.4, 0.55)])
+  | bevel(all, 0.06)
+  | mat("trim", color=(0.08, 0.08, 0.08), metallic=0.5, roughness=0.6)
+
+handles = box(0.08, 0.5, 0.1, at=[(2.92, 0.5, 0.0), (-2.92, 0.5, 0.0), (2.92, -2.0, 0.0), (-2.92, -2.0, 0.0)])
+  | mat("chrome", color=(0.5, 0.5, 0.5), metallic=0.9, roughness=0.35)
+
+tyres = cyl(1.1, 0.9, axis=x, segs=28, at=[(2.65, 3.7, -1.2), (-2.65, 3.7, -1.2), (2.65, -3.6, -1.2), (-2.65, -3.6, -1.2)])
+  | bevel(outer_rim, 0.18, segs=2)
+  | mat("rubber", color=(0.05, 0.05, 0.05), roughness=0.9)
+
+rims = cyl(0.62, 0.96, axis=x, segs=20, at=[(2.65, 3.7, -1.2), (-2.65, 3.7, -1.2), (2.65, -3.6, -1.2), (-2.65, -3.6, -1.2)])
+  | mat("steel", color=(0.42, 0.42, 0.42), metallic=0.8, roughness=0.4)
+
+# marker for the Studio setup: the Chassis centre (removed when the model is placed)
+ChassisPoint = box(0.03, 0.03, 0.03, at=(0, 0, 0))
+FrontPoint = box(0.03, 0.03, 0.03, at=(0, 4, 0))

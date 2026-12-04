@@ -7,6 +7,8 @@
 	Wheels are only visual: the driver's client simulates suspension with raycasts (VehicleController).
 ]]
 
+local ServerStorage = game:GetService("ServerStorage")
+
 local Vehicles = require(game:GetService("ReplicatedStorage").Shared.Config.Vehicles)
 
 local VehicleFactory = {}
@@ -277,12 +279,53 @@ local function buildMotorcycle(def: Vehicles.VehicleDef): Model
 	return b.model
 end
 
+-- the parts of the imported model that get this vehicle's random paint colour
+local PAINTED = { body = true, roof = true, pillars = true, tank = true, fenders = true }
+
+-- If ServerStorage.VehicleModels has the real (Forma) model, put it on and hide the blocky parts.
+-- The blocky parts stay as invisible collision, so the physics don't change.
+local function dressWithModel(model: Model, vehicleId: string)
+	local folder = ServerStorage:FindFirstChild("VehicleModels")
+	local template = folder and folder:FindFirstChild(vehicleId)
+	if not (template and template:IsA("Model") and template.PrimaryPart) then
+		return
+	end
+	local chassis = model.PrimaryPart :: BasePart
+	local paint = PAINTS[rng:NextInteger(1, #PAINTS)]
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") then
+			part.Transparency = 1 -- lights inside headlights still shine; seats still work
+		end
+	end
+	local look = template:Clone()
+	look:PivotTo(chassis.CFrame)
+	for _, part in look:GetChildren() do
+		if part:IsA("BasePart") then
+			if part.Name == "Root" then
+				part:Destroy()
+				continue
+			end
+			if PAINTED[part.Name] then
+				part.Color = paint
+			end
+			part.Anchored = false
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = chassis
+			weld.Part1 = part
+			weld.Parent = part
+			part.Parent = model
+		end
+	end
+	look:Destroy()
+end
+
 -- Builds a vehicle standing on the ground at `groundCFrame` (position = ground under its centre).
 function VehicleFactory.build(vehicleId: string, groundCFrame: CFrame): Model
 	local def = Vehicles.get(vehicleId)
 	assert(def, "Unknown vehicle " .. vehicleId)
 	local model = if vehicleId == "Motorcycle" then buildMotorcycle(def) else buildSedan(def)
 	model:SetAttribute("VehicleType", vehicleId)
+	dressWithModel(model, vehicleId)
 
 	-- the chassis rides at: ground + wheel radius + half the suspension + chassis half height
 	local chassis = model.PrimaryPart :: BasePart

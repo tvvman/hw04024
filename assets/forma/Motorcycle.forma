@@ -1,0 +1,56 @@
+# Dirt Bike (Hollow County). Units = studs. Forma axes: +Y = forward, +Z = up, +X = right.
+# Origin = the game's Chassis centre. Wheels at y=+2.1 (front) / -2.0 (rear), z=-0.85, radius 0.95.
+
+tyres = cyl(0.95, 0.38, axis=x, segs=28, at=[(0, 2.1, -0.85), (0, -2.0, -0.85)])
+  | bevel(outer_rim, 0.12, segs=2)
+  | mat("rubber", color=(0.05, 0.05, 0.05), roughness=0.95)
+
+hubs = cyl(0.28, 0.45, axis=x, segs=16, at=[(0, 2.1, -0.85), (0, -2.0, -0.85)])
+  | mat("steel", color=(0.5, 0.5, 0.5), metallic=0.8, roughness=0.35)
+
+spokes = box(0.06, 1.5, 0.06, at=[(0, 2.1, -0.85), (0, -2.0, -0.85)], rot=(0, 0, 0))
+  | add(box(0.06, 0.06, 1.5, at=[(0, 2.1, -0.85), (0, -2.0, -0.85)]))
+  | mat("steel", color=(0.5, 0.5, 0.5), metallic=0.8, roughness=0.35)
+
+frame = tube([(0, 1.5, 1.15), (0, 0.4, 0.75), (0, -1.3, 0.85), (0, -1.9, 1.0)], r=0.12)
+  | add(tube([(0, 1.45, 1.05), (0, 0.35, -0.2)], r=0.11))
+  | add(tube([(0, -0.3, -0.15), (0, -2.0, -0.85)], r=0.09))
+  | mat("frame", color=(0.12, 0.12, 0.13), metallic=0.6, roughness=0.5)
+
+fork = tube([(0.24, 1.6, 1.35), (0.24, 2.1, -0.85)], r=0.07)
+  | add(tube([(-0.24, 1.6, 1.35), (-0.24, 2.1, -0.85)], r=0.07))
+  | mat("chrome", color=(0.6, 0.6, 0.62), metallic=0.9, roughness=0.25)
+
+handlebar = tube([(-0.8, 1.45, 1.55), (-0.3, 1.55, 1.45), (0.3, 1.55, 1.45), (0.8, 1.45, 1.55)], r=0.06)
+  | mat("frame", color=(0.12, 0.12, 0.13), metallic=0.6, roughness=0.5)
+
+grips = cyl(0.09, 0.32, axis=x, at=[(-0.72, 1.46, 1.54), (0.72, 1.46, 1.54)])
+  | mat("rubber", color=(0.05, 0.05, 0.05), roughness=0.95)
+
+engine = box(0.7, 0.9, 0.75, at=(0, 0.05, 0.05))
+  | bevel(all, 0.08)
+  | add(cyl(0.3, 0.75, axis=x, at=(0, -0.25, -0.15)))
+  | mat("engine", color=(0.22, 0.22, 0.23), metallic=0.7, roughness=0.5)
+
+tank = loft([
+    (0.85, [(-0.42, -0.4), (0.42, -0.4), (0.38, 0.75), (-0.38, 0.75)]),
+    (1.35, [(-0.3, -0.35), (0.3, -0.35), (0.25, 0.55), (-0.25, 0.55)]),
+  ])
+  | mat("paint", color=(0.47, 0.44, 0.36), metallic=0.25, roughness=0.6)
+
+seat = box(0.55, 1.6, 0.22, at=(0, -0.85, 1.05))
+  | bevel(top_rim, 0.08)
+  | mat("seat", color=(0.1, 0.09, 0.08), roughness=0.9)
+
+fenders = box(0.34, 1.1, 0.08, at=(0, 2.25, 0.25), rot=(12, 0, 0))
+  | add(box(0.4, 1.2, 0.08, at=(0, -2.0, 0.95), rot=(-14, 0, 0)))
+  | mat("paint", color=(0.47, 0.44, 0.36), metallic=0.25, roughness=0.6)
+
+exhaust = tube([(0.38, 0.4, -0.25), (0.42, -0.6, 0.05), (0.42, -1.7, 0.45)], r=0.1)
+  | mat("rust", color=(0.36, 0.25, 0.18), metallic=0.4, roughness=0.8)
+
+headlight = cyl(0.22, 0.18, axis=y, at=(0, 1.78, 1.2))
+  | mat("lamp", color=(0.9, 0.88, 0.76), roughness=0.2, emissive=(0.25, 0.23, 0.18))
+
+ChassisPoint = box(0.03, 0.03, 0.03, at=(0, 0, 0))
+FrontPoint = box(0.03, 0.03, 0.03, at=(0, 4, 0))

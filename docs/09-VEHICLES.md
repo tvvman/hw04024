@@ -86,3 +86,19 @@ to adjust `acceleration`, `grip` and `steerAngle` after your first test drive. T
 - Vehicle **damage** and wrecks, and vehicles respawning after they are destroyed.
 - Hitting zombies/players with a car (needs a server-side damage check, later).
 - Engine sounds (needs a sound from the Creator Store; I'll add a slot for it in `Effects.luau`).
+
+## Real models (Forma)
+
+`assets/forma/Sedan.forma` and `Motorcycle.forma` are detailed models (rounded body, wheel arches,
+sloped glass, chrome bumpers, a real bike frame and fork). Previews: `assets/forma/previews/`.
+
+1. **Home → Import 3D** → pick `assets/forma/Sedan.glb` → Import. Do the same for `Motorcycle.glb`.
+   They appear in Workspace as `Sedan` and `Motorcycle`.
+2. **Command Bar** (or ask the Claude in your Command Prompt to run it):
+   `require(game.ServerScriptService.Server.Dev.VehicleModelSetup).setup()`
+3. **File → Save.**
+
+From then on every spawned car / bike wears the real model with its own random paint colour. The old
+blocky parts are still there but invisible: they are the collision, so driving feels the same.
+To change a model: edit the `.forma` file, run `forma eval --scene --out Sedan.glb Sedan.forma`,
+import again and run the setup again.
