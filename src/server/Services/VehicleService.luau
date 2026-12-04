@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Vehicles = require(Shared.Config.Vehicles)
+local SoundLibrary = require(Shared.Sound.SoundLibrary)
 local Remotes = require(Shared.Net.Remotes)
 
 local Server = script.Parent.Parent
@@ -64,9 +65,34 @@ local function setWheelsCollide(vehicle: Vehicle, collide: boolean)
 	end
 end
 
+local function engineSound(vehicle: Vehicle): Sound?
+	local existing = vehicle.chassis:FindFirstChild("Engine")
+	if existing and existing:IsA("Sound") then
+		return existing
+	end
+	local slot = "Engine_" .. vehicle.def.id
+	local id = SoundLibrary.id(slot)
+	if id == "" then
+		return nil -- no engine sound chosen yet (SoundService > HollowSounds)
+	end
+	local sound = Instance.new("Sound")
+	sound.Name = "Engine"
+	sound.SoundId = id
+	sound.Looped = true
+	sound.Volume = 0.6 * SoundLibrary.volume(slot)
+	sound.RollOffMinDistance = 12
+	sound.RollOffMaxDistance = vehicle.def.noiseRadius * 2
+	sound.Parent = vehicle.chassis
+	return sound
+end
+
 local function setEngine(vehicle: Vehicle, on: boolean)
 	on = on and vehicle.fuel > 0
 	vehicle.model:SetAttribute("EngineOn", on)
+	local sound = engineSound(vehicle)
+	if sound then
+		sound.Playing = on
+	end
 	for _, item in vehicle.model:GetDescendants() do
 		if item:IsA("SpotLight") then
 			item.Enabled = on -- no headlights unless the engine runs (style guide)
@@ -282,6 +308,12 @@ local function update(dt: number)
 			if now >= vehicle.nextNoise then
 				vehicle.nextNoise = now + 2
 				NoiseService.emit(vehicle.chassis.Position, vehicle.def.noiseRadius, "Engine")
+			end
+			-- the engine sound rises with speed
+			local sound = vehicle.chassis:FindFirstChild("Engine")
+			if sound and sound:IsA("Sound") then
+				local speed = vehicle.chassis.AssemblyLinearVelocity.Magnitude
+				sound.PlaybackSpeed = 0.8 + math.clamp(speed / vehicle.def.maxSpeed, 0, 1) * 0.9
 			end
 		end
 

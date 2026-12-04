@@ -21,6 +21,7 @@ local Remotes = require(Shared.Net.Remotes)
 
 local Server = script.Parent.Parent
 local NoiseService = require(Server.Services.NoiseService)
+local WorldSound = require(Server.Util.WorldSound)
 
 local Config = GameConfig.SupplyDrop
 local PLANE_HEIGHT = 260
@@ -124,6 +125,7 @@ local function flyPlane(target: Vector3)
 	end
 	plane.PrimaryPart = body
 	plane.Parent = folder
+	WorldSound.loop("Plane_Flyby", body, 1, 900)
 	local seconds = 28
 	local start = os.clock()
 	local connection
@@ -191,6 +193,7 @@ local function dropCrate(ground: Vector3)
 	end
 	chute:Destroy()
 	NoiseService.emit(ground, LANDING_NOISE, "SupplyDrop")
+	WorldSound.play("Supply_Land", crate, 1, 200)
 
 	-- red flare + smoke so you can find it
 	local flare = Instance.new("Attachment")

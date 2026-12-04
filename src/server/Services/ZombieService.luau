@@ -306,6 +306,7 @@ local function tryAttack(zombie: Zombie, entry, distance: number, now: number)
 		attackTrack:Play(0.05)
 	end
 	ZombieFactory.playSound(zombie.body, Config.Sounds.Attack)
+	zombie.body.humanoid:SetAttribute("AttackAt", workspace:GetServerTimeNow()) -- clients swing the arms
 	Damage.applyEnvironment(humanoid, Config.AttackDamage, "Zombie")
 end
 

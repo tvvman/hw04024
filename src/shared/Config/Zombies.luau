@@ -68,10 +68,10 @@ return table.freeze({
 
 	-- Sounds (Roblox audio ids, "" = silent). Played in the zombie's head so nearby players hear them.
 	Sounds = {
-		Groan = "", -- every few seconds
-		Alert = "", -- when it spots you
-		Attack = "",
-		Death = "",
+		Groan = "Zombie_Groan", -- every few seconds
+		Alert = "Zombie_Alert", -- when it spots you
+		Attack = "Zombie_Attack",
+		Death = "Zombie_Death",
 	},
 	GroanIntervalMin = 6,
 	GroanIntervalMax = 15,

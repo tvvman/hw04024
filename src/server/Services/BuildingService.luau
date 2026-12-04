@@ -27,6 +27,7 @@ local Remotes = require(Shared.Net.Remotes)
 local Server = script.Parent.Parent
 local BuildingFactory = require(Server.World.BuildingFactory)
 local InventoryService = require(Server.Services.InventoryService)
+local WorldSound = require(Server.Util.WorldSound)
 
 local PUMP_MIN, PUMP_MAX = 15, 60 -- litres a pump starts with
 local PUMP_REFILL_PER_MINUTE = 1
@@ -175,6 +176,7 @@ local function setupDoor(door: Instance)
 		busy = true
 		isOpen = not isOpen
 		p.ActionText = if isOpen then "Close" else "Open"
+		WorldSound.play(if isOpen then "Door_Open" else "Door_Close", door, 0.7, 60)
 		TweenService:Create(door, TweenInfo.new(DOOR_TIME, Enum.EasingStyle.Quad), {
 			CFrame = if isOpen then opened else closed,
 		}):Play()

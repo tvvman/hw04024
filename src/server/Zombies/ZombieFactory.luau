@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config.Zombies)
+local SoundLibrary = require(game:GetService("ReplicatedStorage").Shared.Sound.SoundLibrary)
 local HitResolver = require(script.Parent.Parent.Weapons.HitResolver)
 
 export type Body = {
@@ -371,13 +372,14 @@ function ZombieFactory.create(position: Vector3, parent: Instance): Body?
 end
 
 -- Plays a zombie sound from its head (everyone nearby hears it).
-function ZombieFactory.playSound(body: Body, soundId: string, volume: number?)
+function ZombieFactory.playSound(body: Body, slot: string, volume: number?)
+	local soundId = SoundLibrary.id(slot) -- a slot name (SoundService > HollowSounds) or an id
 	if soundId == "" then
 		return
 	end
 	local sound = Instance.new("Sound")
 	sound.SoundId = soundId
-	sound.Volume = volume or 0.8
+	sound.Volume = (volume or 0.8) * SoundLibrary.volume(slot)
 	sound.RollOffMinDistance = 10
 	sound.RollOffMaxDistance = 120
 	sound.PlaybackSpeed = rng:NextNumber(0.85, 1.1)

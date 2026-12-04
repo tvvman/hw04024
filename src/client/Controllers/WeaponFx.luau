@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Effects = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.Effects)
 local Settings = require(script.Parent.Parent.Settings)
 local Viewmodel = require(script.Parent.Viewmodel)
+local SoundLibrary = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Sound.SoundLibrary)
 
 local WeaponFx = {}
 
@@ -170,13 +171,15 @@ function WeaponFx.playSound(
 	volume: number?,
 	pitchVariation: number?
 )
+	local slot = soundId
+	soundId = SoundLibrary.id(soundId) -- slot names come from SoundService > HollowSounds
 	if soundId == "" then
 		return
 	end
 	local parent: Instance = if typeof(where) == "Vector3" then attachmentAt(where, 6) else where
 	local sound = Instance.new("Sound")
 	sound.SoundId = soundId
-	sound.Volume = volume or 0.8
+	sound.Volume = (volume or 0.8) * SoundLibrary.volume(slot)
 	sound.RollOffMinDistance = 8
 	sound.RollOffMaxDistance = 700
 	sound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * (pitchVariation or 0.05)

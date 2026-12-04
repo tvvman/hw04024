@@ -24,6 +24,7 @@ local WeaponHud = require(script.Parent.WeaponHud)
 local WeaponFx = require(script.Parent.WeaponFx)
 local WeaponAnimator = require(script.Parent.WeaponAnimator)
 local Viewmodel = require(script.Parent.Viewmodel)
+local PoseAnimator = require(script.Parent.PoseAnimator)
 
 local player = Players.LocalPlayer
 
@@ -198,6 +199,7 @@ local function tryFire()
 		* ((tool:GetAttribute("RecoilMult") :: number?) or 1)
 	CameraController.recoil(def.recoil.kick * climb, def.recoil.shake, def.recoil.side)
 	Viewmodel.kick(def.recoil.kick)
+	PoseAnimator.kick(def.recoil.kick)
 	WeaponAnimator.fire(math.clamp(def.recoil.kick / 2, 0.4, 1.2))
 
 	local projectile = def.projectile

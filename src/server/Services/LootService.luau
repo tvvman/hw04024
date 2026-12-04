@@ -24,6 +24,7 @@ local LootTables = require(Shared.Config.LootTables)
 local Server = script.Parent.Parent
 local Container = require(Server.Inventory.Container)
 local Ragdoll = require(Server.Zombies.Ragdoll)
+local WorldSound = require(Server.Util.WorldSound)
 
 local RESPAWN_MINUTES = if RunService:IsStudio() then 1 else 15 -- containers / ground spawns refill
 local NO_PLAYERS_RADIUS = 60 -- only refill when nobody is this close (no loot popping up in your face)
@@ -172,6 +173,9 @@ local function register(
 
 	local prompt = makePrompt(anchor, "Search", name, searchTime or (if isBody then 0.6 else 0.3))
 	container.prompt = prompt
+	prompt.PromptButtonHoldBegan:Connect(function()
+		WorldSound.play("Loot_Search", anchor, 0.6, 40)
+	end)
 	prompt.Triggered:Connect(function(player)
 		if openedCallback then
 			openedCallback(player, container)

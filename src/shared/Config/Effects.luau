@@ -37,14 +37,14 @@ return table.freeze({
 
 	-- Shared sounds (Roblox audio ids, "" = silent). Gun-specific sounds are in Weapons.luau.
 	Sounds = table.freeze({
-		Ping = "", -- a faction mate pinged a spot (G)
-		Hitmarker = "", -- you hit someone
-		Headshot = "", -- you hit a head
-		Kill = "", -- you killed someone
-		ImpactFlesh = "", -- bullet hits a body (heard by everyone nearby)
-		ImpactHard = "", -- concrete, rock, brick
-		ImpactSoft = "", -- grass, dirt, mud
-		ImpactMetal = "", -- metal
-		ImpactWood = "", -- wood
+		Ping = "Ping", -- a faction mate pinged a spot (G)
+		Hitmarker = "Hitmarker", -- you hit someone
+		Headshot = "Hitmarker", -- you hit a head
+		Kill = "Kill", -- you killed someone
+		ImpactFlesh = "Impact_Flesh", -- bullet hits a body (heard by everyone nearby)
+		ImpactHard = "Impact_Hard", -- concrete, rock, brick
+		ImpactSoft = "Impact_Soft", -- grass, dirt, mud
+		ImpactMetal = "Impact_Metal", -- metal
+		ImpactWood = "Impact_Wood", -- wood
 	}),
 })
