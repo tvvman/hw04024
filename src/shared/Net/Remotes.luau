@@ -16,6 +16,7 @@ local DEFINITIONS: { [string]: string } = {
 	-- client -> server (requests)
 	WeaponFire = "RemoteEvent", -- (origin: Vector3, direction: Vector3, claimedPart: BasePart?)
 	WeaponAction = "RemoteEvent", -- (action: "Reload" | "Unjam")
+	Throw = "RemoteEvent", -- (direction: Vector3) throw the bottle / rock in your hands
 
 	-- server -> client (results / effects)
 	HitConfirm = "RemoteEvent", -- (damage: number, headshot: boolean, killed: boolean)
@@ -23,6 +24,7 @@ local DEFINITIONS: { [string]: string } = {
 	ShotFx = "UnreliableRemoteEvent", -- (shooter, weaponId, origin, endPoints) to everyone but the shooter
 	ProjectileFx = "UnreliableRemoteEvent", -- (shooter, weaponId, origin, velocity) to everyone but the shooter
 	BloodFx = "UnreliableRemoteEvent", -- (positions) to everyone: where the SERVER says bullets hit a body
+	ThrowFx = "UnreliableRemoteEvent", -- ("Launch", thrower, id, origin, velocity) / ("Impact", nil, id, position)
 }
 
 local folder: Folder

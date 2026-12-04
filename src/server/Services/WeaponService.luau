@@ -34,6 +34,7 @@ local WeaponFactory = require(Server.Weapons.WeaponFactory)
 local HitResolver = require(Server.Weapons.HitResolver)
 local Damage = require(Server.Weapons.Damage)
 local Projectiles = require(Server.Weapons.Projectiles)
+local NoiseService = require(Server.Services.NoiseService)
 
 local Check = Guard.Check
 local AC = GameConfig.AntiCheat
@@ -293,6 +294,7 @@ local function onFire(player: Player, origin: Vector3, direction: Vector3, claim
 	end
 
 	setMag(tool, state, state.mag - 1)
+	NoiseService.emit(origin, def.noiseRadius, "Gunshot") -- zombies hear it
 
 	if def.projectile then
 		fireProjectile(player, character, def, origin, direction)

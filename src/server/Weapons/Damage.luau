@@ -47,8 +47,22 @@ function Damage.apply(
 	creator.Value = attacker
 	creator:SetAttribute("WeaponId", weaponId)
 
+	humanoid:SetAttribute("LastDamageCause", "Human Violence") -- for the death screen later
+
 	local before = humanoid.Health
 	humanoid:TakeDamage(amount) -- respects ForceField (spawn protection)
+	return before - humanoid.Health, humanoid.Health <= 0
+end
+
+-- Damage that no player caused (zombie bites, falling, bleeding...). `cause` is shown on the death
+-- screen later, e.g. "Zombie". Returns (damage dealt, killed?).
+function Damage.applyEnvironment(humanoid: Humanoid, amount: number, cause: string): (number, boolean)
+	if humanoid.Health <= 0 or amount <= 0 then
+		return 0, false
+	end
+	humanoid:SetAttribute("LastDamageCause", cause)
+	local before = humanoid.Health
+	humanoid:TakeDamage(amount)
 	return before - humanoid.Health, humanoid.Health <= 0
 end
 

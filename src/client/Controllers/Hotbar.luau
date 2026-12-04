@@ -69,6 +69,8 @@ local function addTool(tool: Tool)
 	for _, slot in slots do
 		if slot.tool == nil then
 			slot.tool = tool
+			-- names can change (e.g. "Glass Bottle (2)") -> redraw
+			table.insert(connections, tool:GetPropertyChangedSignal("Name"):Connect(refresh))
 			break
 		end
 	end

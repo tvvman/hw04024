@@ -121,6 +121,17 @@ Full-screen overlay with the world dimmed and blurred behind it.
   letter-number grid (A–H × 1–8) on the edges.
 - Hand-drawn style location labels (ORIGINAL names), a "stay alert"-type handwritten note in a corner.
 - Shows the player's position; faction mates and pings are shown too.
+- Layout reference (owner's screenshot of a map they like), use as INSPIRATION only:
+  - one big island filling an A–H × 1–8 grid, sea along the east and south coast, beaches on the west;
+  - a river winding through the middle with a few lakes;
+  - main roads (drawn red) form a big loop linking every major location; smaller roads (yellow) branch
+    off to villages, farms and dead ends; grid-like streets inside towns;
+  - about 10–12 named locations spread evenly: farmland in a corner, a prison with a "keep out" zone,
+    a walled town, a hospital town, a quarry, a motel, a police station, an outpost, coastal camps;
+  - a handwritten "stay alert"-type note in a corner.
+- Our map must have its **own layout and original names** (see ROADMAP.md: Millbrook Farms,
+  Greystone Correctional, St. Avery Medical Center, Copperhead Quarry, Fort Haven, …). Do not trace
+  the reference map or reuse its location names.
 
 ## 10. Sound & feel (from owner, to fill in)
 
@@ -286,11 +297,13 @@ Full-screen overlay with the world dimmed and blurred behind it.
   realistic grass is a big part of the look (✅ tall grass exists; swap in a real grass mesh via
   `ReplicatedStorage.GrassTuft` for the realistic look).
 
-## 29. Zombies: our own design (no reference yet) ⏳
+## 29. Zombies: our own design (no reference yet) 🟡
 
-- Slow shambling walkers in torn, dirty clothes, grey skin.
-- Groan sounds; attracted by gunshots (each gun's `noiseRadius`) and thrown bottles/rocks.
-- Dangerous in groups (hordes), not alone. Use our own name for them (suggestion: "the Hollow").
+- 🟡 Slow shambling walkers in torn, dirty clothes, grey skin. (✅ grey skin, dark dirty colours,
+  shamble animation; ⏳ real torn clothing textures / a zombie face via the slots in Zombies.luau.)
+- 🟡 Groan sounds (⏳ needs audio ids); ✅ attracted by gunshots (each gun's `noiseRadius`) and thrown
+  bottles/rocks.
+- ✅ Dangerous in groups (hordes), not alone. Name: "the Hollow". See docs/05-ZOMBIES.md.
 
 ## Assets
 

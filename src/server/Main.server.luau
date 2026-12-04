@@ -15,6 +15,8 @@ local services = {
 	require(Server.Services.WeaponService),
 	require(Server.Services.LightingService),
 	require(Server.Services.SeasonService),
+	require(Server.Services.ThrowableService),
+	require(Server.Services.ZombieService),
 }
 
 for _, service in services do

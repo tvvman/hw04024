@@ -22,6 +22,7 @@ Built **server-authoritative**: the client only *asks*, the server *decides*. Th
 | Shift-lock | Z | n/a |
 | First / third person | V | R3 |
 | Hotbar | 1-5 | L1 / R1 |
+| Throw bottle / rock (in hand) | Left mouse | R2 |
 
 The look, HUD and camera follow **[docs/STYLE-GUIDE.md](docs/STYLE-GUIDE.md)**.
 
@@ -48,7 +49,7 @@ default.project.json   Rojo mapping + Lighting (Future, fog, colour grading, blo
 - [x] Project setup (Rojo, Git, tooling)
 - [x] 1. Server-side guns (pistol, rifle, shotgun, crossbow) with hit validation + jamming
 - [x] Visual polish: lighting, terrain, effects, recoil, sound + animation slots
-- [ ] 2. Zombie AI (wander, sight + sound, hordes, throwable distractions)
+- [x] 2. Zombie AI (wander, sight + sound, hordes, throwable distractions): [docs/05-ZOMBIES.md](docs/05-ZOMBIES.md)
 - [ ] 3. Loot spawns + inventory + DataStore saving
 - [ ] 4. Factions (custom ranks/permissions, banner respawns with cooldown)
 - [ ] 5. Team ping on G (faction-only)

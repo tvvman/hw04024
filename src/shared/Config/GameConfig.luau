@@ -11,6 +11,8 @@ local GameConfig = {
 	Dev = {
 		GiveAllWeaponsInStudio = true,
 		SpawnShootingRangeInStudio = true,
+		-- throwables in the Studio loadout (hotbar has 5 slots: 4 guns + this). Try { Rock = 3 } too.
+		StudioThrowables = { Bottle = 3 },
 		StartingAmmo = {
 			["9mm"] = 72,
 			["556"] = 150,
