@@ -132,7 +132,7 @@ local function addDebugLabel(zombie: Zombie)
 	label.BackgroundTransparency = 1
 	label.TextStrokeTransparency = 0.4
 	label.TextScaled = true
-	label.Font = Enum.Font.Arcade
+	label.Font = Enum.Font.RobotoMono
 	label.Text = zombie.state
 	label.TextColor3 = Color3.fromRGB(200, 200, 200)
 	label.Parent = gui

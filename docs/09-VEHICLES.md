@@ -7,7 +7,7 @@
 | **Old Sedan** | driver + 3 passengers | 70 studs/s (≈ 70 km/h) | 50 L | 70 studs |
 | **Dirt Bike** | driver only | 85 studs/s | 12 L | 60 studs |
 
-Both are built from blocky parts (pixel style, STYLE-GUIDE section 0) by
+Both are built from blocky parts  by
 `src/server/Vehicles/VehicleFactory.luau`. Every car gets a random faded paint colour.
 
 ## Controls

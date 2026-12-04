@@ -2,7 +2,7 @@
 
 ## The buildings
 
-Six original buildings, made of blocky parts (pixel style). Each has its own loot:
+Six original buildings, made of blocky parts. Each has its own loot:
 
 | Building | What you search | Loot table |
 |---|---|---|

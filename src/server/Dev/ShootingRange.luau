@@ -138,7 +138,7 @@ function ShootingRange.build()
 		label.BackgroundTransparency = 1
 		label.Text = distance .. " M"
 		label.TextScaled = true
-		label.FontFace = Font.fromEnum(Enum.Font.Arcade) -- pixel style
+		label.FontFace = Font.fromEnum(Enum.Font.RobotoMono)
 		label.TextColor3 = Color3.fromRGB(225, 220, 205)
 		label.Parent = gui
 	end

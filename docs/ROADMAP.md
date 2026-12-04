@@ -67,8 +67,10 @@ gas station/motel, rivers/lakes, sheriff cruisers, industrial zone, birch/pine f
 
 ## Decided by the owner
 
-- **Pixel style** (see STYLE-GUIDE section 0): pixel UI font ✅, pixel texture pack + MaterialVariants ⏳,
-  re-texture guns/vehicles ⏳.
+- **Realistic style** (STYLE-GUIDE section 0, replaced the earlier pixel style): mono font, amber/blood
+  UI, first-person camera feel, damage vignette ✅; PBR textures via MaterialVariants, more building
+  types, props, wrecks, sounds ⏳. Ideas from the owner's second plan (items like flashlight, NVG,
+  suppressor, food/water; diner, motel, school, church, rail yard, swamp) are on the list.
 - **Sliding:** sprint + crouch = short slide ✅ (docs/10-MOVEMENT.md). The server allows each slide;
   the movement anti-cheat will check speeds against `MovementService.maxSpeed` ⏳.
 
