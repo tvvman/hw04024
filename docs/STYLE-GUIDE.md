@@ -144,6 +144,7 @@ Full-screen overlay with the world dimmed and blurred behind it.
 
 - When you get hit, a strong red vignette covers the screen edges and fades out over ~1–2 s.
   The more damage, the stronger.
+- The whole screen also gets a strong red tint (on top of the red edge vignette) when you take damage.
 - Red marks appear on the top compass strip showing the direction the shots came from.
 - The body status icon (bottom-left) reacts: the heart turns red/orange and red blood drips appear next
   to it while bleeding. A small extra icon appears next to it for status effects (e.g. in a vehicle).
@@ -178,12 +179,20 @@ Full-screen overlay with the world dimmed and blurred behind it.
 - Left side: big game logo (white + red), "Current server: <name>", a big red "PLAY GAME >" button,
   and a "Featured item" store card under it.
 - Right side: "Latest Update" panel, a scrollable changelog with coloured section headers and bullet points.
+- Screenshot details: active nav item underlined in red, a small red "NEW" badge on a tab; logo is
+  heavy condensed caps, white word over a red word (ours: original **Hollow County** logo, never theirs);
+  changelog entries = small orange build/date line, yellow caps section title, grey bullets; the panels
+  are dark see-through over the 3D scene.
 
 ## 17. Server browser ⏳
 
 - Tabs: Official / Community. Table columns: server name, PvP on/off, uptime, SEASON
   (Winter/Autumn/Spring/Summer), region flag, players (e.g. 31/50). Search box on the right, red PLAY button.
 - Each server has its own season, which changes the map look (snow vs green summer). (✅ server-side season exists.)
+- Screenshot details: dark red header row, dark rows with a small grey version tag in the corner,
+  the selected row highlighted dark red; PvP "Enabled" in orange, "Disabled" in green; player count
+  coloured by how full the server is (white → yellow → orange); server names are short and moody
+  (use our own, e.g. "Frozen Crossing", "Dead Signal").
 - After joining: black screen with "Generating Spawn Location" + small spinner, then a random spawn.
 
 ## 18. Death screen ⏳
@@ -194,6 +203,10 @@ Full-screen overlay with the world dimmed and blurred behind it.
 - Your body stays in the world as a lootable corpse with all your gear.
 
 ## 19. Faction screen (Faction tab) ⏳
+
+- Screenshot details: each panel has a small centred title with a thin red line under it; small
+  pencil icons to edit name/emblem; "Established on <date>" and the faction ID in tiny grey text under
+  the emblem; member rows show the Roblox avatar, @name, a green online dot, and a dark "Invite" button.
 
 - Three panels: "Message Board" (faction chat/notes) on the left; the faction emblem in the middle (a
   shield icon by default; owner can edit name/emblem with pencil icons) and a "Place Banner" button;
@@ -224,6 +237,60 @@ Full-screen overlay with the world dimmed and blurred behind it.
   condition Worn/Pristine. (✅ the weapon panel already shows ammo type and a Condition if set.)
 - A small red "Combat log active (25s)" text appears at the top after fighting: leaving the game during
   it kills you or leaves your body behind.
+
+## 24. Loading & spawn ⏳
+
+- Game start: black screen, game logo in the centre, small spinner and "Loading Game".
+- Fresh spawn: you start with an empty hotbar and no gear (only radio + map). Everything else must be
+  looted. (Today the Studio-only test loadout gives guns; the live game already gives nothing.)
+
+## 25. Factions (more) ⏳
+
+- "Create Faction" screen: fields Faction Name, Faction Motto, Faction Icon (Roblox image ID), shield
+  icon preview, red "CREATE FACTION" button.
+- Faction invites appear as a small popup at the top of the screen: "<Name> has invited you to their
+  faction" with Accept / Decline.
+- Squad/faction mates are shown with their name above the head and a thin blue glowing outline that is
+  visible through walls, so you never shoot your own people.
+
+## 26. Night vision ⏳
+
+- NVGs are an item you equip on the helmet; a [Y] Toggle NVGs prompt appears on the left when equipped.
+- Night vision view = green/monochrome bright image with noise.
+- Screenshot details (night, no NVGs): almost black, fog swallows everything past ~30 studs, only
+  faint shapes and the odd lit window; snow still visible near the camera. The HUD stays readable.
+
+## 27. Combat feedback (more)
+
+- ✅ Hitting a player shows a dark red blood splash at the hit point (blood mist + wound mark, server-confirmed).
+- ⏳ When you take damage the whole screen gets a strong red tint plus the red edge vignette (see 12).
+- ⏳ Long-range scope also on assault rifles with optics (e.g. bullpup 5.56 rifle with scope): round
+  black scope overlay, mil-dot crosshair, "Sensitivity" + "[LCTRL / B] Hold Breath" text.
+- ⏳ Light machine guns exist (e.g. 75-round drum, 7.62x39).
+
+## 28. World (more locations & props) ⏳
+
+- Prison interior: brick and white-washed walls, cell doors with small barred windows, benches, blood
+  stains on walls and doors, cardboard boxes.
+- Big indoor garage/warehouse lit by warm orange lamps: parked military 4x4s, old sedans, rows of metal
+  lockers, shelves.
+- Rail yard: many parallel tracks overgrown with tall grass, derailed freight wagons, an old yellow
+  locomotive, an abandoned military truck.
+- Roadside area: gas station with canopy, motel, small shops, parking lots with painted lines and
+  disabled-parking signs, burnt rusted car wrecks.
+- Rivers and lakes you can wade through; shallow water with reflections.
+- Abandoned police cruisers with a generic, made-up "County Sheriff"-style livery (not a real state's).
+- Industrial zone: tall multi-storey concrete factory, high chain-link fences with barbed wire,
+  sheet-metal hangars. Rooftops are big walkable corrugated-metal surfaces (some with glass skylights).
+- Summer: lush tall green grass with dirt paths and mud patches, birch and pine trees, soft fog; very
+  realistic grass is a big part of the look (✅ tall grass exists; swap in a real grass mesh via
+  `ReplicatedStorage.GrassTuft` for the realistic look).
+
+## 29. Zombies: our own design (no reference yet) ⏳
+
+- Slow shambling walkers in torn, dirty clothes, grey skin.
+- Groan sounds; attracted by gunshots (each gun's `noiseRadius`) and thrown bottles/rocks.
+- Dangerous in groups (hordes), not alone. Use our own name for them (suggestion: "the Hollow").
 
 ## Assets
 

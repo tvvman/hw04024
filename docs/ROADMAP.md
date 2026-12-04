@@ -58,6 +58,11 @@ days survived) + lootable corpse · faction screen (message board, emblem, Place
 Invite) · radial menu · climbable power poles and cables · horses · landmarks (water tower,
 industrial yards, outdoor cafe) · fuel + Jerry Can · ghillie suits · combat-log timer.
 
+And from the latest batch: loading screen · fresh spawn with only radio + map · Create Faction screen ·
+invite popup · blue through-wall outline + name tags for faction mates · NVGs ([Y], green noisy view) ·
+red damage tint · scoped assault rifles + LMGs · prison interior, lamp-lit garage, rail yard, roadside
+gas station/motel, rivers/lakes, sheriff cruisers, industrial zone, birch/pine forests.
+
 ## Ideas for later (players ask for these)
 
 Bleeding + bandages · private storage boxes · seasons/weather · military supply drops (plane flyover) ·
