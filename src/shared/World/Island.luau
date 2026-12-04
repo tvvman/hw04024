@@ -37,7 +37,15 @@ Island.Locations = {
 		z = -260,
 		radius = 95,
 		kind = "town",
-		buildings = { "SheriffOutpost", "GasStation", "Farmhouse", "Farmhouse", "Clinic", "Garage" },
+		buildings = {
+			"SheriffOutpost",
+			"GasStation",
+			"TwoStoryHouse",
+			"TwoStoryHouse",
+			"Farmhouse",
+			"Clinic",
+			"Garage",
+		},
 	},
 	{
 		id = "StAvery",
@@ -55,7 +63,7 @@ Island.Locations = {
 		z = 700,
 		radius = 110,
 		kind = "fort",
-		buildings = { "Farmhouse", "Farmhouse", "Farmhouse", "Garage", "Clinic", "GasStation" },
+		buildings = { "TwoStoryHouse", "TwoStoryHouse", "Farmhouse", "Garage", "Clinic", "GasStation" },
 	},
 	{
 		id = "Greystone",
@@ -94,7 +102,7 @@ Island.Locations = {
 		z = -120,
 		radius = 80,
 		kind = "town",
-		buildings = { "GasStation", "Farmhouse", "Farmhouse", "Garage" },
+		buildings = { "GasStation", "TwoStoryHouse", "Farmhouse", "Garage" },
 	},
 	{
 		id = "Millbrook",
@@ -103,7 +111,7 @@ Island.Locations = {
 		z = 420,
 		radius = 90,
 		kind = "farm",
-		buildings = { "Farmhouse", "Farmhouse", "Farmhouse", "Garage", "Garage" },
+		buildings = { "TwoStoryHouse", "Farmhouse", "Farmhouse", "Garage", "Garage" },
 	},
 	{
 		id = "CedarBend",

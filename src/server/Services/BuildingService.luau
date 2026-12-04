@@ -46,6 +46,7 @@ local TEST_TOWN = {
 	{ "SheriffOutpost", -60, 128 },
 	{ "Garage", 0, 136 },
 	{ "MilitaryCheckpoint", 60, 128 },
+	{ "TwoStoryHouse", -120, 100 },
 }
 
 local function prompt(parent: Instance, action: string, object: string, hold: number): ProximityPrompt

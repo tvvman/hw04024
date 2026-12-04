@@ -9,6 +9,7 @@
 	  SheriffOutpost     office + armory: weapon lockers, evidence box                 (Police)
 	  Garage             big open door, workbench, tool cabinet, drums                 (Garage)
 	  MilitaryCheckpoint sandbag walls, tent, military crates                          (Military)
+	  TwoStoryHouse      2 floors, stairs, living room, kitchen, 2 bedrooms, bathroom (Residential/Kitchen/Medical)
 	  CellBlock          prison block: 10 barred cells, guard office, ARMORY gun rack   (Prison/Police/HighTier)
 
 	The loot system does the rest: furniture is tagged "LootContainer" (with DisplayName, LootTable,
@@ -129,8 +130,10 @@ local function wall(
 	height: number,
 	openings: { Opening },
 	color: Color3,
-	material: Enum.Material
+	material: Enum.Material,
+	base: number?
 )
+	local y0 = base or 0
 	local function slab(
 		name: string,
 		a1: number,
@@ -144,7 +147,7 @@ local function wall(
 		if a2 - a1 < 0.05 or y2 - y1 < 0.05 then
 			return nil
 		end
-		local mid, my = (a1 + a2) / 2, (y1 + y2) / 2
+		local mid, my = (a1 + a2) / 2, (y1 + y2) / 2 + y0
 		if axis == "X" then
 			return part(b, name, Vector3.new(a2 - a1, y2 - y1, thickness), CFrame.new(mid, my, line), c, m)
 		end
@@ -160,6 +163,14 @@ local function wall(
 		slab("Wall", cursor, a1, 0, height, T, color, material)
 		slab("Wall", a1, a2, 0, o.bottom, T, color, material)
 		slab("Wall", a1, a2, o.top, height, T, color, material)
+		if o.kind == "window" or o.kind == "bars" then
+			-- frame + sill around the opening (both sides of the wall)
+			local trim = Color3.fromRGB(196, 190, 176)
+			slab("WindowFrame", a1 - 0.18, a1, o.bottom, o.top, T + 0.24, trim, M.Wood)
+			slab("WindowFrame", a2, a2 + 0.18, o.bottom, o.top, T + 0.24, trim, M.Wood)
+			slab("WindowFrame", a1 - 0.18, a2 + 0.18, o.top, o.top + 0.18, T + 0.24, trim, M.Wood)
+			slab("Sill", a1 - 0.3, a2 + 0.3, o.bottom - 0.16, o.bottom, T + 0.5, trim, M.Wood)
+		end
 		if o.kind == "window" then
 			local roll = b.rng:NextNumber()
 			if roll < 0.45 then
@@ -844,6 +855,317 @@ BUILDERS.Garage = function(b)
 	lootSpot(b, Vector3.new(0, 0.1, 0), "Garage")
 end
 
+-- 30 x 22 two-storey house: living room + kitchen downstairs, stairs, 2 bedrooms + bathroom upstairs
+BUILDERS.TwoStoryHouse = function(b)
+	floor(b, 30, 22, rgb(124, 96, 70), M.WoodPlanks)
+	wall(b, "X", -15.0, 15.0, -10.6, 12, {
+		{ at = 2, width = 5, bottom = 0, top = 8, kind = "door" },
+		{ at = -12.5, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = -5, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = 8, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = 12, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+	}, rgb(170, 160, 140), M.WoodPlanks)
+	wall(b, "X", -15.0, 15.0, 10.6, 12, {
+		{ at = -12.5, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = -3, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = 7, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = 12, width = 4, bottom = 0, top = 8, kind = "door" },
+	}, rgb(170, 160, 140), M.WoodPlanks)
+	wall(b, "Z", -10.2, 10.2, -14.6, 12, {
+		{ at = -6, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = 5, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+	}, rgb(170, 160, 140), M.WoodPlanks)
+	wall(b, "Z", -10.2, 10.2, 14.6, 12, {
+		{ at = -5, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = 5, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+	}, rgb(170, 160, 140), M.WoodPlanks)
+	wall(
+		b,
+		"X",
+		-10,
+		14.2,
+		1,
+		12,
+		{ { at = 3, width = 5, bottom = 0, top = 8, kind = "door" } },
+		rgb(186, 178, 160),
+		M.WoodPlanks
+	)
+	part(b, "Stair", Vector3.new(3.6, 1.0, 1.4), CFrame.new(-12.4, 0.5, -8.3), rgb(118, 90, 64), M.WoodPlanks)
+	part(b, "Stair", Vector3.new(3.6, 2.0, 1.4), CFrame.new(-12.4, 1.0, -6.9), rgb(118, 90, 64), M.WoodPlanks)
+	part(b, "Stair", Vector3.new(3.6, 3.0, 1.4), CFrame.new(-12.4, 1.5, -5.5), rgb(118, 90, 64), M.WoodPlanks)
+	part(b, "Stair", Vector3.new(3.6, 4.0, 1.4), CFrame.new(-12.4, 2.0, -4.1), rgb(118, 90, 64), M.WoodPlanks)
+	part(b, "Stair", Vector3.new(3.6, 5.0, 1.4), CFrame.new(-12.4, 2.5, -2.7), rgb(118, 90, 64), M.WoodPlanks)
+	part(b, "Stair", Vector3.new(3.6, 6.0, 1.4), CFrame.new(-12.4, 3.0, -1.3), rgb(118, 90, 64), M.WoodPlanks)
+	part(b, "Stair", Vector3.new(3.6, 7.0, 1.4), CFrame.new(-12.4, 3.5, 0.1), rgb(118, 90, 64), M.WoodPlanks)
+	part(b, "Stair", Vector3.new(3.6, 8.0, 1.4), CFrame.new(-12.4, 4.0, 1.5), rgb(118, 90, 64), M.WoodPlanks)
+	part(b, "Stair", Vector3.new(3.6, 9.0, 1.4), CFrame.new(-12.4, 4.5, 2.9), rgb(118, 90, 64), M.WoodPlanks)
+	part(b, "Stair", Vector3.new(3.6, 10.0, 1.4), CFrame.new(-12.4, 5.0, 4.3), rgb(118, 90, 64), M.WoodPlanks)
+	part(b, "Stair", Vector3.new(3.6, 11.0, 1.4), CFrame.new(-12.4, 5.5, 5.7), rgb(118, 90, 64), M.WoodPlanks)
+	part(b, "Stair", Vector3.new(3.6, 12.0, 1.4), CFrame.new(-12.4, 6.0, 7.1), rgb(118, 90, 64), M.WoodPlanks)
+	part(b, "Floor2", Vector3.new(25.4, 0.6, 22), CFrame.new(2.3, 12, 0), rgb(124, 96, 70), M.WoodPlanks)
+	part(b, "Floor2", Vector3.new(4.4, 0.6, 6), CFrame.new(-12.8, 12, -8), rgb(124, 96, 70), M.WoodPlanks)
+	part(b, "Floor2", Vector3.new(4.4, 0.6, 2.8), CFrame.new(-12.8, 12, 9.6), rgb(124, 96, 70), M.WoodPlanks)
+	part(b, "Railing", Vector3.new(0.25, 3, 13.2), CFrame.new(-10.5, 13.8, 1.6), rgb(118, 90, 64), M.Wood)
+	part(b, "Railing", Vector3.new(4.4, 3, 0.25), CFrame.new(-12.8, 13.8, -5), rgb(118, 90, 64), M.Wood)
+	wall(b, "X", -15.0, 15.0, -10.6, 11, {
+		{ at = -12.5, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = -4, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = 4, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = 11, width = 3, bottom = 4.5, top = 7.5, kind = "window" },
+	}, rgb(170, 160, 140), M.WoodPlanks, 12.3)
+	wall(b, "X", -15.0, 15.0, 10.6, 11, {
+		{ at = -6, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = 9, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+	}, rgb(170, 160, 140), M.WoodPlanks, 12.3)
+	wall(
+		b,
+		"Z",
+		-10.2,
+		10.2,
+		-14.6,
+		11,
+		{ { at = 0, width = 4, bottom = 3.5, top = 7.5, kind = "window" } },
+		rgb(170, 160, 140),
+		M.WoodPlanks,
+		12.3
+	)
+	wall(b, "Z", -10.2, 10.2, 14.6, 11, {
+		{ at = -5, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = 6, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+	}, rgb(170, 160, 140), M.WoodPlanks, 12.3)
+	wall(b, "X", -10, 14.2, 1, 11, {
+		{ at = -4, width = 4.5, bottom = 0, top = 8, kind = "door" },
+		{ at = 9, width = 3.5, bottom = 0, top = 8, kind = "door" },
+	}, rgb(200, 194, 180), M.WoodPlanks, 12.3)
+	wall(b, "Z", -10.2, 1, 7, 11, {}, rgb(200, 194, 180), M.WoodPlanks, 12.3)
+	wall(
+		b,
+		"Z",
+		1,
+		10.2,
+		4,
+		11,
+		{ { at = 5, width = 4.5, bottom = 0, top = 8, kind = "door" } },
+		rgb(200, 194, 180),
+		M.WoodPlanks,
+		12.3
+	)
+	gableRoof(b, 30, 22, 23.3, 7, rgb(70, 56, 50), M.Slate, rgb(170, 160, 140), M.WoodPlanks)
+	part(b, "Chimney", Vector3.new(2.6, 33, 2.6), CFrame.new(16.3, 16.5, 3), rgb(118, 70, 56), M.Brick)
+	part(b, "ChimneyTop", Vector3.new(3.0, 0.6, 3.0), CFrame.new(16.3, 33.3, 3), rgb(90, 60, 50), M.Brick)
+	part(b, "Gutter", Vector3.new(32, 0.35, 0.35), CFrame.new(0, 23.2, -11.9), rgb(120, 120, 116), M.Metal)
+	part(b, "Gutter", Vector3.new(32, 0.35, 0.35), CFrame.new(0, 23.2, 11.9), rgb(120, 120, 116), M.Metal)
+	part(
+		b,
+		"Downspout",
+		Vector3.new(0.3, 23.3, 0.3),
+		CFrame.new(15.6, 11.65, -11.9),
+		rgb(120, 120, 116),
+		M.Metal
+	)
+	part(b, "Porch", Vector3.new(16, 0.5, 5), CFrame.new(2, -0.25, -13.5), rgb(112, 88, 64), M.WoodPlanks)
+	part(b, "Step", Vector3.new(6, 0.5, 1), CFrame.new(2, -0.75, -16.6), rgb(112, 88, 64), M.WoodPlanks)
+	part(b, "Step", Vector3.new(6, 0.5, 1), CFrame.new(2, -1.25, -17.6), rgb(112, 88, 64), M.WoodPlanks)
+	part(b, "PorchPost", Vector3.new(0.5, 9, 0.5), CFrame.new(-5.6, 4.5, -15.6), rgb(196, 190, 176), M.Wood)
+	part(b, "PorchPost", Vector3.new(0.5, 9, 0.5), CFrame.new(9.6, 4.5, -15.6), rgb(196, 190, 176), M.Wood)
+	part(b, "PorchRoof", Vector3.new(17, 0.4, 5.6), CFrame.new(2, 9.2, -13.6), rgb(70, 56, 50), M.Slate)
+	part(b, "PorchRail", Vector3.new(5, 0.25, 0.25), CFrame.new(-3.5, 2.6, -15.8), rgb(196, 190, 176), M.Wood)
+	part(
+		b,
+		"Baluster",
+		Vector3.new(0.18, 2.4, 0.18),
+		CFrame.new(-6.0, 1.3, -15.8),
+		rgb(196, 190, 176),
+		M.Wood
+	)
+	part(
+		b,
+		"Baluster",
+		Vector3.new(0.18, 2.4, 0.18),
+		CFrame.new(-5.0, 1.3, -15.8),
+		rgb(196, 190, 176),
+		M.Wood
+	)
+	part(
+		b,
+		"Baluster",
+		Vector3.new(0.18, 2.4, 0.18),
+		CFrame.new(-4.0, 1.3, -15.8),
+		rgb(196, 190, 176),
+		M.Wood
+	)
+	part(
+		b,
+		"Baluster",
+		Vector3.new(0.18, 2.4, 0.18),
+		CFrame.new(-3.0, 1.3, -15.8),
+		rgb(196, 190, 176),
+		M.Wood
+	)
+	part(
+		b,
+		"Baluster",
+		Vector3.new(0.18, 2.4, 0.18),
+		CFrame.new(-2.0, 1.3, -15.8),
+		rgb(196, 190, 176),
+		M.Wood
+	)
+	part(
+		b,
+		"Baluster",
+		Vector3.new(0.18, 2.4, 0.18),
+		CFrame.new(-1.0, 1.3, -15.8),
+		rgb(196, 190, 176),
+		M.Wood
+	)
+	part(b, "PorchRail", Vector3.new(5, 0.25, 0.25), CFrame.new(7.5, 2.6, -15.8), rgb(196, 190, 176), M.Wood)
+	part(b, "Baluster", Vector3.new(0.18, 2.4, 0.18), CFrame.new(5.0, 1.3, -15.8), rgb(196, 190, 176), M.Wood)
+	part(b, "Baluster", Vector3.new(0.18, 2.4, 0.18), CFrame.new(6.0, 1.3, -15.8), rgb(196, 190, 176), M.Wood)
+	part(b, "Baluster", Vector3.new(0.18, 2.4, 0.18), CFrame.new(7.0, 1.3, -15.8), rgb(196, 190, 176), M.Wood)
+	part(b, "Baluster", Vector3.new(0.18, 2.4, 0.18), CFrame.new(8.0, 1.3, -15.8), rgb(196, 190, 176), M.Wood)
+	part(b, "Baluster", Vector3.new(0.18, 2.4, 0.18), CFrame.new(9.0, 1.3, -15.8), rgb(196, 190, 176), M.Wood)
+	part(
+		b,
+		"Baluster",
+		Vector3.new(0.18, 2.4, 0.18),
+		CFrame.new(10.0, 1.3, -15.8),
+		rgb(196, 190, 176),
+		M.Wood
+	)
+	part(b, "Rug", Vector3.new(9, 0.06, 6), CFrame.new(2, 0.03, -5.5), rgb(110, 50, 40), M.Fabric)
+	part(b, "Sofa", Vector3.new(7, 2.2, 2.6), CFrame.new(2, 1.1, -1.2), rgb(78, 70, 60), M.Fabric)
+	part(b, "SofaBack", Vector3.new(7, 1.8, 0.7), CFrame.new(2, 2.9, -0.2), rgb(78, 70, 60), M.Fabric)
+	part(b, "Armchair", Vector3.new(2.8, 2.2, 2.6), CFrame.new(-6, 1.1, -5), rgb(96, 74, 56), M.Fabric)
+	part(b, "CoffeeTable", Vector3.new(4, 1.4, 2), CFrame.new(2, 0.7, -5.2), rgb(96, 72, 52), M.Wood)
+	lootSpot(b, Vector3.new(2, 1.5, -5.2), "Residential")
+	part(b, "TVStand", Vector3.new(5, 2, 1.6), CFrame.new(2, 1, -9.3), rgb(70, 54, 40), M.Wood)
+	part(b, "TV", Vector3.new(4, 2.4, 0.3), CFrame.new(2, 3.3, -9.3), rgb(20, 20, 22), M.SmoothPlastic)
+	container(
+		b,
+		"Bookshelf",
+		Vector3.new(4, 7, 1.4),
+		CFrame.new(12.5, 3.5, -3),
+		rgb(96, 72, 52),
+		M.Wood,
+		"Residential",
+		10,
+		1.0
+	)
+	part(b, "FloorLamp", Vector3.new(0.6, 6, 0.6), CFrame.new(-8.5, 3, -9), rgb(60, 60, 60), M.Metal)
+	part(b, "LampShade", Vector3.new(1.6, 1.2, 1.6), CFrame.new(-8.5, 6.4, -9), rgb(210, 200, 170), M.Fabric)
+	part(b, "Counter", Vector3.new(8, 3.4, 2.4), CFrame.new(0, 1.7, 9.0), rgb(186, 180, 166), M.SmoothPlastic)
+	part(b, "Countertop", Vector3.new(8.2, 0.2, 2.6), CFrame.new(0, 3.5, 9.0), rgb(60, 56, 52), M.Slate)
+	part(b, "Sink", Vector3.new(2, 0.3, 1.4), CFrame.new(1, 3.5, 9.0), rgb(150, 150, 150), M.Metal)
+	part(b, "Stove", Vector3.new(2.6, 3.6, 2.4), CFrame.new(5.6, 1.8, 9.0), rgb(40, 40, 42), M.Metal)
+	container(
+		b,
+		"Kitchen Cabinet",
+		Vector3.new(5, 2.4, 1.2),
+		CFrame.new(0, 7, 9.6),
+		rgb(150, 128, 100),
+		M.Wood,
+		"Kitchen",
+		8,
+		0.8
+	)
+	container(
+		b,
+		"Fridge",
+		Vector3.new(3, 7, 2.6),
+		CFrame.new(-8.2, 3.5, 8.9),
+		rgb(200, 198, 190),
+		M.SmoothPlastic,
+		"Kitchen",
+		8,
+		0.8
+	)
+	table_(b, Vector3.new(6, 3, 3.5), Vector3.new(4, 0, 5), rgb(116, 88, 62))
+	part(b, "Chair", Vector3.new(1.6, 1.6, 1.6), CFrame.new(0.4, 0.8, 5), rgb(90, 66, 46), M.Wood)
+	part(b, "ChairBack", Vector3.new(0.25, 2.2, 1.6), CFrame.new(-0.3, 2.7, 5), rgb(90, 66, 46), M.Wood)
+	part(b, "Chair", Vector3.new(1.6, 1.6, 1.6), CFrame.new(7.6, 0.8, 5), rgb(90, 66, 46), M.Wood)
+	part(b, "ChairBack", Vector3.new(0.25, 2.2, 1.6), CFrame.new(8.3, 2.7, 5), rgb(90, 66, 46), M.Wood)
+	part(b, "Chair", Vector3.new(1.6, 1.6, 1.6), CFrame.new(3, 0.8, 7.5), rgb(90, 66, 46), M.Wood)
+	part(b, "ChairBack", Vector3.new(1.6, 2.2, 0.25), CFrame.new(3, 2.7, 8.2), rgb(90, 66, 46), M.Wood)
+	part(b, "Chair", Vector3.new(1.6, 1.6, 1.6), CFrame.new(5, 0.8, 2.5), rgb(90, 66, 46), M.Wood)
+	part(b, "ChairBack", Vector3.new(1.6, 2.2, 0.25), CFrame.new(5, 2.7, 1.8), rgb(90, 66, 46), M.Wood)
+	lootSpot(b, Vector3.new(4, 3.1, 5), "Kitchen")
+	part(b, "Bed", Vector3.new(6, 1.4, 7.5), CFrame.new(-2, 13.0, -6.6), rgb(80, 64, 50), M.Wood)
+	part(b, "Mattress", Vector3.new(5.6, 0.7, 7.1), CFrame.new(-2, 14.05, -6.6), rgb(170, 164, 150), M.Fabric)
+	part(b, "Pillow", Vector3.new(4.6, 0.5, 1.2), CFrame.new(-2, 14.6, -9.4), rgb(220, 216, 206), M.Fabric)
+	part(b, "Headboard", Vector3.new(6, 3.5, 0.4), CFrame.new(-2, 14.05, -10.2), rgb(80, 64, 50), M.Wood)
+	part(b, "Nightstand", Vector3.new(1.8, 2, 1.8), CFrame.new(2.2, 13.3, -9.4), rgb(96, 72, 52), M.Wood)
+	lootSpot(b, Vector3.new(2.2, 14.4, -9.4), "Residential")
+	container(
+		b,
+		"Wardrobe",
+		Vector3.new(4.5, 7.5, 2),
+		CFrame.new(-7, 16.05, -1),
+		rgb(98, 74, 54),
+		M.Wood,
+		"Residential",
+		12,
+		1.2
+	)
+	container(
+		b,
+		"Dresser",
+		Vector3.new(4, 3, 1.8),
+		CFrame.new(4.5, 13.8, -1),
+		rgb(112, 86, 62),
+		M.Wood,
+		"Residential",
+		8,
+		0.8
+	)
+	part(b, "Bathtub", Vector3.new(3, 2, 6), CFrame.new(13, 13.3, -7.1), rgb(220, 220, 216), M.SmoothPlastic)
+	part(
+		b,
+		"Toilet",
+		Vector3.new(1.4, 1.8, 2),
+		CFrame.new(9, 13.2, -9.6),
+		rgb(220, 220, 216),
+		M.SmoothPlastic
+	)
+	container(
+		b,
+		"Bathroom Cabinet",
+		Vector3.new(2.6, 3, 1),
+		CFrame.new(11, 17.3, -9.7),
+		rgb(210, 206, 196),
+		M.SmoothPlastic,
+		"Medical",
+		6,
+		0.8
+	)
+	part(b, "Bed", Vector3.new(4, 1.4, 7), CFrame.new(9.5, 13.0, 6.6), rgb(80, 64, 50), M.Wood)
+	part(b, "Mattress", Vector3.new(3.6, 0.7, 6.6), CFrame.new(9.5, 14.05, 6.6), rgb(140, 150, 170), M.Fabric)
+	part(b, "Desk", Vector3.new(3, 3, 2.2), CFrame.new(5.8, 13.8, 9.0), rgb(96, 72, 52), M.Wood)
+	lootSpot(b, Vector3.new(5.8, 15.4, 9.0), "Residential")
+	container(
+		b,
+		"Closet",
+		Vector3.new(4, 7.5, 2),
+		CFrame.new(13.2, 16.05, 3.4) * CFrame.Angles(rad(0), rad(90), rad(0)),
+		rgb(98, 74, 54),
+		M.Wood,
+		"Residential",
+		12,
+		1.2
+	)
+	container(
+		b,
+		"Hall Bookshelf",
+		Vector3.new(1.4, 7, 4),
+		CFrame.new(3, 15.8, 6),
+		rgb(96, 72, 52),
+		M.Wood,
+		"Residential",
+		8,
+		1.0
+	)
+	part(b, "HallRug", Vector3.new(6, 0.06, 3), CFrame.new(-4, 12.33, 5), rgb(90, 60, 50), M.Fabric)
+end
+
 -- 44 x 30 prison block: guard office + armory | hall with 10 barred cells
 BUILDERS.CellBlock = function(b)
 	local L, W, H = 44, 30, 12
@@ -1071,10 +1393,12 @@ BuildingFactory.Footprints = {
 	Garage = Vector2.new(22, 18),
 	MilitaryCheckpoint = Vector2.new(24, 20),
 	CellBlock = Vector2.new(46, 32),
+	TwoStoryHouse = Vector2.new(34, 36),
 }
 -- The gas station's forecourt sticks out in front: its footprint centre is shifted.
 BuildingFactory.FootprintOffset = {
 	GasStation = Vector3.new(0, 0, -8),
+	TwoStoryHouse = Vector3.new(0, 0, -3),
 }
 
 function BuildingFactory.types(): { string }
