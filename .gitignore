@@ -7,3 +7,4 @@ sourcemap.json
 # OS / editor junk
 .DS_Store
 Thumbs.db
+build.rbxl
