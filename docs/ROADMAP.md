@@ -33,7 +33,7 @@ a river and a ring road make natural routes and ambush spots.
 3. ✅ **Loot + inventory + saving**: server-only inventory, DataStore with session locking, loot respawn timers
 4. ✅ **Factions**: create/join, owner-made ranks with permissions, faction banners as respawn points
    with a **respawn cooldown timer** (stops a team respawning instantly on a fight)
-5. **Team ping (G)**: visible to faction members only
+5. ✅ **Team ping (G)**: visible to faction members only
 6. **Vehicles**: car + motorcycle (fuel, damage, server-owned when parked)
 7. **The island map**
 8. **Movement anti-cheat**: speed, teleport and noclip (inside walls) checks, rubber-band + flag

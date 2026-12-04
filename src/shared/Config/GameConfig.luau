@@ -36,7 +36,6 @@ local GameConfig = {
 	Spawn = {
 		RandomRadius = 420,
 		StudioRandomRadius = 25, -- stay near the shooting range while testing
-		AutoRespawnSeconds = 120, -- respawn randomly if you never pick
 	},
 
 	-- Day / night cycle (see docs/STYLE-GUIDE.md section 2). Day = 06:00-18:00, night = 18:00-06:00.

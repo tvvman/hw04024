@@ -25,6 +25,9 @@ local HudController = {}
 
 local gui: ScreenGui
 local hintsLabel: TextLabel
+local compassStrip: Frame
+-- markers on the compass pointing at places in the world (pings, later: banner, map markers)
+local compassMarkers: { [string]: { position: Vector3, frame: Frame } } = {}
 
 local function frame(props: { [string]: any }): Frame
 	local f = Instance.new("Frame")
@@ -101,8 +104,20 @@ local function buildCompass()
 		table.insert(marks, { degrees = degrees, tick = tickFrame, label = label })
 	end
 
+	compassStrip = strip
 	RunService.RenderStepped:Connect(function()
 		local heading = cameraHeading()
+		local cameraPosition = Workspace.CurrentCamera.CFrame.Position
+		for _, pinned in compassMarkers do
+			local offset = pinned.position - cameraPosition
+			local bearing = math.deg(math.atan2(offset.X, -offset.Z)) % 360
+			local delta = (bearing - heading + 540) % 360 - 180
+			-- outside the visible range: stick to the edge, dimmed
+			local inside = math.abs(delta) <= COMPASS_RANGE
+			local x = math.clamp(0.5 + delta / (COMPASS_RANGE * 2), 0.04, 0.96)
+			pinned.frame.Position = UDim2.new(x, 0, 1, -4)
+			pinned.frame.BackgroundTransparency = if inside then 0 else 0.5
+		end
 		for _, mark in marks do
 			local delta = (mark.degrees - heading + 540) % 360 - 180
 			local show = math.abs(delta) <= COMPASS_RANGE
@@ -147,8 +162,8 @@ end
 local function refreshHints()
 	local pad = UserInputService:GetLastInputType().Name:find("Gamepad") ~= nil
 	hintsLabel.Text = if pad
-		then "[Back] Inventory    [R3] Perspective    [L2+R2] Fight    [X] Reload    [L1/R1] Switch item"
-		else "[TAB] Inventory    [Z] ShiftLock    [V] Perspective    [RMB+LMB] Fight    [R] Reload    [1-5] Hotbar"
+		then "[Back] Inventory    [R3] Perspective    [L2+R2] Fight    [X] Reload    [L1/R1] Switch item    [D-Up] Ping"
+		else "[TAB] Inventory    [Z] ShiftLock    [V] Perspective    [RMB+LMB] Fight    [R] Reload    [1-5] Hotbar    [G] Ping"
 end
 
 local function buildHints()
@@ -188,6 +203,33 @@ local function buildVignette()
 		gradient.Rotation = edge.rotation
 		gradient.Transparency = NumberSequence.new(0.55, 1)
 		gradient.Parent = f
+	end
+end
+
+-- Shows a coloured marker on the compass pointing at `position` (replaces a marker with the same id).
+function HudController.setCompassMarker(id: string, position: Vector3, color: Color3)
+	HudController.removeCompassMarker(id)
+	if not compassStrip then
+		return
+	end
+	local marker = frame({
+		Name = "Marker_" .. id,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(8, 8),
+		Rotation = 45,
+		BackgroundTransparency = 0,
+		BackgroundColor3 = color,
+		Parent = compassStrip,
+	})
+	marker.ZIndex = 3
+	compassMarkers[id] = { position = position, frame = marker }
+end
+
+function HudController.removeCompassMarker(id: string)
+	local marker = compassMarkers[id]
+	compassMarkers[id] = nil
+	if marker then
+		marker.frame:Destroy()
 	end
 end
 

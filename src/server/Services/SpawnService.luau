@@ -6,6 +6,7 @@
 	              "Spawn at banner"  your faction's banner, if it exists, after BannerRespawnDelay
 	                                 seconds, and not more often than BannerSpawnCooldown
 	              "Spawn randomly"   any time
+	There is no automatic respawn: you stay on the death screen until you choose.
 	The client only ASKS (SpawnRequest); the server checks the timers and picks the spot.
 ]]
 
@@ -150,14 +151,6 @@ local function onDied(player: Player, humanoid: Humanoid)
 		days = days,
 		bannerWait = bannerWait(player), -- nil = no banner
 	})
-
-	-- nobody picked? spawn randomly after a while
-	local died = diedAt[player]
-	task.delay(GameConfig.Spawn.AutoRespawnSeconds, function()
-		if player.Parent == Players and diedAt[player] == died then
-			spawnAt(player, randomSpot())
-		end
-	end)
 end
 
 local function onPlayerAdded(player: Player)

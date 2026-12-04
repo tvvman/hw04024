@@ -29,13 +29,22 @@
   *Cause of Death* (Zombie / Human Violence / ...) and *Days Survived*. You choose:
   - **Spawn at banner:** only if your faction has one, **30 s after dying** (no instant respawn in a
     fight), and **not more than once every 5 minutes**. The button counts down.
-  - **Spawn randomly:** any time. (If you pick nothing, you spawn randomly after 2 minutes.)
+  - **Spawn randomly:** any time.
+  There is no automatic respawn: the death screen stays until you choose.
   Then: black screen "Generating Spawn Location" → you spawn. Your body (with your gear) stays where
   you died (docs/06).
 - Random spawns use parts tagged **`RandomSpawn`** if your map has any (add them later), otherwise a
   random spot on the ground (near the shooting range in Studio).
 
 All numbers: `src/shared/Config/Factions.luau` and `GameConfig.Spawn`.
+
+## Team ping (G)
+
+Press **G** (gamepad: D-pad up) to mark the spot under your crosshair. Your faction mates on the
+server see a **blue diamond** there (through walls) with your name and the distance in metres,
+plus a marker on the **compass**. You see your own ping in white. It fades after 12 seconds; a new
+ping replaces your old one. Not in a faction? Only you see it. The server sends pings only to your
+faction, so enemies can never see them (and checks the position, max 1 ping per second).
 
 ## How to test it in Studio
 
@@ -58,6 +67,8 @@ Factions need **two players** for most things: *Test* tab → *Clients and Serve
 | 12 | P1: die again right away | Banner button counts down from ~5 minutes (the cooldown); *Spawn randomly* works now |
 | 13 | P2: leave the faction, then hold **F** at the banner | It gets torn down for P1's faction |
 | 14 | P1: Leave faction while P2 is still in it as a member? | "Make someone else Leader first" (Make Leader → then Leave) |
+| 15 | P1 (same faction as P2): look at a spot, press **G** | P2 sees a blue diamond "P1 · 23m" there and on the compass; P1 sees it in white |
+| 16 | A third player not in the faction | Sees nothing |
 
 ### "Pretend to be a cheater" checks (Command Bar on **Client**)
 

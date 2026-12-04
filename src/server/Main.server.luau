@@ -22,6 +22,7 @@ local services = {
 	require(Server.Services.BannerService),
 	require(Server.Services.FactionService),
 	require(Server.Services.SpawnService),
+	require(Server.Services.PingService),
 }
 
 for _, service in services do

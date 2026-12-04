@@ -1,0 +1,34 @@
+# Pump Shotgun (Hollow County). Units = studs. Forma axes: +Y = barrel/forward, +Z = up, +X = right.
+
+receiver = box(0.26, 0.95, 0.34, at=(0, 0.15, 0.22))
+  | bevel(top_rim, 0.04)
+  | cut(box(0.1, 0.34, 0.12), at=(0.13, 0.2, 0.28))
+  | mat("steel", color=(0.11, 0.11, 0.12), metallic=0.85, roughness=0.35)
+
+barrel = cyl(0.07, 2.0, axis=y, at=(0, 1.62, 0.32))
+  | cut(cyl(0.045, 0.2, axis=y, at=(0, 2.58, 0.32)))
+  | mat("steel", color=(0.1, 0.1, 0.11), metallic=0.9, roughness=0.3)
+bead = sphere(0.025, at=(0, 2.56, 0.4)) | mat("brass", color=(0.75, 0.6, 0.3), metallic=0.9, roughness=0.3)
+
+tube = cyl(0.06, 1.55, axis=y, at=(0, 1.38, 0.15)) | mat("steel", color=(0.1, 0.1, 0.11), metallic=0.9, roughness=0.3)
+cap = cyl(0.068, 0.07, axis=y, at=(0, 2.17, 0.15)) | mat("steel", color=(0.08, 0.08, 0.09), metallic=0.9, roughness=0.3)
+
+pump = cyl(0.11, 0.72, axis=y, at=(0, 1.15, 0.15))
+  | cut(pipe(0.13, 0.1, 0.03, axis=y, at=[(0, 0.88 + i*0.08, 0.15) for i in range(7)]))
+  | mat("wood", color=(0.36, 0.22, 0.13), roughness=0.7)
+
+guard = box(0.05, 0.38, 0.2, at=(0, 0.05, -0.05))
+  | cut(box(0.1, 0.31, 0.14), at=(0, 0.05, -0.04))
+  | mat("steel", color=(0.11, 0.11, 0.12), metallic=0.85, roughness=0.35)
+trigger = box(0.04, 0.035, 0.12, at=(0, 0.02, -0.01), rot=(-15, 0, 0)) | mat("steel", color=(0.11, 0.11, 0.12), metallic=0.85, roughness=0.35)
+
+wrist = box(0.22, 0.45, 0.3, at=(0, -0.48, 0.07), rot=(16, 0, 0))
+  | bevel(vertical, 0.05)
+  | mat("wood", color=(0.36, 0.22, 0.13), roughness=0.7)
+stock = box(0.24, 0.85, 0.46, at=(0, -1.05, -0.02), rot=(6, 0, 0))
+  | bevel(vertical, 0.06)
+  | mat("wood", color=(0.36, 0.22, 0.13), roughness=0.7)
+buttpad = box(0.25, 0.08, 0.48, at=(0, -1.5, -0.06), rot=(6, 0, 0)) | mat("rubber", color=(0.04, 0.04, 0.04), roughness=0.95)
+
+GripPoint = box(0.03, 0.03, 0.03, at=(0, -0.38, 0.0))
+MuzzlePoint = box(0.03, 0.03, 0.03, at=(0, 2.63, 0.32))

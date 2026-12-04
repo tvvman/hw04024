@@ -66,7 +66,8 @@ Status markers: ✅ done · 🟡 partly done · ⏳ planned (see ROADMAP.md)
 
 - 🟡 Realistic, detailed weapon models of real-world types (SMG, carbine, compact AK-style rifle,
   bolt-action sniper, pump shotgun, pistols). Use generic/original names in-game (e.g. "Compact SMG .45",
-  "Bolt Rifle 7.62"). (Placeholders now; real models via docs/04-CREATOR-STORE-MODELS.md.)
+  "Bolt Rifle 7.62"). (✅ detailed Forma models for all 4 guns: docs/08-GUN-MODELS.md; Creator Store
+  models also possible via docs/04.)
 - ✅ Weapons have condition: Pristine (green text) / Worn (yellow) / Damaged (orange) / Broken (red).
   Worse condition = more jams. (⏳ wear from use / repair kits.)
 - ✅ Each weapon shows ammo type + reserve count, e.g. ".45 ACP [61x]".
@@ -79,7 +80,7 @@ Clean, minimal, small text, dark semi-transparent panels, thin white/grey sans-s
 Gotham/Builder Sans), no big rounded cartoon buttons.
 
 - ✅ Top centre: compass strip with headings (N, NE, E, SE, S, SW, W, NW) and degree ticks; a small
-  triangle marks the facing direction. ⏳ Pings/markers appear on the compass.
+  triangle marks the facing direction. ✅ Pings/markers appear on the compass.
 - ✅ Top right: small FPS and "Server: players/max" text.
 - ⏳ Top centre-ish (red text): zone/event warnings when relevant (e.g. "Combat log active (25s)").
 - 🟡 Bottom centre: hotbar of 5 square slots (numbered 1–5) with weapon/item icons (✅ server-driven

@@ -29,6 +29,7 @@ return table.freeze({
 
 	-- Shared sounds (Roblox audio ids, "" = silent). Gun-specific sounds are in Weapons.luau.
 	Sounds = table.freeze({
+		Ping = "", -- a faction mate pinged a spot (G)
 		Hitmarker = "", -- you hit someone
 		Headshot = "", -- you hit a head
 		Kill = "", -- you killed someone
