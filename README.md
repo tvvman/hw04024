@@ -8,13 +8,16 @@ Built **server-authoritative**: the client only *asks*, the server *decides*. Th
 1. Set up your tools once: **[docs/01-SETUP.md](docs/01-SETUP.md)** (Rojo, Studio plugin, Git, VS Code).
 2. In this folder run `rojo serve`, then in Studio click **Plugins → Rojo → Connect**.
 3. Press **Play**. In Studio you spawn with all 4 guns next to a shooting range.
-4. Test the gun system: **[docs/02-GUN-SYSTEM.md](docs/02-GUN-SYSTEM.md)**.
+4. Build the test terrain once and learn the visuals: **[docs/03-VISUALS.md](docs/03-VISUALS.md)**.
+5. Test the gun system: **[docs/02-GUN-SYSTEM.md](docs/02-GUN-SYSTEM.md)**.
+6. Using models from the Creator Store: **[docs/04-CREATOR-STORE-MODELS.md](docs/04-CREATOR-STORE-MODELS.md)**. Read it before inserting any free model!
 
 ## Controls
 
 | Action | Keyboard / mouse | Gamepad |
 |---|---|---|
 | Shoot | Left click | R2 |
+| Aim (zoom) | Right click (hold) | L2 |
 | Reload / clear jam | R | X |
 | First / third person | V | R3 |
 | Switch gun | 1-4 | L1 / R1 (hotbar) |
@@ -27,19 +30,21 @@ src/
     Main.server.luau        starts every system
     Services/               one module per game system (WeaponService, ...)
     Security/               Guard (remote checks), RateLimiter, FlagLog
-    Weapons/                factory, hit validation, damage, projectiles
+    Weapons/                factory, placeholder models, hit validation, damage, projectiles
     Inventory/              AmmoBank (temporary until system #3)
-    Dev/                    Studio-only shooting range
+    Dev/                    Studio-only shooting range, one-time TerrainBuilder
   shared/   -> ReplicatedStorage.Shared          (config + remote list, readable by both sides)
-  client/   -> StarterPlayerScripts.Client       (input, camera, HUD, effects only)
+  client/   -> StarterPlayerScripts.Client       (input, camera, HUD, effects, sounds, animations only)
     UI/Theme.luau           the game's UI style: use it for every new menu
-docs/       setup + testing guides, roadmap
+docs/       setup, testing, visuals and model-safety guides, roadmap
+default.project.json   Rojo mapping + Lighting (Future, fog, colour grading, bloom)
 ```
 
 ## Build order
 
 - [x] Project setup (Rojo, Git, tooling)
 - [x] 1. Server-side guns (pistol, rifle, shotgun, crossbow) with hit validation + jamming
+- [x] Visual polish: lighting, terrain, effects, recoil, sound + animation slots
 - [ ] 2. Zombie AI (wander, sight + sound, hordes, throwable distractions)
 - [ ] 3. Loot spawns + inventory + DataStore saving
 - [ ] 4. Factions (custom ranks/permissions, banner respawns with cooldown)

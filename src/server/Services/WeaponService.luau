@@ -58,6 +58,7 @@ local hitConfirm = Remotes.event("HitConfirm")
 local weaponNotice = Remotes.event("WeaponNotice")
 local shotFx = Remotes.unreliable("ShotFx")
 local projectileFx = Remotes.unreliable("ProjectileFx")
+local bloodFx = Remotes.unreliable("BloodFx")
 
 local WeaponService = {}
 
@@ -159,6 +160,7 @@ local function fireHitscan(
 	local damageByHumanoid: { [Humanoid]: number } = {}
 	local headshot = false
 	local endPoints = {}
+	local bodyHits = {}
 
 	for _ = 1, def.pellets do
 		local pelletDirection = randomDirectionInCone(direction, def.pelletSpread)
@@ -181,6 +183,7 @@ local function fireHitscan(
 				headshot = true
 			end
 			damageByHumanoid[hit.humanoid] = (damageByHumanoid[hit.humanoid] or 0) + amount
+			table.insert(bodyHits, hit.position)
 		end
 	end
 
@@ -194,7 +197,10 @@ local function fireHitscan(
 	if totalDealt > 0 then
 		hitConfirm:FireClient(player, math.floor(totalDealt + 0.5), headshot, killedAny)
 	end
-	sendToOthers(shotFx, player, def.id, origin, endPoints)
+	sendToOthers(shotFx, player, player, def.id, origin, endPoints)
+	if #bodyHits > 0 then
+		bloodFx:FireAllClients(bodyHits)
+	end
 end
 
 local function fireProjectile(
@@ -223,13 +229,16 @@ local function fireProjectile(
 			local isHead = HitResolver.isHead(part)
 			local amount = def.damage * (if isHead then def.headshotMultiplier else 1)
 			local dealt, killed = Damage.apply(player, humanoid, amount, def.id)
+			if dealt > 0 then
+				bloodFx:FireAllClients({ result.Position })
+			end
 			if dealt > 0 and Guard.isConnected(player) then
 				hitConfirm:FireClient(player, math.floor(dealt + 0.5), isHead, killed)
 			end
 		end,
 	})
 
-	sendToOthers(projectileFx, player, def.id, origin, velocity)
+	sendToOthers(projectileFx, player, player, def.id, origin, velocity)
 end
 
 local function onFire(player: Player, origin: Vector3, direction: Vector3, claimedPart: BasePart?)

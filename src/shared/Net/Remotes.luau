@@ -20,8 +20,9 @@ local DEFINITIONS: { [string]: string } = {
 	-- server -> client (results / effects)
 	HitConfirm = "RemoteEvent", -- (damage: number, headshot: boolean, killed: boolean)
 	WeaponNotice = "RemoteEvent", -- (notice: string)
-	ShotFx = "UnreliableRemoteEvent", -- (weaponId, origin, endPoints)
-	ProjectileFx = "UnreliableRemoteEvent", -- (weaponId, origin, velocity, shooter)
+	ShotFx = "UnreliableRemoteEvent", -- (shooter, weaponId, origin, endPoints) to everyone but the shooter
+	ProjectileFx = "UnreliableRemoteEvent", -- (shooter, weaponId, origin, velocity) to everyone but the shooter
+	BloodFx = "UnreliableRemoteEvent", -- (positions) to everyone: where the SERVER says bullets hit a body
 }
 
 local folder: Folder

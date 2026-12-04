@@ -9,6 +9,7 @@ local controllers = {
 	require(Controllers.CameraController),
 	require(Controllers.WeaponHud),
 	require(Controllers.WeaponController),
+	require(Controllers.WeaponWatcher),
 }
 
 for _, controller in controllers do

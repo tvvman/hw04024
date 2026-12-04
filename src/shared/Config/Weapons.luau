@@ -1,7 +1,7 @@
 --[[
 	Weapons
 	Every gun's stats live here. The SERVER uses these numbers to validate and apply shots;
-	the client only uses them for visuals (crosshair, local cooldown, HUD).
+	the client only uses them for visuals (crosshair, local cooldown, HUD, animations, sounds).
 
 	fireRate      rounds per minute
 	damage        per bullet (per pellet for shotguns)
@@ -12,6 +12,11 @@
 	jamChance     0..1 chance per trigger pull; a jammed gun must be cleared (R) before it fires again
 	noiseRadius   studs; zombies (system #2) will hear shots inside this radius
 	projectile    if set, the weapon fires a real projectile simulated on the server (crossbow)
+
+	VISUAL / AUDIO ONLY (client side, never affects gameplay):
+	sounds        Roblox audio ids, e.g. "rbxassetid://1234567". "" = silent.
+	animations    Roblox animation ids from the Animation Editor (see docs/03-VISUALS.md). "" = none.
+	recoil        camera kick (degrees up) and shake strength for each shot.
 ]]
 
 export type FireMode = "Semi" | "Auto"
@@ -20,6 +25,20 @@ export type ProjectileDef = {
 	speed: number,
 	gravity: number,
 	maxLifetime: number,
+}
+
+export type WeaponSounds = {
+	fire: string, -- each shot
+	reload: string, -- plays when a reload starts (everyone nearby hears it)
+	empty: string, -- dry-fire click when the magazine is empty or jammed
+	equip: string, -- taking the gun out
+}
+
+export type WeaponAnimations = {
+	idle: string, -- holding the gun (looped)
+	aim: string, -- aiming down sights, right mouse / L2 (looped)
+	reload: string, -- reload; automatically sped up/slowed to match reloadTime
+	fire: string, -- recoil, one short kick per shot
 }
 
 export type WeaponDef = {
@@ -41,11 +60,9 @@ export type WeaponDef = {
 	unjamTime: number,
 	noiseRadius: number,
 	projectile: ProjectileDef?,
-	-- placeholder model (used only if ServerStorage.WeaponModels has no model with this id)
-	handleSize: Vector3,
-	handleColor: Color3,
-	-- put a Roblox audio asset id here, e.g. "rbxassetid://1234567" (leave "" for silence)
-	fireSoundId: string,
+	sounds: WeaponSounds,
+	animations: WeaponAnimations,
+	recoil: { kick: number, shake: number },
 }
 
 local Weapons: { [string]: WeaponDef } = {
@@ -67,9 +84,9 @@ local Weapons: { [string]: WeaponDef } = {
 		jamChance = 0.008,
 		unjamTime = 1.0,
 		noiseRadius = 120,
-		handleSize = Vector3.new(0.35, 0.6, 1.3),
-		handleColor = Color3.fromRGB(40, 40, 42),
-		fireSoundId = "",
+		sounds = { fire = "", reload = "", empty = "", equip = "" },
+		animations = { idle = "", aim = "", reload = "", fire = "" },
+		recoil = { kick = 1.2, shake = 0.25 },
 	},
 
 	Rifle = {
@@ -90,9 +107,9 @@ local Weapons: { [string]: WeaponDef } = {
 		jamChance = 0.005,
 		unjamTime = 1.4,
 		noiseRadius = 220,
-		handleSize = Vector3.new(0.35, 0.7, 3.2),
-		handleColor = Color3.fromRGB(58, 60, 52),
-		fireSoundId = "",
+		sounds = { fire = "", reload = "", empty = "", equip = "" },
+		animations = { idle = "", aim = "", reload = "", fire = "" },
+		recoil = { kick = 0.7, shake = 0.2 },
 	},
 
 	Shotgun = {
@@ -113,9 +130,9 @@ local Weapons: { [string]: WeaponDef } = {
 		jamChance = 0.012,
 		unjamTime = 1.6,
 		noiseRadius = 200,
-		handleSize = Vector3.new(0.4, 0.6, 3.4),
-		handleColor = Color3.fromRGB(70, 48, 32),
-		fireSoundId = "",
+		sounds = { fire = "", reload = "", empty = "", equip = "" },
+		animations = { idle = "", aim = "", reload = "", fire = "" },
+		recoil = { kick = 3.5, shake = 0.7 },
 	},
 
 	Crossbow = {
@@ -141,13 +158,16 @@ local Weapons: { [string]: WeaponDef } = {
 			gravity = 40,
 			maxLifetime = 3,
 		},
-		handleSize = Vector3.new(1.6, 0.4, 2.4),
-		handleColor = Color3.fromRGB(52, 44, 36),
-		fireSoundId = "",
+		sounds = { fire = "", reload = "", empty = "", equip = "" },
+		animations = { idle = "", aim = "", reload = "", fire = "" },
+		recoil = { kick = 0.8, shake = 0.1 },
 	},
 }
 
 for _, def in Weapons do
+	table.freeze(def.sounds)
+	table.freeze(def.animations)
+	table.freeze(def.recoil)
 	table.freeze(def)
 end
 

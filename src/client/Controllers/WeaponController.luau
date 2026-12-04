@@ -3,8 +3,9 @@
 	Turns player input into REQUESTS for the server:
 	  - trigger (mouse click / R2)       -> WeaponFire(origin, direction, claimedPart)
 	  - R / X                            -> WeaponAction("Reload") or ("Unjam") if jammed
-	Everything shown here (ammo count, tracers) is a prediction for responsiveness; the server's
-	values (tool attributes) always win and overwrite our guesses.
+	  - right mouse / L2                 -> aim (zoom + aim animation; visual only)
+	Everything shown here (ammo count, tracers, recoil) is a prediction for responsiveness; the
+	server's values (tool attributes) always win and overwrite our guesses.
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -15,11 +16,13 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Weapons = require(Shared.Config.Weapons)
+local Effects = require(Shared.Config.Effects)
 local Remotes = require(Shared.Net.Remotes)
 
 local CameraController = require(script.Parent.CameraController)
 local WeaponHud = require(script.Parent.WeaponHud)
 local WeaponFx = require(script.Parent.WeaponFx)
+local WeaponAnimator = require(script.Parent.WeaponAnimator)
 
 local player = Players.LocalPlayer
 
@@ -110,6 +113,28 @@ local function computeAim(def: Weapons.WeaponDef): (Vector3?, Vector3?, RaycastP
 	return origin, toTarget.Unit, params
 end
 
+-- Tracer + (for walls/ground) dust and a bullet hole. Body hits get blood from the server.
+local function drawShot(
+	muzzle: Vector3,
+	origin: Vector3,
+	direction: Vector3,
+	range: number,
+	params: RaycastParams
+): RaycastResult?
+	local result = Workspace:Raycast(origin, direction * range, params)
+	WeaponFx.tracer(muzzle, if result then result.Position else origin + direction * range)
+	if result and not characterOf(result.Instance) then
+		WeaponFx.impact(result)
+	end
+	return result
+end
+
+local function dryFire(e: Equipped, message: string)
+	triggerHeld = false
+	WeaponHud.notice(message)
+	WeaponFx.playSound(e.def.sounds.empty, e.tool:FindFirstChild("Handle") or e.tool, 0.6)
+end
+
 ---------------------------------------------------------------------------------------------------
 -- firing
 ---------------------------------------------------------------------------------------------------
@@ -129,13 +154,11 @@ local function tryFire()
 		return
 	end
 	if tool:GetAttribute("Jammed") then
-		triggerHeld = false
-		WeaponHud.notice("Weapon jammed")
+		dryFire(e, "Weapon jammed")
 		return
 	end
 	if e.localMag <= 0 then
-		triggerHeld = false
-		WeaponHud.notice("Empty")
+		dryFire(e, "Empty")
 		return
 	end
 
@@ -156,10 +179,12 @@ local function tryFire()
 	refreshHud()
 	fireRemote:FireServer(origin, direction, claimedPart)
 
-	-- local effects (instant feedback)
+	-- local feedback (instant, cosmetic)
 	local muzzle = WeaponFx.muzzlePosition(tool) or origin
 	WeaponFx.muzzleFlash(tool)
-	WeaponFx.playSound(def.fireSoundId, tool:FindFirstChild("Handle") or tool)
+	WeaponFx.playSound(def.sounds.fire, tool:FindFirstChild("Handle") or tool, 1, 0.04)
+	CameraController.recoil(def.recoil.kick, def.recoil.shake)
+	WeaponAnimator.fire(math.clamp(def.recoil.kick / 2, 0.4, 1.2))
 
 	local projectile = def.projectile
 	if projectile then
@@ -172,12 +197,10 @@ local function tryFire()
 		)
 	elseif def.pellets > 1 then
 		for _ = 1, def.pellets do
-			local pellet = spreadDirection(direction, def.pelletSpread)
-			local hit = Workspace:Raycast(origin, pellet * def.range, params)
-			WeaponFx.tracer(muzzle, if hit then hit.Position else origin + pellet * def.range)
+			drawShot(muzzle, origin, spreadDirection(direction, def.pelletSpread), def.range, params)
 		end
 	else
-		WeaponFx.tracer(muzzle, if probe then probe.Position else origin + direction * def.range)
+		drawShot(muzzle, origin, direction, def.range, params)
 	end
 
 	if def.fireMode == "Semi" then
@@ -186,7 +209,7 @@ local function tryFire()
 end
 
 ---------------------------------------------------------------------------------------------------
--- equip / unequip
+-- input
 ---------------------------------------------------------------------------------------------------
 
 local function onReloadInput(_, inputState: Enum.UserInputState)
@@ -200,6 +223,20 @@ local function onReloadInput(_, inputState: Enum.UserInputState)
 	return Enum.ContextActionResult.Sink
 end
 
+local function onAimInput(_, inputState: Enum.UserInputState)
+	local aiming = inputState == Enum.UserInputState.Begin
+	if inputState ~= Enum.UserInputState.Begin and inputState ~= Enum.UserInputState.End then
+		aiming = false
+	end
+	CameraController.setAimingDownSights(aiming)
+	WeaponAnimator.setAiming(aiming)
+	return Enum.ContextActionResult.Sink
+end
+
+---------------------------------------------------------------------------------------------------
+-- equip / unequip
+---------------------------------------------------------------------------------------------------
+
 local function unequip()
 	local e = equipped
 	if not e then
@@ -211,7 +248,9 @@ local function unequip()
 	equipped = nil
 	triggerHeld = false
 	ContextActionService:UnbindAction("HC_Reload")
+	ContextActionService:UnbindAction("HC_Aim")
 	CameraController.setAiming(false)
+	WeaponAnimator.unequip()
 	WeaponHud.hide()
 end
 
@@ -230,6 +269,18 @@ local function equip(tool: Tool)
 		refreshHud()
 	end
 
+	local function onActionChanged()
+		local action = tool:GetAttribute("Action") or ""
+		if action == "Reloading" then
+			WeaponAnimator.playReload(def.reloadTime)
+		elseif action == "Unjamming" then
+			WeaponAnimator.playReload(def.unjamTime)
+		else
+			WeaponAnimator.stopReload()
+		end
+		resync()
+	end
+
 	table.insert(
 		e.connections,
 		tool.Activated:Connect(function()
@@ -245,7 +296,7 @@ local function equip(tool: Tool)
 	)
 	table.insert(e.connections, tool:GetAttributeChangedSignal("Mag"):Connect(resync))
 	table.insert(e.connections, tool:GetAttributeChangedSignal("Jammed"):Connect(resync))
-	table.insert(e.connections, tool:GetAttributeChangedSignal("Action"):Connect(resync))
+	table.insert(e.connections, tool:GetAttributeChangedSignal("Action"):Connect(onActionChanged))
 	table.insert(e.connections, player:GetAttributeChangedSignal("Ammo_" .. def.ammoType):Connect(refreshHud))
 
 	ContextActionService:BindActionAtPriority(
@@ -256,7 +307,16 @@ local function equip(tool: Tool)
 		Enum.KeyCode.R,
 		Enum.KeyCode.ButtonX
 	)
+	ContextActionService:BindActionAtPriority(
+		"HC_Aim",
+		onAimInput,
+		false,
+		Enum.ContextActionPriority.High.Value,
+		Enum.UserInputType.MouseButton2,
+		Enum.KeyCode.ButtonL2
+	)
 	CameraController.setAiming(true)
+	WeaponAnimator.equip(tool, def)
 	WeaponHud.show(def.displayName, def.fireMode, Weapons.ammoName(def.ammoType))
 	refreshHud()
 end
@@ -283,42 +343,90 @@ end
 -- server messages (effects only)
 ---------------------------------------------------------------------------------------------------
 
+local function equippedToolOf(shooter: Player?): Tool?
+	local character = shooter and shooter.Character
+	return character and character:FindFirstChildOfClass("Tool")
+end
+
 local function listenToServer()
 	Remotes.event("HitConfirm").OnClientEvent
 		:Connect(function(_damage: number, headshot: boolean, killed: boolean)
 			WeaponHud.hitmarker(headshot, killed)
+			local sounds = Effects.Sounds
+			local soundId = if killed and sounds.Kill ~= ""
+				then sounds.Kill
+				elseif headshot and sounds.Headshot ~= "" then sounds.Headshot
+				else sounds.Hitmarker
+			WeaponFx.playSound(soundId, Workspace.CurrentCamera, 0.5, 0)
 		end)
 
 	Remotes.event("WeaponNotice").OnClientEvent:Connect(function(notice: string)
-		if notice == "Jammed" then
-			triggerHeld = false
-			WeaponHud.notice("Weapon jammed")
+		local e = equipped
+		if notice == "Jammed" and e then
+			dryFire(e, "Weapon jammed")
 		elseif notice == "NoAmmo" then
 			WeaponHud.notice("No ammo")
 		end
 	end)
 
+	-- where the server says bullets hit a body
+	Remotes.unreliable("BloodFx").OnClientEvent:Connect(function(positions: { Vector3 })
+		for _, position in positions do
+			WeaponFx.blood(position)
+		end
+	end)
+
 	-- other players' shots
 	Remotes.unreliable("ShotFx").OnClientEvent
-		:Connect(function(_weaponId: string, origin: Vector3, endPoints: { Vector3 })
+		:Connect(function(shooter: Player?, weaponId: string, origin: Vector3, endPoints: { Vector3 })
+			local def = Weapons.get(weaponId)
+			local tool = equippedToolOf(shooter)
+			local muzzle = if tool then WeaponFx.muzzlePosition(tool) or origin else origin
+			if tool and def then
+				WeaponFx.muzzleFlash(tool)
+				WeaponFx.playSound(def.sounds.fire, tool:FindFirstChild("Handle") or tool, 1, 0.04)
+			end
+
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			local ignore: { Instance } = { WeaponFx.folder() }
+			if shooter and shooter.Character then
+				table.insert(ignore, shooter.Character)
+			end
+			params.FilterDescendantsInstances = ignore
+
 			for _, point in endPoints do
-				WeaponFx.tracer(origin, point)
+				local toPoint = point - origin
+				if toPoint.Magnitude > 0.1 then
+					-- re-find the surface just past the end point to draw the right dust / hole
+					drawShot(muzzle, origin, toPoint.Unit, toPoint.Magnitude + 1, params)
+				end
 			end
 		end)
 
 	Remotes.unreliable("ProjectileFx").OnClientEvent
-		:Connect(function(weaponId: string, origin: Vector3, velocity: Vector3)
+		:Connect(function(shooter: Player?, weaponId: string, origin: Vector3, velocity: Vector3)
 			local def = Weapons.get(weaponId)
 			local projectile = def and def.projectile
-			if projectile then
-				WeaponFx.projectile(origin, velocity, projectile.gravity, projectile.maxLifetime, {})
+			if not (def and projectile) then
+				return
 			end
+			local tool = equippedToolOf(shooter)
+			if tool then
+				WeaponFx.playSound(def.sounds.fire, tool:FindFirstChild("Handle") or tool, 1, 0.04)
+			end
+			local ignore: { Instance } = {}
+			if shooter and shooter.Character then
+				table.insert(ignore, shooter.Character)
+			end
+			WeaponFx.projectile(origin, velocity, projectile.gravity, projectile.maxLifetime, ignore)
 		end)
 end
 
 ---------------------------------------------------------------------------------------------------
 
 function WeaponController.init()
+	WeaponAnimator.init()
 	listenToServer()
 
 	RunService.Heartbeat:Connect(function()

@@ -1,0 +1,33 @@
+--[[
+	Effects
+	Settings for purely visual / audio feedback. Clients read this; nothing here changes gameplay.
+]]
+
+return table.freeze({
+	-- Blood particles, wounds on characters and splats on the ground.
+	-- If you keep this on, answer "blood" honestly in the Roblox Maturity & Compliance questionnaire
+	-- (Creator Dashboard > your experience > Audience > Maturity & Compliance).
+	Blood = true,
+
+	-- Bullet holes on hard surfaces (concrete, wood, metal...)
+	BulletHoleLifetime = 25, -- seconds
+	MaxBulletHoles = 80, -- oldest disappear first
+
+	TracerSpeed = 1200, -- studs per second (visual only; hits are instant)
+	TracerColor = Color3.fromRGB(255, 214, 150),
+
+	CameraShake = true,
+	AimFieldOfView = 52, -- right mouse / L2 zoom (normal is 70)
+
+	-- Shared sounds (Roblox audio ids, "" = silent). Gun-specific sounds are in Weapons.luau.
+	Sounds = table.freeze({
+		Hitmarker = "", -- you hit someone
+		Headshot = "", -- you hit a head
+		Kill = "", -- you killed someone
+		ImpactFlesh = "", -- bullet hits a body (heard by everyone nearby)
+		ImpactHard = "", -- concrete, rock, brick
+		ImpactSoft = "", -- grass, dirt, mud
+		ImpactMetal = "", -- metal
+		ImpactWood = "", -- wood
+	}),
+})

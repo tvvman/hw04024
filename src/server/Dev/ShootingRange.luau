@@ -95,26 +95,71 @@ function ShootingRange.build()
 	folder.Parent = Workspace
 
 	local concrete = Color3.fromRGB(110, 108, 102)
-	local dark = Color3.fromRGB(45, 45, 45)
+	local wood = Color3.fromRGB(96, 74, 52)
 
-	-- a floor so it works even without a Baseplate (top sits just above the default Baseplate)
-	makePart(
-		"Floor",
-		Vector3.new(120, 1, 300),
-		CFrame.new(0, -0.45, -140),
-		Color3.fromRGB(64, 66, 58),
-		Enum.Material.Asphalt
-	)
-
-	-- distance markers
-	for _, distance in { 25, 60, 120, 250 } do
+	-- Only lay a floor if there is no ground (TerrainBuilder not run and no Baseplate).
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { folder }
+	if not Workspace:Raycast(Vector3.new(0, 40, -140), Vector3.new(0, -80, 0), params) then
 		makePart(
-			"Marker" .. distance,
-			Vector3.new(30, 0.1, 0.4),
-			CFrame.new(0, 0.1, -distance),
-			dark,
-			Enum.Material.SmoothPlastic
+			"Floor",
+			Vector3.new(120, 1, 300),
+			CFrame.new(0, -0.5, -140),
+			Color3.fromRGB(64, 66, 58),
+			Enum.Material.Asphalt
 		)
+	end
+
+	-- distance signs (wooden posts with a painted board)
+	for _, distance in { 25, 60, 120, 250 } do
+		local x = -18
+		makePart(
+			"Post" .. distance,
+			Vector3.new(0.4, 4, 0.4),
+			CFrame.new(x, 2, -distance),
+			wood,
+			Enum.Material.Wood
+		)
+		local board = makePart(
+			"Sign" .. distance,
+			Vector3.new(3, 1.4, 0.2),
+			CFrame.new(x, 3.6, -distance + 0.3),
+			wood,
+			Enum.Material.WoodPlanks
+		)
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Back -- faces the spawn
+		gui.PixelsPerStud = 60
+		gui.Parent = board
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Text = distance .. " M"
+		label.TextScaled = true
+		label.FontFace = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
+		label.TextColor3 = Color3.fromRGB(225, 220, 205)
+		label.Parent = gui
+	end
+
+	-- props to test bullet holes / dust on different materials
+	makePart("WoodFence", Vector3.new(10, 5, 0.5), CFrame.new(-24, 2.5, -34), wood, Enum.Material.WoodPlanks)
+	makePart(
+		"MetalSheet",
+		Vector3.new(6, 6, 0.3),
+		CFrame.new(38, 3, -30),
+		Color3.fromRGB(92, 88, 80),
+		Enum.Material.CorrodedMetal
+	)
+	for i, x in { 30, 32.6 } do
+		local barrel = makePart(
+			"Barrel" .. i,
+			Vector3.new(3.6, 2.4, 2.4),
+			CFrame.new(x, 1.8, -42) * CFrame.Angles(0, 0, math.rad(90)),
+			Color3.fromRGB(70, 74, 60),
+			Enum.Material.Metal
+		)
+		barrel.Shape = Enum.PartType.Cylinder
 	end
 
 	-- wall test: the dummy behind this wall must never take damage

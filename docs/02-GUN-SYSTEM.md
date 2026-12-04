@@ -35,12 +35,8 @@
 Tune everything in `src/shared/Config/Weapons.luau` (damage, rpm, range, falloff, jam chance...)
 and `src/shared/Config/GameConfig.luau` (anti-cheat tolerances, PvP, dev loadout).
 
-**Your own gun models:** in Studio, create a folder **WeaponModels** in **ServerStorage**, put a
-**Tool** inside named exactly `Pistol` / `Rifle` / `Shotgun` / `Crossbow`, with a part named `Handle`
-and (optionally) an Attachment named `Muzzle` at the barrel tip. The game uses it instead of the grey block.
-
-**Gunshot sounds:** put an audio id in `fireSoundId` (e.g. `"rbxassetid://123456"`). Find free
-sounds in Studio's *Toolbox → Audio*.
+**Looks, sounds, animations:** see [03-VISUALS.md](03-VISUALS.md).
+**Your own gun models:** see [04-CREATOR-STORE-MODELS.md](04-CREATOR-STORE-MODELS.md).
 
 ---
 

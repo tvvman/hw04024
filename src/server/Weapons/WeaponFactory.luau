@@ -6,13 +6,18 @@
 
 	Custom models: put a Tool named exactly like the weapon id (e.g. "Rifle") inside
 	ServerStorage > WeaponModels. It must contain a part named "Handle". Optionally add an
-	Attachment named "Muzzle" inside the Handle at the end of the barrel (used for tracers).
-	If no model exists, a simple placeholder block is generated.
+	Attachment named "Muzzle" at the end of the barrel (used for tracers and muzzle flash).
+	If no model exists, a part-built placeholder from PlaceholderModels is used.
+
+	Safety: every model is cleaned before use. All scripts inside are deleted, all parts are
+	unanchored, non-colliding, massless and welded to the Handle. So a Creator Store model can't
+	run hidden code and doesn't need its own weld script.
 ]]
 
 local ServerStorage = game:GetService("ServerStorage")
 
 local Weapons = require(game:GetService("ReplicatedStorage").Shared.Config.Weapons)
+local PlaceholderModels = require(script.Parent.PlaceholderModels)
 
 export type WeaponInfo = {
 	owner: Player,
@@ -20,44 +25,75 @@ export type WeaponInfo = {
 }
 
 local registry: { [Tool]: WeaponInfo } = {}
+local warnedAbout: { [string]: boolean } = {}
 
 local WeaponFactory = {}
 
-local function buildPlaceholder(def: Weapons.WeaponDef): Tool
-	local tool = Instance.new("Tool")
+local function prepareCustomModel(tool: Tool, weaponId: string): boolean
+	local handle = tool:FindFirstChild("Handle")
+	if not (handle and handle:IsA("BasePart")) then
+		if not warnedAbout[weaponId] then
+			warnedAbout[weaponId] = true
+			warn(`[WeaponFactory] WeaponModels.{weaponId} has no part named "Handle"; using the placeholder`)
+		end
+		return false
+	end
 
-	local handle = Instance.new("Part")
-	handle.Name = "Handle"
-	handle.Size = def.handleSize
-	handle.Color = def.handleColor
-	handle.Material = Enum.Material.Metal
-	handle.CanCollide = false
-	handle.CanQuery = false -- bullets pass through held guns
-	handle.Massless = true
-	handle.Parent = tool
+	for _, descendant in tool:GetDescendants() do
+		if descendant:IsA("LuaSourceContainer") then
+			-- Never run code that came with a model.
+			if not warnedAbout[weaponId .. "script"] then
+				warnedAbout[weaponId .. "script"] = true
+				warn(`[WeaponFactory] removed script {descendant:GetFullName()} from model {weaponId}`)
+			end
+			descendant:Destroy()
+		end
+	end
 
-	local muzzle = Instance.new("Attachment")
-	muzzle.Name = "Muzzle"
-	muzzle.Position = Vector3.new(0, 0, -def.handleSize.Z / 2)
-	muzzle.Parent = handle
-
-	-- The hand holds the back part of the gun; the barrel (-Z) points forward.
-	tool.Grip = CFrame.new(0, 0, def.handleSize.Z * 0.3)
-	return tool
+	-- Throw away the model's own joints and weld every part straight to the Handle, keeping
+	-- each part exactly where it is. Works no matter how (or whether) the model was welded.
+	for _, descendant in tool:GetDescendants() do
+		if descendant:IsA("JointInstance") or descendant:IsA("WeldConstraint") then
+			descendant:Destroy()
+		end
+	end
+	for _, descendant in tool:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Anchored = false
+			descendant.CanCollide = false
+			descendant.CanQuery = false
+			descendant.CanTouch = false
+			descendant.Massless = true
+			if descendant ~= handle then
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = handle
+				weld.Part1 = descendant
+				weld.Parent = descendant
+			end
+		end
+	end
+	return true
 end
 
 function WeaponFactory.create(weaponId: string, owner: Player): Tool
 	local def = Weapons.get(weaponId)
 	assert(def, "Unknown weapon id: " .. tostring(weaponId))
 
-	local tool: Tool
+	local tool: Tool? = nil
 	local models = ServerStorage:FindFirstChild("WeaponModels")
 	local template = models and models:FindFirstChild(weaponId)
 	if template and template:IsA("Tool") then
-		tool = template:Clone()
-	else
-		tool = buildPlaceholder(def)
+		local clone = template:Clone()
+		if prepareCustomModel(clone, weaponId) then
+			tool = clone
+		else
+			clone:Destroy()
+		end
 	end
+	if not tool then
+		tool = PlaceholderModels.build(weaponId)
+	end
+	assert(tool, "failed to build weapon " .. weaponId)
 
 	tool.Name = def.displayName
 	tool.ToolTip = def.displayName
