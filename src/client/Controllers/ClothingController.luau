@@ -6,6 +6,9 @@
 	and saves the outfit so it's the same on every server. Press V for third person to look at it.
 ]]
 
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Clothing = require(Shared.Config.Clothing)
 local Remotes = require(Shared.Net.Remotes)
@@ -18,6 +21,47 @@ local ROW = 52
 local ClothingController = {}
 
 local outfit = Clothing.clean(nil)
+local viewport: ViewportFrame
+local world: WorldModel
+local previewHint: TextLabel
+local preview: Model? = nil
+local previewToken = 0
+local turn = 0
+
+-- a copy of your character turning in the preview (the server dresses the real one)
+local function refreshPreview()
+	previewToken += 1
+	local mine = previewToken
+	task.delay(0.6, function() -- give the server a moment to dress you
+		if mine ~= previewToken then
+			return
+		end
+		if preview then
+			preview:Destroy()
+			preview = nil
+		end
+		local character = Players.LocalPlayer.Character
+		previewHint.Visible = character == nil
+		if not character then
+			return
+		end
+		character.Archivable = true
+		local copy = character:Clone()
+		if not copy then
+			return
+		end
+		for _, item in copy:GetDescendants() do
+			if item:IsA("LuaSourceContainer") or item:IsA("Tool") or item:IsA("Sound") then
+				item:Destroy()
+			elseif item:IsA("BasePart") then
+				item.Anchored = item.Name == "HumanoidRootPart"
+			end
+		end
+		copy:PivotTo(CFrame.new())
+		copy.Parent = world
+		preview = copy
+	end)
+end
 local refreshers: { () -> () } = {}
 local sendToken = 0
 
@@ -37,6 +81,7 @@ local function send()
 	task.delay(0.35, function() -- many quick clicks = one message
 		if mine == sendToken then
 			Remotes.event("ClothingChange"):FireServer(outfit)
+			refreshPreview()
 		end
 	end)
 end
@@ -125,7 +170,7 @@ function ClothingController.init()
 	local panel = Theme.panel({
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.new(0, 720, 1, 0),
+		Size = UDim2.new(0, 1040, 1, 0),
 		Parent = page,
 	})
 	Theme.label(
@@ -142,7 +187,7 @@ function ClothingController.init()
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.Position = UDim2.fromOffset(12, 66)
-	list.Size = UDim2.new(1, -24, 1, -78)
+	list.Size = UDim2.new(0, 700, 1, -78)
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = UDim2.new()
 	list.ScrollBarThickness = 4
@@ -156,6 +201,43 @@ function ClothingController.init()
 		buildRow(slot, index, list)
 	end
 	refreshAll()
+
+	-- live 3D preview on the right
+	viewport = Instance.new("ViewportFrame")
+	viewport.BackgroundTransparency = 0.6
+	viewport.BackgroundColor3 = Colors.PanelLight
+	viewport.Position = UDim2.new(0, 724, 0, 66)
+	viewport.Size = UDim2.new(1, -736, 1, -78)
+	viewport.Ambient = Color3.fromRGB(140, 140, 140)
+	viewport.LightColor = Color3.fromRGB(255, 244, 228)
+	viewport.LightDirection = Vector3.new(-1, -1, -1)
+	viewport.Parent = panel
+	Theme.corner(viewport)
+	world = Instance.new("WorldModel")
+	world.Parent = viewport
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 32
+	camera.CFrame = CFrame.lookAt(Vector3.new(0, 1.2, -11), Vector3.new(0, 0.4, 0))
+	camera.Parent = viewport
+	viewport.CurrentCamera = camera
+	previewHint = Theme.label("Spawn to see your survivor here", 12, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		TextColor3 = Colors.TextDim,
+		Parent = viewport,
+	})
+	RunService.RenderStepped:Connect(function(dt)
+		local model = preview
+		if model and viewport.Visible and page.Visible then
+			turn += dt * 0.5
+			model:PivotTo(CFrame.Angles(0, turn, 0))
+		end
+	end)
+	page:GetPropertyChangedSignal("Visible"):Connect(function()
+		if page.Visible then
+			refreshPreview()
+		end
+	end)
 
 	InventoryController.addPage("Clothes", page)
 

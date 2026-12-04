@@ -54,6 +54,25 @@ local HAIR = {
 
 local SLOTS: { Slot } = {
 	{ id = "Skin", label = "Skin", styles = { "Skin" }, colors = SKIN },
+	{
+		id = "Build",
+		label = "Body",
+		styles = { "Average", "Slim", "Heavy", "Tall", "Short" },
+		colors = { rgb(120, 120, 120) },
+	},
+	{ id = "Brows", label = "Eyebrows", styles = { "Normal", "Thick", "Thin" }, colors = HAIR },
+	{
+		id = "Beard",
+		label = "Facial Hair",
+		styles = { "None", "Stubble", "Full Beard", "Mustache", "Goatee" },
+		colors = HAIR,
+	},
+	{
+		id = "Scar",
+		label = "Scar",
+		styles = { "None", "Cheek", "Eye" },
+		colors = { rgb(150, 80, 70), rgb(120, 60, 54) },
+	},
 	{ id = "Hair", label = "Hair", styles = { "None", "Short", "Long", "Ponytail", "Buzz" }, colors = HAIR },
 	{
 		id = "Top",
@@ -87,6 +106,10 @@ end
 
 local DEFAULT: { [string]: { number } } = {
 	Skin = { 1, 3 },
+	Build = { 1, 1 },
+	Brows = { 1, 2 },
+	Beard = { 1, 2 },
+	Scar = { 1, 1 },
 	Hair = { 2, 2 },
 	Top = { 3, 6 },
 	Pants = { 2, 10 },

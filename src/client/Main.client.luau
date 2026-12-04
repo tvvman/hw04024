@@ -29,6 +29,7 @@ local controllers = {
 	require(Controllers.MovementController),
 	require(Controllers.SettingsController),
 	require(Controllers.ClothingController),
+	require(Controllers.GunsmithController),
 	require(Controllers.FriendsController),
 	require(Controllers.ReportController),
 	require(Controllers.FeedbackController),

@@ -89,6 +89,30 @@ local function dress(character: Model, outfit: any)
 	end
 
 	local _, skin = pick(outfit, "Skin")
+
+	-- body build (Roblox rescales the R15 body from these values)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local buildStyle = pick(outfit, "Build")
+	local BUILDS = {
+		Average = { 1, 1, 1 },
+		Slim = { 1, 0.85, 0.85 },
+		Heavy = { 1, 1.2, 1.15 },
+		Tall = { 1.1, 0.95, 0.95 },
+		Short = { 0.9, 1, 1 },
+	}
+	local scales = BUILDS[buildStyle] or BUILDS.Average
+	if humanoid then
+		for index, name in { "BodyHeightScale", "BodyWidthScale", "BodyDepthScale" } do
+			local value = humanoid:FindFirstChild(name)
+			if not value then
+				value = Instance.new("NumberValue")
+				value.Name = name
+				value.Parent = humanoid
+			end
+			(value :: NumberValue).Value = scales[index]
+		end
+		task.wait() -- let the body resize before parts are placed on it
+	end
 	local topStyle, topColor = pick(outfit, "Top")
 	local pantsStyle, pantsColor = pick(outfit, "Pants")
 	local shoeStyle, shoeColor = pick(outfit, "Shoes")
@@ -137,6 +161,95 @@ local function dress(character: Model, outfit: any)
 
 	local hs = head.Size
 	local ts = upper.Size
+
+	-- face: eyebrows, facial hair, scars
+	local browStyle, browColor = pick(outfit, "Brows")
+	local browHeight = if browStyle == "Thick" then 0.1 elseif browStyle == "Thin" then 0.04 else 0.07
+	for _, x in { -0.22, 0.22 } do
+		accessory(
+			folder,
+			head,
+			"Brow",
+			Vector3.new(0.3, browHeight, 0.04),
+			CFrame.new(x, hs.Y * 0.22, -hs.Z / 2 - 0.02),
+			browColor,
+			Enum.Material.SmoothPlastic
+		)
+	end
+	local beardStyle, beardColor = pick(outfit, "Beard")
+	if beardStyle == "Stubble" then
+		local stubble = accessory(
+			folder,
+			head,
+			"Stubble",
+			Vector3.new(hs.X * 0.9, hs.Y * 0.35, 0.04),
+			CFrame.new(0, -hs.Y * 0.3, -hs.Z / 2 - 0.01),
+			beardColor,
+			Enum.Material.SmoothPlastic
+		)
+		stubble.Transparency = 0.55
+	elseif beardStyle == "Full Beard" then
+		accessory(
+			folder,
+			head,
+			"Beard",
+			Vector3.new(hs.X * 0.95, hs.Y * 0.45, 0.25),
+			CFrame.new(0, -hs.Y * 0.32, -hs.Z / 2 + 0.05),
+			beardColor,
+			Enum.Material.SmoothPlastic
+		)
+	elseif beardStyle == "Mustache" then
+		accessory(
+			folder,
+			head,
+			"Mustache",
+			Vector3.new(0.5, 0.08, 0.06),
+			CFrame.new(0, -hs.Y * 0.14, -hs.Z / 2 - 0.03),
+			beardColor,
+			Enum.Material.SmoothPlastic
+		)
+	elseif beardStyle == "Goatee" then
+		accessory(
+			folder,
+			head,
+			"Goatee",
+			Vector3.new(0.26, 0.28, 0.1),
+			CFrame.new(0, -hs.Y * 0.4, -hs.Z / 2 - 0.02),
+			beardColor,
+			Enum.Material.SmoothPlastic
+		)
+		accessory(
+			folder,
+			head,
+			"Mustache",
+			Vector3.new(0.45, 0.07, 0.06),
+			CFrame.new(0, -hs.Y * 0.14, -hs.Z / 2 - 0.03),
+			beardColor,
+			Enum.Material.SmoothPlastic
+		)
+	end
+	local scarStyle, scarColor = pick(outfit, "Scar")
+	if scarStyle == "Cheek" then
+		accessory(
+			folder,
+			head,
+			"Scar",
+			Vector3.new(0.05, 0.3, 0.03),
+			CFrame.new(0.28, -hs.Y * 0.05, -hs.Z / 2 - 0.01) * CFrame.Angles(0, 0, math.rad(25)),
+			scarColor,
+			Enum.Material.SmoothPlastic
+		)
+	elseif scarStyle == "Eye" then
+		accessory(
+			folder,
+			head,
+			"Scar",
+			Vector3.new(0.05, 0.45, 0.03),
+			CFrame.new(-0.22, hs.Y * 0.12, -hs.Z / 2 - 0.025) * CFrame.Angles(0, 0, math.rad(-10)),
+			scarColor,
+			Enum.Material.SmoothPlastic
+		)
+	end
 
 	-- pants details
 	if pantsStyle == "Cargo Pants" then
