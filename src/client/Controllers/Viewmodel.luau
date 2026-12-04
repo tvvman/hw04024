@@ -25,6 +25,7 @@ type Built = {
 	parts: { { part: BasePart, offset: CFrame } },
 	real: { BasePart },
 	aim: CFrame,
+	muzzle: Attachment?,
 }
 
 local current: Built? = nil
@@ -33,6 +34,12 @@ local aimBlend = 0
 local swayX, swayY = 0, 0
 local bobTime = 0
 local lastLook: Vector3? = nil
+
+-- The muzzle of the gun you see in first person (nil when not in first person with this tool).
+function Viewmodel.muzzleFor(tool: Instance): Attachment?
+	local built = current
+	return if built and built.tool == tool then built.muzzle else nil
+end
 
 -- Called for every shot (amount = the gun's recoil kick).
 function Viewmodel.kick(amount: number)
@@ -64,6 +71,7 @@ local function build(tool: Tool, handle: BasePart, character: Model): Built
 	model.Name = "Viewmodel"
 	local parts = {}
 	local real = {}
+	local viewMuzzle: Attachment? = nil
 	for _, item in tool:GetDescendants() do
 		if item:IsA("BasePart") then
 			table.insert(real, item)
@@ -81,6 +89,16 @@ local function build(tool: Tool, handle: BasePart, character: Model): Built
 				end
 			end
 			noPhysics(copy)
+			if item == handle then
+				local original = handle:FindFirstChild("Muzzle")
+				if original and original:IsA("Attachment") then
+					local attachment = Instance.new("Attachment")
+					attachment.Name = "Muzzle"
+					attachment.CFrame = original.CFrame
+					attachment.Parent = copy
+					viewMuzzle = attachment
+				end
+			end
 			copy.Parent = model
 			table.insert(parts, { part = copy, offset = handle.CFrame:ToObjectSpace(item.CFrame) })
 		end
@@ -127,7 +145,7 @@ local function build(tool: Tool, handle: BasePart, character: Model): Built
 	model.Parent = Workspace.CurrentCamera
 	-- aiming: the barrel line goes through the middle of the screen
 	local aim = CFrame.new(0, -muzzle.Y - 0.18, -1.45 + muzzle.Z * 0.15)
-	return { tool = tool, model = model, parts = parts, real = real, aim = aim }
+	return { tool = tool, model = model, parts = parts, real = real, aim = aim, muzzle = viewMuzzle }
 end
 
 local function update(dt: number)

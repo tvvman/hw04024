@@ -55,6 +55,12 @@ local GameConfig = {
 		SlideHipHeight = 0.35,
 	},
 
+	-- Admins (F2 panel). The game's owner (or its group's owner) is always an admin.
+	Admin = {
+		UserIds = {}, -- e.g. { 12345678, 87654321 }
+		EveryoneInStudio = true, -- in Studio playtests everybody is an admin (for testing)
+	},
+
 	-- Supply drops: a plane drops a crate of BIG loot somewhere on the island (SupplyDropService)
 	SupplyDrop = {
 		Enabled = true,

@@ -27,6 +27,7 @@ local DEFINITIONS: { [string]: string } = {
 	ReportPlayer = "RemoteEvent", -- (userId, reason, details)
 	SettingChange = "RemoteEvent", -- (key, value) Settings screen
 	ClothingChange = "RemoteEvent", -- (outfit) Clothes tab
+	AdminAction = "RemoteEvent", -- (action, userId?, value?) admin panel; the server checks you are an admin
 
 	-- server -> client (results / effects)
 	HitConfirm = "RemoteEvent", -- (damage: number, headshot: boolean, killed: boolean)
@@ -34,6 +35,7 @@ local DEFINITIONS: { [string]: string } = {
 	FactionSync = "RemoteEvent", -- (view) your faction (or invites if you have none)
 	FactionInvite = "RemoteEvent", -- (factionId, factionName, fromName) popup
 	FactionNotice = "RemoteEvent", -- (text) short feedback ("Name already taken", ...)
+	AdminSync = "RemoteEvent", -- (kind, data) to admins only: players, flags, reports, notices
 	MenuSync = "RemoteEvent", -- ("Servers", list) / ("Profile", info) / ("Settings", table) / ("Notice", text)
 	DeathInfo = "RemoteEvent", -- (info) death screen: life #, cause, days survived, banner availability
 	PingFx = "RemoteEvent", -- (fromPlayer, position, seconds) a faction mate's ping

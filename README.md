@@ -70,6 +70,6 @@ default.project.json   Rojo mapping + Lighting (Future, fog, colour grading, blo
 - [x] Main menu, server browser, Settings, Friends, Report Player: [docs/11-MENUS.md](docs/11-MENUS.md)
 - [x] Buildings with loot, doors and fuel pumps: [docs/12-BUILDINGS.md](docs/12-BUILDINGS.md)
 - [x] 7. The island map + [M] map screen: [docs/13-ISLAND.md](docs/13-ISLAND.md)
-- [ ] Movement anti-cheat (speed / teleport / noclip) + admin tools (reports, flag log panel, Ban API)
+- [x] Movement anti-cheat (speed / teleport / noclip / fly) + admin tools (F2 panel, reports, flag log, Ban API): [docs/14-ANTICHEAT-ADMIN.md](docs/14-ANTICHEAT-ADMIN.md)
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan and the original setting.

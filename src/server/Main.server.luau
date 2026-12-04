@@ -25,12 +25,14 @@ local services = {
 	require(Server.Services.PingService),
 	require(Server.Services.VehicleService),
 	require(Server.Services.MovementService),
+	require(Server.Services.MovementAntiCheatService),
 	require(Server.Services.SettingsService),
 	require(Server.Services.ClothingService),
 	require(Server.Services.ServerListService),
 	require(Server.Services.ReportService),
 	require(Server.Services.BuildingService),
 	require(Server.Services.SupplyDropService),
+	require(Server.Services.AdminService),
 }
 
 for _, service in services do

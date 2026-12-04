@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local Effects = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.Effects)
 local Settings = require(script.Parent.Parent.Settings)
+local Viewmodel = require(script.Parent.Viewmodel)
 
 local WeaponFx = {}
 
@@ -88,6 +89,11 @@ function WeaponFx.folder(): Folder
 end
 
 function WeaponFx.muzzleOf(tool: Instance): Attachment?
+	-- in first person the flash comes out of the gun you see (Viewmodel), not the hidden real one
+	local viewMuzzle = Viewmodel.muzzleFor(tool)
+	if viewMuzzle then
+		return viewMuzzle
+	end
 	local muzzle = tool:FindFirstChild("Muzzle", true)
 	if muzzle and muzzle:IsA("Attachment") then
 		return muzzle
