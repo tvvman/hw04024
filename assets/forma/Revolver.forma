@@ -1,0 +1,9 @@
+# .357 Revolver. Forma: +Y barrel, +Z up.
+barrel = cyl(0.07, 1.0, axis=y, at=(0, 0.6, 0.32)) | add(box(0.06, 1.0, 0.06, at=(0, 0.6, 0.41))) | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+drum = cyl(0.2, 0.36, axis=y, segs=6, at=(0, 0.0, 0.22)) | bevel(outer_rim, 0.03) | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+frame = box(0.16, 0.6, 0.36, at=(0, -0.05, 0.22)) | cut(cyl(0.2, 0.4, axis=y, at=(0, 0.0, 0.22))) | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+guard = box(0.05, 0.3, 0.2, at=(0, 0.02, -0.04)) | cut(box(0.1, 0.24, 0.14), at=(0, 0.02, -0.03)) | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+grip = box(0.22, 0.3, 0.6, at=(0, -0.32, -0.2), rot=(-18, 0, 0)) | bevel(vertical, 0.06) | mat("wood", color=(0.36, 0.22, 0.12), roughness=0.7)
+hammer = box(0.05, 0.12, 0.12, at=(0, -0.38, 0.4), rot=(-30, 0, 0)) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+GripPoint = box(0.03, 0.03, 0.03, at=(0, -0.26, -0.1))
+MuzzlePoint = box(0.03, 0.03, 0.03, at=(0, 1.12, 0.32))

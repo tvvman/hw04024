@@ -1,0 +1,12 @@
+# .50 Anti-Materiel Rifle. Forma: +Y barrel, +Z up.
+receiver = box(0.32, 2.4, 0.5, at=(0, 0.4, 0.22)) | bevel(top_rim, 0.05) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+barrel = cyl(0.08, 1.9, axis=y, at=(0, 2.5, 0.3)) | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+brake = box(0.34, 0.4, 0.22, at=(0, 3.55, 0.3)) | cut(box(0.5, 0.06, 0.12), at=[(0, 3.42 + i*0.12, 0.3) for i in range(3)]) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+rail = box(0.16, 1.4, 0.06, at=(0, 0.3, 0.5)) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+scope = cyl(0.13, 1.4, axis=y, at=(0, 0.35, 0.76)) | add(cyl(0.18, 0.25, axis=y, at=(0, 1.05, 0.76))) | add(cyl(0.16, 0.25, axis=y, at=(0, -0.35, 0.76))) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+magazine = box(0.2, 0.5, 0.5, at=(0, 0.35, -0.22)) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+grip = box(0.22, 0.3, 0.6, at=(0, -0.35, -0.22), rot=(-15, 0, 0)) | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+stock = box(0.26, 1.2, 0.5, at=(0, -1.2, 0.18)) | bevel(vertical, 0.06) | add(box(0.3, 0.14, 0.7, at=(0, -1.84, 0.12))) | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+bipod = tube([(0.1, 1.6, 0.1), (0.35, 1.9, -0.7)], r=0.035) | add(tube([(-0.1, 1.6, 0.1), (-0.35, 1.9, -0.7)], r=0.035)) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+GripPoint = box(0.03, 0.03, 0.03, at=(0, -0.3, -0.1))
+MuzzlePoint = box(0.03, 0.03, 0.03, at=(0, 3.78, 0.3))

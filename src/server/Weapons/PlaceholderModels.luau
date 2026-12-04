@@ -243,8 +243,22 @@ end
 
 local PlaceholderModels = {}
 
+-- new guns borrow the closest stand-in until their Forma model is imported
+local LOOKALIKE = {
+	M1911 = "Pistol",
+	HandCannon = "Pistol",
+	Revolver = "Pistol",
+	SMG = "Rifle",
+	AssaultRifle = "Rifle",
+	BattleRifle = "Rifle",
+	HuntingRifle = "Rifle",
+	AntiMateriel = "Rifle",
+	CombatShotgun = "Shotgun",
+	DoubleBarrel = "Shotgun",
+}
+
 function PlaceholderModels.build(weaponId: string): Tool
-	local spec = SPECS[weaponId]
+	local spec = SPECS[weaponId] or SPECS[LOOKALIKE[weaponId] or ""]
 	assert(spec, "No placeholder model for " .. weaponId)
 
 	local tool = Instance.new("Tool")

@@ -1,0 +1,9 @@
+# Bolt Hunting Rifle. Forma: +Y barrel, +Z up.
+stock = box(0.24, 3.0, 0.3, at=(0, 0.15, 0.05)) | bevel(vertical, 0.08) | add(box(0.26, 1.0, 0.5, at=(0, -1.3, -0.02))) | mat("wood", color=(0.36, 0.22, 0.12), roughness=0.7)
+action = cyl(0.11, 1.0, axis=y, at=(0, 0.2, 0.3)) | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+barrel = cyl(0.055, 2.0, axis=y, at=(0, 1.9, 0.28)) | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+bolt = cyl(0.03, 0.3, axis=x, at=(0.18, -0.1, 0.3)) | add(sphere(0.06, at=(0.33, -0.1, 0.3))) | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+scope = cyl(0.1, 1.2, axis=y, at=(0, 0.25, 0.58)) | add(cyl(0.14, 0.2, axis=y, at=(0, 0.9, 0.58))) | add(cyl(0.13, 0.2, axis=y, at=(0, -0.35, 0.58))) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+guard = box(0.05, 0.3, 0.18, at=(0, -0.05, -0.15)) | cut(box(0.1, 0.24, 0.12), at=(0, -0.05, -0.14)) | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+GripPoint = box(0.03, 0.03, 0.03, at=(0, -0.3, -0.1))
+MuzzlePoint = box(0.03, 0.03, 0.03, at=(0, 2.92, 0.28))

@@ -51,3 +51,24 @@ if you add a new part, also give it a look in `WeaponModelSetup.luau` (`parts = 
 Keep the `GripPoint` and `MuzzlePoint` markers.
 
 The guns have generic, original names and designs (style guide: real-world *types*, no brands).
+
+## More guns (10 new)
+
+| Gun | Ammo | Where to find it |
+|---|---|---|
+| M1911 .45 | .45 ACP | houses, police |
+| .50 Hand Cannon | .50 AE | supply drops, prison armory |
+| .357 Revolver | .357 | houses |
+| Compact SMG | 9mm | police, military |
+| Assault Rifle | 5.56mm | military, high-tier |
+| Battle Rifle | 7.62mm | military, high-tier |
+| Bolt Hunting Rifle | 7.62mm | garages |
+| .50 Anti-Materiel Rifle | .50 BMG | supply drops, prison armory (rare) |
+| Combat Shotgun | 12 gauge | police |
+| Double-Barrel Shotgun | 12 gauge | houses |
+
+Until you import their models they borrow the look of the pistol / rifle / shotgun stand-ins.
+To give them their real look: Home → Import 3D → the 10 new `.glb` files from `assets/forma`
+(`M1911.glb`, `HandCannon.glb`, `Revolver.glb`, `SMG.glb`, `AssaultRifle.glb`, `BattleRifle.glb`,
+`HuntingRifle.glb`, `AntiMateriel.glb`, `CombatShotgun.glb`, `DoubleBarrel.glb`), then run
+`require(game.ServerScriptService.Server.Dev.WeaponModelSetup).setup()` and save.

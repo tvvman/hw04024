@@ -1,0 +1,11 @@
+# Assault Rifle. Forma: +Y barrel, +Z up.
+receiver = box(0.26, 1.4, 0.36, at=(0, 0.3, 0.2)) | bevel(top_rim, 0.03) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+carryhandle = box(0.12, 0.8, 0.14, at=(0, 0.35, 0.5)) | cut(box(0.2, 0.6, 0.08), at=(0, 0.35, 0.47)) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+handguard = cyl(0.17, 1.1, axis=y, segs=16, at=(0, 1.55, 0.22)) | cut(box(0.4, 0.04, 0.4), at=[(0, 1.1 + i*0.12, 0.22) for i in range(9)]) | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+barrel = cyl(0.045, 0.95, axis=y, at=(0, 2.55, 0.24)) | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+frontsight = box(0.08, 0.1, 0.36, at=(0, 2.25, 0.4)) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+magazine = box(0.14, 0.3, 0.9, at=(0, 0.55, -0.35), rot=(14, 0, 0)) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+grip = box(0.2, 0.28, 0.58, at=(0, -0.08, -0.22), rot=(-18, 0, 0)) | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+stock = box(0.24, 1.3, 0.4, at=(0, -1.05, 0.12)) | bevel(vertical, 0.05) | add(box(0.26, 0.1, 0.55, at=(0, -1.72, 0.08))) | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+GripPoint = box(0.03, 0.03, 0.03, at=(0, -0.05, -0.1))
+MuzzlePoint = box(0.03, 0.03, 0.03, at=(0, 3.05, 0.24))

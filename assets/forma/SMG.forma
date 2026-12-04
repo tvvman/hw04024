@@ -1,0 +1,11 @@
+# Compact SMG. Forma: +Y barrel, +Z up.
+receiver = box(0.26, 1.5, 0.32, at=(0, 0.4, 0.22)) | bevel(top_rim, 0.04) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+handguard = box(0.3, 0.6, 0.28, at=(0, 1.05, 0.18)) | bevel(vertical, 0.06) | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+barrel = cyl(0.05, 0.3, axis=y, at=(0, 1.45, 0.24)) | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+magazine = box(0.14, 0.24, 0.8, at=(0, 0.55, -0.3), rot=(12, 0, 0)) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+grip = box(0.2, 0.28, 0.6, at=(0, -0.1, -0.22), rot=(-14, 0, 0)) | bevel(vertical, 0.04) | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+guard = box(0.05, 0.3, 0.16, at=(0, 0.1, -0.02)) | cut(box(0.1, 0.24, 0.1), at=(0, 0.1, -0.01)) | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+stock = tube([(0.08, -0.35, 0.2), (0.08, -1.2, 0.2)], r=0.03) | add(tube([(-0.08, -0.35, 0.2), (-0.08, -1.2, 0.2)], r=0.03)) | add(box(0.3, 0.08, 0.5, at=(0, -1.22, 0.1))) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+sight = box(0.06, 0.1, 0.12, at=(0, 1.3, 0.42)) | add(box(0.16, 0.1, 0.12, at=(0, -0.2, 0.42))) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+GripPoint = box(0.03, 0.03, 0.03, at=(0, -0.05, -0.1))
+MuzzlePoint = box(0.03, 0.03, 0.03, at=(0, 1.62, 0.24))

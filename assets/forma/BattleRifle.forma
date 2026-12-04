@@ -1,0 +1,11 @@
+# Battle Rifle. Forma: +Y barrel, +Z up.
+upper = box(0.3, 2.0, 0.34, at=(0, 0.7, 0.32)) | bevel(top_rim, 0.04) | mat("furniture", color=(0.55, 0.47, 0.33), roughness=0.75)
+rail = box(0.16, 2.0, 0.06, at=(0, 0.7, 0.52)) | cut(box(0.3, 0.04, 0.1), at=[(0, -0.2 + i*0.1, 0.54) for i in range(19)]) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+lower = box(0.26, 0.9, 0.3, at=(0, 0.1, 0.06)) | mat("furniture", color=(0.55, 0.47, 0.33), roughness=0.75)
+barrel = cyl(0.055, 0.8, axis=y, at=(0, 2.1, 0.3)) | add(cyl(0.08, 0.2, axis=y, at=(0, 2.55, 0.3))) | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+magazine = box(0.16, 0.32, 0.7, at=(0, 0.4, -0.3), rot=(6, 0, 0)) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+grip = box(0.2, 0.28, 0.58, at=(0, -0.12, -0.22), rot=(-18, 0, 0)) | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+stock = box(0.22, 1.1, 0.34, at=(0, -0.95, 0.24)) | cut(box(0.3, 0.6, 0.18), at=(0, -0.9, 0.2)) | add(box(0.26, 0.12, 0.5, at=(0, -1.5, 0.18))) | mat("furniture", color=(0.55, 0.47, 0.33), roughness=0.75)
+optic = cyl(0.11, 0.5, axis=y, at=(0, 0.7, 0.68)) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+GripPoint = box(0.03, 0.03, 0.03, at=(0, -0.08, -0.1))
+MuzzlePoint = box(0.03, 0.03, 0.03, at=(0, 2.68, 0.3))
