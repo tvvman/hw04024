@@ -19,6 +19,7 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local GameInfo = require(Shared.Config.GameInfo)
 local GameConfig = require(Shared.Config.GameConfig)
 local Items = require(Shared.Config.Items)
+local Attachments = require(Shared.Config.Attachments)
 local Remotes = require(Shared.Net.Remotes)
 
 local Server = script.Parent.Parent
@@ -550,6 +551,76 @@ local function useItem(player: Player, state: State, uid: string): boolean
 	return true
 end
 
+---------------------------------------------------------------------------------------------------
+-- attachments (both items must be in YOUR pockets / hotbar)
+---------------------------------------------------------------------------------------------------
+
+local function giveBack(player: Player, state: State, attachmentId: string)
+	local back = Container.newItem(attachmentId, 1)
+	if state.pockets:add(back) > 0 then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			LootService.dropPlayerItem(root.Position, back) -- pockets full: it falls at your feet
+		end
+	end
+end
+
+local function rebuildTool(state: State, item: Item)
+	if state.tools[item.uid] then
+		saveToolState(item, state.tools[item.uid])
+		destroyTool(state, item.uid) -- the next sync builds it again with the new parts
+	end
+end
+
+local function attachItem(player: Player, state: State, uid: string, weaponUid: string): boolean
+	local aLoc, aItem, aExtra = locate(player, state, uid)
+	local wLoc, wItem = locate(player, state, weaponUid)
+	if
+		not (
+			aItem
+			and wItem
+			and (aLoc == "Pockets" or aLoc == "Hotbar")
+			and (wLoc == "Pockets" or wLoc == "Hotbar")
+		)
+	then
+		return false
+	end
+	local aDef, wDef = Items.get(aItem.id), Items.get(wItem.id)
+	local attachmentId = aDef and aDef.attachmentId
+	local att = attachmentId and Attachments.get(attachmentId)
+	if not (att and wDef and wDef.weaponId and Attachments.fits(att.id, wDef.weaponId)) then
+		return false
+	end
+	detach(state, aLoc :: Location, aItem, aExtra)
+	local attachments = wItem.attachments or {}
+	local old = attachments[att.slot]
+	attachments[att.slot] = att.id
+	wItem.attachments = attachments
+	if old then
+		giveBack(player, state, old)
+	end
+	rebuildTool(state, wItem)
+	return true
+end
+
+local function detachAttachment(player: Player, state: State, weaponUid: string, slotName: string): boolean
+	local wLoc, wItem = locate(player, state, weaponUid)
+	if not (wItem and (wLoc == "Pockets" or wLoc == "Hotbar") and wItem.attachments) then
+		return false
+	end
+	local id = wItem.attachments[slotName]
+	if not id then
+		return false
+	end
+	wItem.attachments[slotName] = nil
+	if next(wItem.attachments) == nil then
+		wItem.attachments = nil
+	end
+	giveBack(player, state, id)
+	rebuildTool(state, wItem)
+	return true
+end
+
 local function onAction(player: Player, action: string, uid: string?, target: string?, slot: number?)
 	local state = states[player]
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -582,6 +653,10 @@ local function onAction(player: Player, action: string, uid: string?, target: st
 		changed = dropItem(player, state, uid)
 	elseif action == "Use" then
 		changed = useItem(player, state, uid)
+	elseif action == "Attach" and target then
+		changed = attachItem(player, state, uid, target)
+	elseif action == "Detach" and target then
+		changed = detachAttachment(player, state, uid, target)
 	end
 
 	if not changed then
@@ -599,7 +674,14 @@ end
 ---------------------------------------------------------------------------------------------------
 
 local function serializeItem(item: Item)
-	return { id = item.id, count = item.count, mag = item.mag, condition = item.condition, fuel = item.fuel }
+	return {
+		id = item.id,
+		count = item.count,
+		mag = item.mag,
+		condition = item.condition,
+		fuel = item.fuel,
+		attachments = item.attachments,
+	}
 end
 
 local function serialize(state: State)
@@ -625,6 +707,7 @@ local function deserializeItem(saved: any): Item?
 		mag = if type(saved.mag) == "number" then saved.mag else nil,
 		condition = if type(saved.condition) == "string" then saved.condition else nil,
 		fuel = if type(saved.fuel) == "number" then saved.fuel else nil,
+		attachments = Attachments.clean(saved.attachments, saved.id),
 	})
 end
 
@@ -769,7 +852,7 @@ function InventoryService.init()
 		rate = 10,
 		burst = 15,
 		args = {
-			Guard.Check.enum({ "Move", "QuickMove", "Drop", "Use", "Refresh", "Close" }),
+			Guard.Check.enum({ "Move", "QuickMove", "Drop", "Use", "Refresh", "Close", "Attach", "Detach" }),
 			Guard.Check.optional(Guard.Check.string(64)),
 			Guard.Check.optional(Guard.Check.enum({ "Pockets", "Hotbar", "Looting" })),
 			Guard.Check.optional(Guard.Check.integer(1, HOTBAR_SIZE)),

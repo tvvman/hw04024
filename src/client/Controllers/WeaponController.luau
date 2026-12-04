@@ -194,7 +194,8 @@ local function tryFire()
 	-- each gun has its own recoil; full-auto bursts climb a little more with every shot
 	streak = if now - lastShotAt < 60 / def.fireRate * 1.8 then streak + 1 else 0
 	lastShotAt = now
-	local climb = 1 + math.min(streak, 12) * (def.recoil.climb or 0)
+	local climb = (1 + math.min(streak, 12) * (def.recoil.climb or 0))
+		* ((tool:GetAttribute("RecoilMult") :: number?) or 1)
 	CameraController.recoil(def.recoil.kick * climb, def.recoil.shake, def.recoil.side)
 	Viewmodel.kick(def.recoil.kick)
 	WeaponAnimator.fire(math.clamp(def.recoil.kick / 2, 0.4, 1.2))
@@ -330,7 +331,7 @@ local function equip(tool: Tool)
 	)
 	CameraController.setGunEquipped(true)
 	WeaponAnimator.equip(tool, def)
-	WeaponHud.show(def.displayName, def.fireMode, def.magSize)
+	WeaponHud.show(def.displayName, def.fireMode, (tool:GetAttribute("MagSize") :: number?) or def.magSize)
 	refreshHud()
 end
 

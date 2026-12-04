@@ -15,6 +15,7 @@ export type Item = {
 	mag: number?, -- weapons: rounds in the magazine
 	condition: string?, -- weapons: Pristine / Worn / Damaged / Broken
 	fuel: number?, -- jerry cans: litres inside
+	attachments: { [string]: string }?, -- weapons: slot -> attachment id (Attachments.luau)
 }
 
 local Container = {}
@@ -32,7 +33,12 @@ end
 function Container.newItem(
 	id: string,
 	count: number?,
-	extra: { mag: number?, condition: string?, fuel: number? }?
+	extra: {
+		mag: number?,
+		condition: string?,
+		fuel: number?,
+		attachments: { [string]: string }?,
+	}?
 ): Item
 	return {
 		uid = HttpService:GenerateGUID(false),
@@ -41,6 +47,7 @@ function Container.newItem(
 		mag = extra and extra.mag,
 		condition = extra and extra.condition,
 		fuel = extra and extra.fuel,
+		attachments = extra and extra.attachments,
 	}
 end
 

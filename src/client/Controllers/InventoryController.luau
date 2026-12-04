@@ -21,6 +21,7 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Attachments = require(Shared.Config.Attachments)
 local Items = require(Shared.Config.Items)
 local Weapons = require(Shared.Config.Weapons)
 local Remotes = require(Shared.Net.Remotes)
@@ -287,6 +288,45 @@ local function openMenu(item: any, location: Location, at: Vector2)
 				send("Use", item.uid)
 			end,
 		})
+	end
+	-- attachments: put one on a gun you carry / take one off
+	if own and def and def.category == "Attachment" and def.attachmentId and snapshot then
+		local carried = {}
+		for _, other in snapshot.pockets.items do
+			table.insert(carried, other)
+		end
+		for slotIndex = 1, 5 do
+			local other = snapshot.hotbar[slotIndex]
+			if other then
+				table.insert(carried, other)
+			end
+		end
+		for _, weapon in carried do
+			local weaponDef = Items.get(weapon.id)
+			if
+				weaponDef
+				and weaponDef.weaponId
+				and Attachments.fits(def.attachmentId, weaponDef.weaponId)
+			then
+				table.insert(options, {
+					text = "Attach to " .. weaponDef.name,
+					run = function()
+						send("Attach", item.uid, weapon.uid)
+					end,
+				})
+			end
+		end
+	end
+	if own and def and def.category == "Weapon" and item.attachments then
+		for slotName, attachmentId in item.attachments do
+			local attDef = Attachments.get(attachmentId)
+			table.insert(options, {
+				text = "Remove " .. (if attDef then attDef.name else attachmentId),
+				run = function()
+					send("Detach", item.uid, slotName)
+				end,
+			})
+		end
 	end
 	local moveText = if location == "Looting" or location == "Ground"
 		then "Take"

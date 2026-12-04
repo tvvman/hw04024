@@ -49,6 +49,11 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 2,
 		rollsMax = 4,
 		entries = {
+			{ item = "Suppressor", weight = 4 },
+			{ item = "RedDot", weight = 5 },
+			{ item = "Scope4x", weight = 3 },
+			{ item = "ExtendedMag", weight = 4 },
+			{ item = "Foregrip", weight = 5 },
 			{ item = "BullpupRifle", weight = 4 },
 			{ item = "BullpupCarbine", weight = 4 },
 			{ item = "AssaultRifle", weight = 9 },
@@ -108,6 +113,9 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 3,
 		entries = {
+			{ item = "RedDot", weight = 4 },
+			{ item = "ExtendedMag", weight = 3 },
+			{ item = "Foregrip", weight = 3 },
 			{ item = "M1911", weight = 8 },
 			{ item = "SMG", weight = 5 },
 			{ item = "CombatShotgun", weight = 3 },
@@ -128,6 +136,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 2,
 		entries = {
+			{ item = "Scope4x", weight = 2 },
 			{ item = "HuntingRifle", weight = 2 },
 			{ item = "Ammo762", weight = 5, countMin = 5, countMax = 12 },
 			{ item = "JerryCan", weight = 30 },
@@ -157,6 +166,9 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 3,
 		rollsMax = 5,
 		entries = {
+			{ item = "Suppressor", weight = 8 },
+			{ item = "Scope4x", weight = 8 },
+			{ item = "ExtendedMag", weight = 6 },
 			{ item = "BullpupRifle", weight = 7 },
 			{ item = "BullpupCarbine", weight = 7 },
 			{ item = "Rifle20mm", weight = 1 }, -- the rarest gun

@@ -11,7 +11,7 @@
 	icon       optional Roblox image id for the tile ("" = text tile)
 ]]
 
-export type Category = "Weapon" | "Ammo" | "Throwable" | "Medical" | "Fuel"
+export type Category = "Weapon" | "Ammo" | "Throwable" | "Medical" | "Fuel" | "Attachment"
 
 export type ItemDef = {
 	id: string,
@@ -26,6 +26,7 @@ export type ItemDef = {
 	ammoType: string?, -- Ammo: matches Weapons.luau ammoType
 	heal: number?, -- Medical: health restored per use
 	fuelCapacity: number?, -- Fuel: litres when full
+	attachmentId: string?, -- Attachment: id in Attachments.luau
 }
 
 local ITEMS: { [string]: ItemDef } = {
@@ -202,6 +203,57 @@ local ITEMS: { [string]: ItemDef } = {
 		stack = 1,
 		icon = "",
 		weaponId = "Rifle20mm",
+	},
+	-- attachments (right-click -> Attach to ...)
+	Suppressor = {
+		id = "Suppressor",
+		name = "Suppressor",
+		description = "Screws on the muzzle. The dead hear your shots from much less far.",
+		category = "Attachment",
+		size = 1,
+		stack = 1,
+		icon = "",
+		attachmentId = "Suppressor",
+	},
+	RedDot = {
+		id = "RedDot",
+		name = "Red Dot Sight",
+		description = "A small reflex sight for a clearer aim.",
+		category = "Attachment",
+		size = 1,
+		stack = 1,
+		icon = "",
+		attachmentId = "RedDot",
+	},
+	Scope4x = {
+		id = "Scope4x",
+		name = "4x Scope",
+		description = "Strong zoom for rifles.",
+		category = "Attachment",
+		size = 1,
+		stack = 1,
+		icon = "",
+		attachmentId = "Scope4x",
+	},
+	ExtendedMag = {
+		id = "ExtendedMag",
+		name = "Extended Magazine",
+		description = "50% more rounds per magazine.",
+		category = "Attachment",
+		size = 1,
+		stack = 1,
+		icon = "",
+		attachmentId = "ExtendedMag",
+	},
+	Foregrip = {
+		id = "Foregrip",
+		name = "Foregrip",
+		description = "A grip under the barrel: 30% less recoil.",
+		category = "Attachment",
+		size = 1,
+		stack = 1,
+		icon = "",
+		attachmentId = "Foregrip",
 	},
 	-- ammo
 	Ammo20mm = {

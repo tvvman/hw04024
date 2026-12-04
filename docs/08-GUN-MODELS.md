@@ -72,3 +72,40 @@ To give them their real look: Home → Import 3D → the 10 new `.glb` files fro
 (`M1911.glb`, `HandCannon.glb`, `Revolver.glb`, `SMG.glb`, `AssaultRifle.glb`, `BattleRifle.glb`,
 `HuntingRifle.glb`, `AntiMateriel.glb`, `CombatShotgun.glb`, `DoubleBarrel.glb`), then run
 `require(game.ServerScriptService.Server.Dev.WeaponModelSetup).setup()` and save.
+
+## Even more guns
+
+| Gun | Ammo | Where |
+|---|---|---|
+| M16 Rifle (was "Assault Rifle") | 5.56mm | military, high-tier |
+| Bullpup Rifle (AUG-style, built-in scope) | 5.56mm | military, high-tier |
+| Bullpup Carbine (FAMAS-style, very fast) | 5.56mm | military, high-tier |
+| .50 Anti-Materiel Rifle (M82-style) | .50 BMG | supply drops, prison armory |
+| **20mm Rifle (Anzio-style), THE RAREST** | 20mm | supply drops / prison armory only, very rare |
+
+Models: `BullpupRifle.glb`, `BullpupCarbine.glb`, `Rifle20mm.glb` in `assets/forma` (import + setup as above).
+
+## Recoil
+
+Every gun has its own recoil in `Weapons.luau` (`recoil = { kick, shake, side, climb }`):
+kick = how far up, side = sideways wobble, climb = how much more each shot of a full-auto burst
+kicks. Gamepads get 30% less (aiming with a stick is harder). Recoil always happens; the Settings
+"Camera shake" switch only turns off the extra shake.
+
+## First-person view
+
+In first person you see your gun and hands (in your outfit's colours) bottom right; aiming brings
+the sights to the middle. It sways when you turn, bobs when you walk, kicks back when you shoot.
+
+## Attachments
+
+Found as loot (military, police, high-tier). TAB → right-click the attachment → **Attach to <gun>**;
+right-click a gun → **Remove ...**. They stay on the gun (also when saved / on other servers).
+
+| Attachment | Slot | Effect | Fits |
+|---|---|---|---|
+| Suppressor | Muzzle | zombies hear the shot ~1/3 as far | pistols, SMG, rifles, hunting rifle |
+| Red Dot | Optic | closer, clearer aim | pistols, SMG, rifles, shotguns |
+| 4x Scope | Optic | strong zoom | rifles, snipers |
+| Extended Mag | Magazine | +50% rounds | pistols, SMG, rifles, .50 |
+| Foregrip | Underbarrel | 30% less recoil | SMG, rifles, combat shotgun |

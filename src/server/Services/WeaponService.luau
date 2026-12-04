@@ -24,6 +24,7 @@ local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
 local Weapons = require(Shared.Config.Weapons)
 local Items = require(Shared.Config.Items)
+local Attachments = require(Shared.Config.Attachments)
 local Remotes = require(Shared.Net.Remotes)
 
 local Server = script.Parent.Parent
@@ -31,6 +32,7 @@ local Guard = require(Server.Security.Guard)
 local FlagLog = require(Server.Security.FlagLog)
 local AmmoBank = require(Server.Inventory.AmmoBank)
 local WeaponFactory = require(Server.Weapons.WeaponFactory)
+local AttachmentVisuals = require(Server.Weapons.AttachmentVisuals)
 local HitResolver = require(Server.Weapons.HitResolver)
 local Damage = require(Server.Weapons.Damage)
 local Projectiles = require(Server.Weapons.Projectiles)
@@ -45,6 +47,7 @@ type ToolState = {
 	jammed: boolean,
 	busy: boolean, -- reloading or unjamming
 	actionToken: number, -- bumps to cancel a pending reload/unjam
+	magSize: number?, -- with an Extended Mag this is bigger than the gun's normal size
 }
 
 type PlayerState = {
@@ -297,7 +300,14 @@ local function onFire(player: Player, origin: Vector3, direction: Vector3, claim
 	end
 
 	setMag(tool, state, state.mag - 1)
-	NoiseService.emit(origin, def.noiseRadius, "Gunshot") -- zombies hear it
+	-- zombies hear it (a suppressor makes it much quieter)
+	local muzzleId = tool:GetAttribute("Att_Muzzle")
+	local muzzleDef = type(muzzleId) == "string" and Attachments.get(muzzleId)
+	NoiseService.emit(
+		origin,
+		def.noiseRadius * (if muzzleDef and muzzleDef.noise then muzzleDef.noise else 1),
+		"Gunshot"
+	)
 
 	if def.projectile then
 		fireProjectile(player, character, def, origin, direction)
@@ -357,7 +367,8 @@ local function onAction(player: Player, action: string)
 	end
 
 	-- Reload
-	if state.mag >= def.magSize then
+	local magSize = state.magSize or def.magSize
+	if state.mag >= magSize then
 		return
 	end
 	if AmmoBank.get(player, def.ammoType) <= 0 then
@@ -365,7 +376,7 @@ local function onAction(player: Player, action: string)
 		return
 	end
 	startTimedAction(player, tool, state, "Reloading", def.reloadTime, function()
-		local taken = AmmoBank.take(player, def.ammoType, def.magSize - state.mag)
+		local taken = AmmoBank.take(player, def.ammoType, magSize - state.mag)
 		setMag(tool, state, state.mag + taken)
 	end)
 end
@@ -376,14 +387,23 @@ end
 
 -- Builds the Tool for a weapon item (InventoryService puts it in the Backpack).
 -- `mag` = rounds already loaded, `condition` = Pristine / Worn / Damaged / Broken (more jams).
-function WeaponService.makeTool(player: Player, weaponId: string, mag: number?, condition: string?): Tool
+function WeaponService.makeTool(
+	player: Player,
+	weaponId: string,
+	mag: number?,
+	condition: string?,
+	attachments: { [string]: string }?
+): Tool
 	local def = Weapons.get(weaponId)
 	assert(def, "Unknown weapon " .. weaponId)
 
 	local tool = WeaponFactory.create(weaponId, player)
-	local state: ToolState = { mag = 0, jammed = false, busy = false, actionToken = 0 }
+	local magSize = Attachments.magSize(def.magSize, attachments)
+	local state: ToolState = { mag = 0, jammed = false, busy = false, actionToken = 0, magSize = magSize }
 	toolStates[tool] = state
-	setMag(tool, state, math.clamp(mag or def.magSize, 0, def.magSize))
+	tool:SetAttribute("MagSize", magSize)
+	AttachmentVisuals.apply(tool, attachments)
+	setMag(tool, state, math.clamp(mag or magSize, 0, magSize))
 	tool:SetAttribute("Condition", condition)
 
 	-- Unequipping cancels a reload/unjam in progress.
@@ -427,7 +447,7 @@ function WeaponService.start()
 		make = function(player, item)
 			local def = Items.get(item.id)
 			return if def and def.weaponId
-				then WeaponService.makeTool(player, def.weaponId, item.mag, item.condition)
+				then WeaponService.makeTool(player, def.weaponId, item.mag, item.condition, item.attachments)
 				else nil
 		end,
 		save = function(tool, item)

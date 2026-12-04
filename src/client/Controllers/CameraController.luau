@@ -147,7 +147,11 @@ local function updateFeel(dt: number)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local stance = character and character:GetAttribute("Stance")
 	local moving = humanoid ~= nil and humanoid.MoveDirection.Magnitude > 0.1 and humanoid.Health > 0
-	local targetFov = if aiming then Effects.AimFieldOfView * normalFov / NORMAL_FOV else normalFov
+	local heldTool = character and character:FindFirstChildOfClass("Tool")
+	local opticFov = heldTool and heldTool:GetAttribute("AimFov") :: number?
+	local targetFov = if aiming
+		then (opticFov or Effects.AimFieldOfView) * normalFov / NORMAL_FOV
+		else normalFov
 	if not aiming and stance == "Sprint" and moving then
 		targetFov += SPRINT_FOV_BONUS
 	end
