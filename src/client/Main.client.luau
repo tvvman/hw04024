@@ -18,6 +18,9 @@ local controllers = {
 	require(Controllers.ThrowController),
 	require(Controllers.PromptController),
 	require(Controllers.InventoryController),
+	require(Controllers.FactionController),
+	require(Controllers.FactionVisualsController),
+	require(Controllers.DeathController),
 }
 
 for _, controller in controllers do

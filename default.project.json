@@ -2,6 +2,12 @@
   "name": "HollowCounty",
   "tree": {
     "$className": "DataModel",
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": false,
+        "RespawnTime": 0
+      }
+    },
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"

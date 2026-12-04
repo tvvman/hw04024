@@ -7,6 +7,7 @@
 local Players = game:GetService("Players")
 
 local GameConfig = require(game:GetService("ReplicatedStorage").Shared.Config.GameConfig)
+local FactionConfig = require(game:GetService("ReplicatedStorage").Shared.Config.Factions)
 
 local Damage = {}
 
@@ -20,7 +21,15 @@ function Damage.canDamage(attacker: Player, victim: Model): boolean
 		if not GameConfig.PvPEnabled then
 			return false
 		end
-		-- System #4 (factions) will add: no damage to faction members if friendly fire is off.
+		-- faction mates can't hurt each other unless friendly fire is on (Factions.luau)
+		local attackerFaction = attacker:GetAttribute("FactionId")
+		if
+			not FactionConfig.FriendlyFire
+			and attackerFaction ~= nil
+			and attackerFaction == victimPlayer:GetAttribute("FactionId")
+		then
+			return false
+		end
 	end
 	return true
 end

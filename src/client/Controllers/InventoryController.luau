@@ -62,6 +62,10 @@ local ghost: TextLabel
 
 local pressed: Pressed? = nil
 local dragging = false
+local pages: { [string]: GuiObject } = {}
+local tabButtons: { [string]: { button: TextButton, underline: Frame } } = {}
+local currentPage = "Inventory"
+local helpLine: TextLabel
 
 ---------------------------------------------------------------------------------------------------
 -- small builders
@@ -557,6 +561,50 @@ function InventoryController.toggle()
 	setOpen(not isOpen, true)
 end
 
+-- Other screens (Faction...) add their page here: a Frame placed like the inventory columns.
+function InventoryController.addPage(name: string, page: GuiObject)
+	page.Visible = false
+	page.Position = UDim2.fromOffset(40, 62)
+	page.Size = UDim2.new(1, -80, 1, -104)
+	page.Parent = gui
+	pages[name] = page
+end
+
+function InventoryController.showPage(name: string)
+	if not pages[name] then
+		return -- tab not built yet (Settings, Friends... come later)
+	end
+	currentPage = name
+	for pageName, page in pages do
+		page.Visible = pageName == name
+	end
+	for tabName, tab in tabButtons do
+		local active = tabName == name
+		tab.underline.Visible = active
+		tab.button.TextColor3 = if active
+			then Colors.Text
+			elseif pages[tabName] then Colors.TextDim
+			else Colors.Stroke
+		tab.button.FontFace = if active then Theme.Fonts.Medium else Theme.Fonts.Regular
+	end
+	helpLine.Visible = name == "Inventory"
+	closeMenu()
+	hideTooltip()
+end
+
+function InventoryController.openPage(name: string)
+	setOpen(true, true)
+	InventoryController.showPage(name)
+end
+
+function InventoryController.getScreen(): ScreenGui
+	return gui
+end
+
+function InventoryController.currentPage(): string
+	return currentPage
+end
+
 local function finishDrag(at: Vector2)
 	local info = pressed
 	pressed = nil
@@ -631,26 +679,35 @@ local function build()
 	local tabLayout = list(tabs, Enum.FillDirection.Horizontal, 34)
 	tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	for index, name in { "Inventory", "Faction", "Settings", "Friends", "Report Player", "Main Menu" } do
-		local active = index == 1
-		local tab = Theme.label(string.upper(name), 13, {
-			LayoutOrder = index,
-			TextColor3 = if active then Colors.Text else Colors.TextDim,
-			FontFace = if active then Theme.Fonts.Medium else Theme.Fonts.Regular,
-			Parent = tabs,
+		local button = Instance.new("TextButton")
+		button.Name = name
+		button.LayoutOrder = index
+		button.AutoButtonColor = false
+		button.BackgroundTransparency = 1
+		button.AutomaticSize = Enum.AutomaticSize.XY
+		button.Size = UDim2.new()
+		button.Text = string.upper(name)
+		button.TextSize = 13
+		button.FontFace = Theme.Fonts.Regular
+		button.TextColor3 = Colors.TextDim
+		button.Parent = tabs
+		local underline = frame({
+			Name = "Underline",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 0, 1, 6),
+			Size = UDim2.new(1, 0, 0, 2),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Colors.AccentBright,
+			Visible = false,
+			Parent = button,
 		})
-		if active then
-			frame({
-				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 0, 1, 6),
-				Size = UDim2.new(1, 0, 0, 2),
-				BackgroundTransparency = 0,
-				BackgroundColor3 = Colors.AccentBright,
-				Parent = tab,
-			})
-		end
+		tabButtons[name] = { button = button, underline = underline }
+		button.Activated:Connect(function()
+			InventoryController.showPage(name)
+		end)
 	end
 
-	frame({
+	pages.Inventory = frame({
 		Name = "Body",
 		Position = UDim2.fromOffset(40, 62),
 		Size = UDim2.new(1, -80, 1, -104),
@@ -719,7 +776,7 @@ local function build()
 	pocketsFlow = flow(pocketsContent, 2)
 
 	-- help line under the columns
-	Theme.label(
+	helpLine = Theme.label(
 		"Drag between columns  ·  click = quick move  ·  right-click = options  ·  drag outside to drop  ·  [TAB] close",
 		11,
 		{
@@ -766,6 +823,7 @@ end
 
 function InventoryController.init()
 	build()
+	InventoryController.showPage("Inventory")
 
 	-- TAB opens the inventory, so the Roblox player list (also on TAB) is turned off
 	task.spawn(function()

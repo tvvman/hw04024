@@ -53,7 +53,7 @@ default.project.json   Rojo mapping + Lighting (Future, fog, colour grading, blo
 - [x] Visual polish: lighting, terrain, effects, recoil, sound + animation slots
 - [x] 2. Zombie AI (wander, sight + sound, hordes, throwable distractions): [docs/05-ZOMBIES.md](docs/05-ZOMBIES.md)
 - [x] 3. Loot spawns + inventory + DataStore saving: [docs/06-LOOT-INVENTORY.md](docs/06-LOOT-INVENTORY.md)
-- [ ] 4. Factions (custom ranks/permissions, banner respawns with cooldown)
+- [x] 4. Factions (custom ranks/permissions, banner respawns with cooldown): [docs/07-FACTIONS.md](docs/07-FACTIONS.md)
 - [ ] 5. Team ping on G (faction-only)
 - [ ] 6. Vehicles (car + motorcycle)
 - [ ] 7. The island map

@@ -31,7 +31,7 @@ a river and a ring road make natural routes and ambush spots.
 2. ✅ **The Hollow (zombie AI)**: wander → hear (gunshots use `noiseRadius`) → see → chase; hordes;
    throw bottles/rocks to make noise and pull them away (server-simulated like the crossbow bolt)
 3. ✅ **Loot + inventory + saving**: server-only inventory, DataStore with session locking, loot respawn timers
-4. **Factions**: create/join, owner-made ranks with permissions, faction banners as respawn points
+4. ✅ **Factions**: create/join, owner-made ranks with permissions, faction banners as respawn points
    with a **respawn cooldown timer** (stops a team respawning instantly on a fight)
 5. **Team ping (G)**: visible to faction members only
 6. **Vehicles**: car + motorcycle (fuel, damage, server-owned when parked)

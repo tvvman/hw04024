@@ -204,6 +204,9 @@ Full-screen overlay with the world dimmed and blurred behind it.
 
 ## 17. Server browser ⏳
 
+(✅ after choosing a spawn: black screen "Generating Spawn Location" + spinner, then a random spawn.)
+
+
 - Tabs: Official / Community. Table columns: server name, PvP on/off, uptime, SEASON
   (Winter/Autumn/Spring/Summer), region flag, players (e.g. 31/50). Search box on the right, red PLAY button.
 - Each server has its own season, which changes the map look (snow vs green summer). (✅ server-side season exists.)
@@ -213,9 +216,10 @@ Full-screen overlay with the world dimmed and blurred behind it.
   (use our own, e.g. "Frozen Crossing", "Dead Signal").
 - After joining: black screen with "Generating Spawn Location" + small spinner, then a random spawn.
 
-## 18. Death screen 🟡
+## 18. Death screen ✅
 
-(✅ your body stays in the world as a lootable corpse with all your gear; ⏳ the death screen itself.)
+(✅ grey world, YOU DIED, skull, Life #, Cause of Death, Days Survived, Spawn at banner / randomly;
+✅ your body stays in the world as a lootable corpse with all your gear.)
 
 
 - The world turns grey/desaturated, the camera stays on your body. Fades in centred: "YOU DIED", a big
@@ -223,7 +227,7 @@ Full-screen overlay with the world dimmed and blurred behind it.
   (or Zombie, Bleeding, Starvation...), "Days Survived: 0".
 - Your body stays in the world as a lootable corpse with all your gear.
 
-## 19. Faction screen (Faction tab) ⏳
+## 19. Faction screen (Faction tab) ✅
 
 - Screenshot details: each panel has a small centred title with a thin red line under it; small
   pencil icons to edit name/emblem; "Established on <date>" and the faction ID in tiny grey text under
@@ -265,7 +269,7 @@ Full-screen overlay with the world dimmed and blurred behind it.
 - ✅ Fresh spawn: you start with an empty hotbar and no gear (⏳ radio + map). Everything else must be
   looted. (Studio gives a test kit when your inventory is empty.)
 
-## 25. Factions (more) ⏳
+## 25. Factions (more) ✅
 
 - "Create Faction" screen: fields Faction Name, Faction Motto, Faction Icon (Roblox image ID), shield
   icon preview, red "CREATE FACTION" button.

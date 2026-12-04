@@ -19,6 +19,9 @@ local services = {
 	require(Server.Services.ZombieService),
 	require(Server.Services.LootService),
 	require(Server.Services.InventoryService),
+	require(Server.Services.BannerService),
+	require(Server.Services.FactionService),
+	require(Server.Services.SpawnService),
 }
 
 for _, service in services do

@@ -18,10 +18,16 @@ local DEFINITIONS: { [string]: string } = {
 	WeaponAction = "RemoteEvent", -- (action: "Reload" | "Unjam")
 	Throw = "RemoteEvent", -- (direction: Vector3) throw the bottle / rock in your hands
 	InventoryAction = "RemoteEvent", -- (action, itemUid?, target?, hotbarSlot?) move / drop / use / loot
+	FactionAction = "RemoteEvent", -- (action, a?, b?, c?) create / invite / kick / ranks / post / banner ...
+	SpawnRequest = "RemoteEvent", -- ("Banner" | "Random") after dying
 
 	-- server -> client (results / effects)
 	HitConfirm = "RemoteEvent", -- (damage: number, headshot: boolean, killed: boolean)
 	InventorySync = "RemoteEvent", -- (snapshot, openScreen) your inventory, the open container, ground items
+	FactionSync = "RemoteEvent", -- (view) your faction (or invites if you have none)
+	FactionInvite = "RemoteEvent", -- (factionId, factionName, fromName) popup
+	FactionNotice = "RemoteEvent", -- (text) short feedback ("Name already taken", ...)
+	DeathInfo = "RemoteEvent", -- (info) death screen: life #, cause, days survived, banner availability
 	WeaponNotice = "RemoteEvent", -- (notice: string)
 	ShotFx = "UnreliableRemoteEvent", -- (shooter, weaponId, origin, endPoints) to everyone but the shooter
 	ProjectileFx = "UnreliableRemoteEvent", -- (shooter, weaponId, origin, velocity) to everyone but the shooter
