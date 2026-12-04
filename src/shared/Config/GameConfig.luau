@@ -27,6 +27,7 @@ local GameConfig = {
 				{ id = "Ammo12ga", count = 24 },
 				{ id = "Bolts", count = 12 },
 				{ id = "Bandage", count = 3 },
+				{ id = "JerryCan", fuel = 20 }, -- to test refuelling the Studio test vehicles
 			},
 		},
 	},

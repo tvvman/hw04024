@@ -6,13 +6,34 @@ assets. **Read this file before any visual, UI, camera, lighting or asset work.*
 
 Status markers: ✅ done · 🟡 partly done · ⏳ planned (see ROADMAP.md)
 
+## 0. ART DIRECTION: PIXEL STYLE (owner decision, overrides "realistic" below)
+
+The owner chose a **pixel style** to stand out from other zombie survival games. Keep everything
+about the *mood* (grim, cold, desaturated, foggy, dark nights, quiet and tense) but render it as
+**pixel art in 3D**:
+
+- **Textures:** low-resolution pixel-art textures (e.g. 32×32 or 64×64), drawn with a limited,
+  desaturated palette, upscaled with *nearest-neighbour* before uploading so they stay crisp (Roblox
+  smooths small textures). Applied with **MaterialVariants** (MaterialService) so terrain and parts
+  all switch at once. ⏳ texture pack.
+- **Models:** blocky, chunky shapes built from parts/boxes; no smooth curves or fine bevels. Guns,
+  vehicles, props, buildings all read as low-poly pixel objects. (Current gun models are blocky
+  already; re-texture them with pixel textures later.)
+- **UI:** pixel font (Roblox *Arcade*), square corners, 1–2 px borders, hard edges, no gradients
+  except the screen vignette. ✅ font + square prompts.
+- **Effects:** chunky/blocky particles and debris cubes rather than soft smoke where possible.
+- Lighting, fog, colour grading, day/night and seasons stay as they are (they give the mood).
+
+Where the sections below say "realistic", read "realistic *subject matter* in pixel style"
+(real-world gun types, real places, survivors in tactical gear), never "photo-realistic textures".
+
 ## 1. Overall mood
 
 - Grim, cold, realistic post-apocalypse. Late autumn / winter: snow on the ground, light snowfall, bare trees.
   The world also has other seasons (see **Seasons** below); winter is the signature look.
 - Heavily desaturated, almost grey-blue. Very little saturated colour; the only strong colours are UI
   accents (red, green, yellow) and loot icons.
-- Realistic, not cartoony: no bright Roblox plastic, no neon, no smooth default baseplate.
+- Grounded, not cartoony: no bright Roblox plastic, no neon, no smooth default baseplate. (Pixel style, see 0.)
 - Quiet and tense. The world feels empty and abandoned.
 
 ## 2. Lighting & atmosphere
@@ -36,7 +57,7 @@ Status markers: ✅ done · 🟡 partly done · ⏳ planned (see ROADMAP.md)
   along rail lines, dark asphalt roads. (✅ grass, tall grass, mud, asphalt road; ⏳ rail lines.)
 - ⏳ Materials must look real: corrugated metal roofs and walls, red/brown brick, cracked concrete,
   weathered wood planks, rusty steel, chain-link fences, barbed wire.
-- ⏳ Use PBR SurfaceAppearance / MaterialVariants (textures with normal maps). Avoid plain SmoothPlastic.
+- ⏳ Use MaterialVariants with pixel-art textures (see 0). Avoid plain SmoothPlastic.
 - ⏳ Props everywhere: cardboard boxes, wooden crates, pallets, shipping containers, rusted wrecked
   cars, a military 4x4, lockers, shelving, fuel barrels, railway tracks, wagons, power lines, telegraph poles.
 - ⏳ Buildings: industrial (warehouses, depots, sheds), small wooden houses, brick factory blocks, a
@@ -76,8 +97,8 @@ Status markers: ✅ done · 🟡 partly done · ⏳ planned (see ROADMAP.md)
 
 ## 7. HUD (in-game, not in a menu)
 
-Clean, minimal, small text, dark semi-transparent panels, thin white/grey sans-serif font (e.g.
-Gotham/Builder Sans), no big rounded cartoon buttons.
+Clean, minimal, small text, dark semi-transparent panels, **pixel font** (Arcade; was Builder Sans
+before the pixel decision), no big rounded cartoon buttons.
 
 - ✅ Top centre: compass strip with headings (N, NE, E, SE, S, SW, W, NW) and degree ticks; a small
   triangle marks the facing direction. ✅ Pings/markers appear on the compass.
@@ -174,13 +195,14 @@ Full-screen overlay with the world dimmed and blurred behind it.
   avatars, names and a small value next to each (distance or health), in faint grey text.
   Dead/far members are dimmer.
 
-## 14. Vehicles ⏳
+## 14. Vehicles ✅ (docs/09-VEHICLES.md)
 
-- Inside a car the camera stays third-person behind the car.
+- Inside a car the camera stays third-person behind the car. ✅ (Roblox default follow camera)
 - The driver/seat is shown with a thin glowing blue outline through the car body so you can see who
-  sits where.
-- Key prompts appear on the left: [F] Start engine, [X] Exit vehicle.
-- Cars are dark, realistic sedans, no headlights unless the engine is on.
+  sits where. ✅
+- Key prompts appear on the left: [F] Start engine, [X] Exit vehicle. ✅ (panel with name, km/h, fuel)
+- Cars are dark, faded sedans, no headlights unless the engine is on. ✅ Blocky pixel-style models
+  (section 0) instead of realistic ones; pixel textures come with the texture pack ⏳.
 
 ## 15. Combat feel
 
@@ -251,10 +273,12 @@ Full-screen overlay with the world dimmed and blurred behind it.
   tanks, forklifts, scrap piles, shipping containers, chain-link fences with barbed wire, an outdoor
   cafe with umbrellas and plastic chairs.
 
-## 22. Vehicles & fuel ⏳
+## 22. Vehicles & fuel 🟡
 
 - Cars need fuel. A Jerry Can item shows its fill % in the weapon/item panel; use it on a car to refuel.
-- In the car: [F] Start/Stop Engine (HOLD), [X] Exit. A small car icon appears next to the body status icon.
+  ✅ (fill % on the inventory tile + tooltip; refuel from the right-click menu)
+- In the car: [F] Start/Stop Engine (HOLD), [X] Exit. ✅ A small car icon appears next to the body
+  status icon. ⏳ (body status icon not built yet)
 
 ## 23. Gear ⏳
 

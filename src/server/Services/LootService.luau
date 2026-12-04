@@ -106,6 +106,8 @@ function LootService.roll(tableName: string): { Container.Item }
 			local extra = nil
 			if def.category == "Weapon" then
 				extra = { condition = rollCondition(), mag = 0 }
+			elseif def.category == "Fuel" then
+				extra = { fuel = math.floor(rng:NextNumber(0.15, 1) * (def.fuelCapacity or 20)) } -- partly full
 			end
 			table.insert(results, Container.newItem(def.id, count, extra))
 		end
@@ -240,6 +242,11 @@ local CATEGORY_LOOKS = {
 		size = Vector3.new(0.8, 0.35, 0.6),
 		color = Color3.fromRGB(200, 196, 190),
 		material = Enum.Material.Plastic,
+	},
+	Fuel = {
+		size = Vector3.new(0.6, 1.1, 0.9),
+		color = Color3.fromRGB(110, 34, 30),
+		material = Enum.Material.Metal,
 	},
 }
 

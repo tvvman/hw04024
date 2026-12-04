@@ -14,6 +14,7 @@ export type Item = {
 	count: number,
 	mag: number?, -- weapons: rounds in the magazine
 	condition: string?, -- weapons: Pristine / Worn / Damaged / Broken
+	fuel: number?, -- jerry cans: litres inside
 }
 
 local Container = {}
@@ -28,13 +29,18 @@ function Container.new(name: string, capacity: number): Container
 	return setmetatable({ name = name, capacity = capacity, items = {} }, Container)
 end
 
-function Container.newItem(id: string, count: number?, extra: { mag: number?, condition: string? }?): Item
+function Container.newItem(
+	id: string,
+	count: number?,
+	extra: { mag: number?, condition: string?, fuel: number? }?
+): Item
 	return {
 		uid = HttpService:GenerateGUID(false),
 		id = id,
 		count = count or 1,
 		mag = extra and extra.mag,
 		condition = extra and extra.condition,
+		fuel = extra and extra.fuel,
 	}
 end
 

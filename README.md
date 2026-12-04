@@ -26,6 +26,9 @@ Built **server-authoritative**: the client only *asks*, the server *decides*. Th
 | Hotbar | 1-5 | L1 / R1 |
 | Ping a spot for your faction | G | D-pad up |
 | Throw bottle / rock (in hand) | Left mouse | R2 |
+| Get in a vehicle | F at a seat | X |
+| Start / stop engine | Hold F | Hold Y |
+| Get out of a vehicle | X | B |
 
 The look, HUD and camera follow **[docs/STYLE-GUIDE.md](docs/STYLE-GUIDE.md)**.
 
@@ -39,6 +42,7 @@ src/
     Security/               Guard (remote checks), RateLimiter, FlagLog
     Weapons/                factory, placeholder models, hit validation, damage, projectiles
     Inventory/              Container (item lists), AmmoBank (guns' view of your ammo items)
+    Vehicles/               VehicleFactory (builds the blocky sedan + dirt bike)
     Dev/                    Studio-only shooting range, one-time TerrainBuilder
   shared/   -> ReplicatedStorage.Shared          (config + remote list, readable by both sides)
   client/   -> StarterPlayerScripts.Client       (input, camera, HUD, effects, sounds, animations only)
@@ -57,7 +61,7 @@ default.project.json   Rojo mapping + Lighting (Future, fog, colour grading, blo
 - [x] 3. Loot spawns + inventory + DataStore saving: [docs/06-LOOT-INVENTORY.md](docs/06-LOOT-INVENTORY.md)
 - [x] 4. Factions (custom ranks/permissions, banner respawns with cooldown): [docs/07-FACTIONS.md](docs/07-FACTIONS.md)
 - [x] 5. Team ping on G (faction-only): [docs/07-FACTIONS.md](docs/07-FACTIONS.md#team-ping-g)
-- [ ] 6. Vehicles (car + motorcycle)
+- [x] 6. Vehicles (car + motorcycle, fuel + Jerry Cans): [docs/09-VEHICLES.md](docs/09-VEHICLES.md)
 - [ ] 7. The island map
 - [ ] Movement anti-cheat (speed / teleport / noclip) + admin tools (reports, flag log panel, Ban API)
 

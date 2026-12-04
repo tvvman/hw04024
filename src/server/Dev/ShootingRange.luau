@@ -138,7 +138,7 @@ function ShootingRange.build()
 		label.BackgroundTransparency = 1
 		label.Text = distance .. " M"
 		label.TextScaled = true
-		label.FontFace = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
+		label.FontFace = Font.fromEnum(Enum.Font.Arcade) -- pixel style
 		label.TextColor3 = Color3.fromRGB(225, 220, 205)
 		label.Parent = gui
 	end

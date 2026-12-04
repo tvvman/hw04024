@@ -35,6 +35,7 @@ local TABLES: { [string]: LootTable } = {
 			{ item = "Pistol", weight = 6 },
 			{ item = "Shotgun", weight = 3 },
 			{ item = "Crossbow", weight = 2 },
+			{ item = "JerryCan", weight = 6 },
 		},
 	},
 

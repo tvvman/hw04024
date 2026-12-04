@@ -22,6 +22,7 @@ local controllers = {
 	require(Controllers.FactionVisualsController),
 	require(Controllers.DeathController),
 	require(Controllers.PingController),
+	require(Controllers.VehicleController),
 }
 
 for _, controller in controllers do

@@ -54,11 +54,23 @@ local InventoryService = {}
 
 local states: { [Player]: State } = {}
 local toolKinds: { [string]: ToolKind } = {}
+-- "Use" for item categories other systems own (e.g. Fuel -> VehicleService refuels a vehicle)
+local useHandlers: { [string]: (Player, Item) -> boolean } = {}
 local syncRemote = Remotes.event("InventorySync")
 
 ---------------------------------------------------------------------------------------------------
 -- tools (hotbar items you can hold)
 ---------------------------------------------------------------------------------------------------
+
+-- Another system handles "Use" for a category; return true if something changed.
+function InventoryService.registerUseHandler(category: string, handler: (Player, Item) -> boolean)
+	useHandlers[category] = handler
+end
+
+-- Re-send after another system changed an item in place (e.g. fuel poured out of a can).
+function InventoryService.changed(player: Player)
+	InventoryService.sync(player)
+end
 
 -- WeaponService / ThrowableService tell us how to turn their items into Tools.
 function InventoryService.registerToolKind(category: string, kind: ToolKind)
@@ -504,7 +516,11 @@ local function useItem(player: Player, state: State, uid: string): boolean
 	if not (item and def and humanoid) or (location ~= "Pockets" and location ~= "Hotbar") then
 		return false
 	end
-	if def.category ~= "Medical" or humanoid.Health <= 0 or humanoid.Health >= humanoid.MaxHealth then
+	if def.category ~= "Medical" then
+		local handler = useHandlers[def.category]
+		return handler ~= nil and humanoid.Health > 0 and handler(player, item)
+	end
+	if humanoid.Health <= 0 or humanoid.Health >= humanoid.MaxHealth then
 		return false
 	end
 	humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + (def.heal or 0))
@@ -564,7 +580,7 @@ end
 ---------------------------------------------------------------------------------------------------
 
 local function serializeItem(item: Item)
-	return { id = item.id, count = item.count, mag = item.mag, condition = item.condition }
+	return { id = item.id, count = item.count, mag = item.mag, condition = item.condition, fuel = item.fuel }
 end
 
 local function serialize(state: State)
@@ -589,6 +605,7 @@ local function deserializeItem(saved: any): Item?
 	return Container.newItem(saved.id, count, {
 		mag = if type(saved.mag) == "number" then saved.mag else nil,
 		condition = if type(saved.condition) == "string" then saved.condition else nil,
+		fuel = if type(saved.fuel) == "number" then saved.fuel else nil,
 	})
 end
 
@@ -602,7 +619,7 @@ local function giveStudioKit(state: State)
 	end
 	for _, entry in kit.pockets do
 		if Items.get(entry.id) then
-			state.pockets:add(Container.newItem(entry.id, entry.count or 1))
+			state.pockets:add(Container.newItem(entry.id, entry.count or 1, { fuel = entry.fuel }))
 		end
 	end
 end

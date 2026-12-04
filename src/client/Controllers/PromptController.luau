@@ -1,6 +1,6 @@
 --[[
 	PromptController  (docs/STYLE-GUIDE.md section 7: interaction prompts)
-	Draws every "Custom" style ProximityPrompt as a small dark pill next to the object:
+	Draws every "Custom" style ProximityPrompt as a small dark box next to the object (square: pixel style):
 	  [F] Search · Wooden Crate      [F] Pick up · 9mm Rounds (24)
 	The server creates the prompts (LootService) and decides what happens when they're used.
 ]]
@@ -43,9 +43,6 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	pill.BackgroundColor3 = Colors.Panel
 	pill.BackgroundTransparency = 0.25
 	pill.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = pill
 	Theme.stroke(pill)
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft = UDim.new(0, 5)
@@ -66,9 +63,6 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 		LayoutOrder = 1,
 		Parent = pill,
 	})
-	local keyCorner = Instance.new("UICorner")
-	keyCorner.CornerRadius = UDim.new(1, 0)
-	keyCorner.Parent = key
 	local keyPadding = Instance.new("UIPadding")
 	keyPadding.PaddingLeft = UDim.new(0, 5)
 	keyPadding.PaddingRight = UDim.new(0, 5)

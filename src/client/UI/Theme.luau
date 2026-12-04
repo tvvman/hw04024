@@ -1,7 +1,7 @@
 --[[
 	Theme
 	One look for every piece of UI in the game (docs/STYLE-GUIDE.md section 7):
-	  - clean and minimal: small, thin white/grey sans-serif text (Builder Sans)
+	  - pixel style: one pixel font (Arcade), hard edges
 	  - dark semi-transparent panels with a thin 1px grey border, sharp corners
 	  - no big rounded cartoon buttons; strong colour only for accents (red / green / yellow)
 	  - key prompts drawn as a small bordered box with the key inside: [F] Search crate
@@ -33,10 +33,12 @@ Theme.ConditionColors = {
 	Broken = Color3.fromRGB(210, 62, 58),
 }
 
+-- Pixel style (docs/STYLE-GUIDE.md section 0): one pixel font for all UI text.
+local PIXEL_FONT = Font.fromEnum(Enum.Font.Arcade)
 Theme.Fonts = {
-	Bold = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.SemiBold),
-	Medium = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium),
-	Regular = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Regular),
+	Bold = PIXEL_FONT,
+	Medium = PIXEL_FONT,
+	Regular = PIXEL_FONT,
 }
 
 -- Shared screen layout so HUD pieces line up (pixels)

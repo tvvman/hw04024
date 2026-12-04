@@ -21,6 +21,7 @@ local DEFINITIONS: { [string]: string } = {
 	FactionAction = "RemoteEvent", -- (action, a?, b?, c?) create / invite / kick / ranks / post / banner ...
 	SpawnRequest = "RemoteEvent", -- ("Banner" | "Random") after dying
 	PingRequest = "RemoteEvent", -- (position) G: mark this spot for my faction
+	VehicleAction = "RemoteEvent", -- ("Engine") driver toggles the engine
 
 	-- server -> client (results / effects)
 	HitConfirm = "RemoteEvent", -- (damage: number, headshot: boolean, killed: boolean)

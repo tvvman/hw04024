@@ -5,13 +5,13 @@
 	size       how many inventory slots it takes (Direct Storage has 20). Also its tile shape:
 	           1 = 1x1, 2 = 2x1, 3 = 3x1, 4 = 2x2
 	stack      how many fit in one stack (1 = no stacking)
-	category   Weapon / Ammo / Throwable / Medical decides what you can do with it:
+	category   Weapon / Ammo / Throwable / Medical / Fuel decides what you can do with it:
 	           Weapon + Throwable can go in the hotbar; Medical can be used (heals);
-	           Ammo feeds guns of the same ammoType
+	           Ammo feeds guns of the same ammoType; Fuel refuels a vehicle next to you
 	icon       optional Roblox image id for the tile ("" = text tile)
 ]]
 
-export type Category = "Weapon" | "Ammo" | "Throwable" | "Medical"
+export type Category = "Weapon" | "Ammo" | "Throwable" | "Medical" | "Fuel"
 
 export type ItemDef = {
 	id: string,
@@ -25,6 +25,7 @@ export type ItemDef = {
 	throwableId: string?, -- Throwable: id in Throwables.luau
 	ammoType: string?, -- Ammo: matches Weapons.luau ammoType
 	heal: number?, -- Medical: health restored per use
+	fuelCapacity: number?, -- Fuel: litres when full
 }
 
 local ITEMS: { [string]: ItemDef } = {
@@ -132,6 +133,18 @@ local ITEMS: { [string]: ItemDef } = {
 		stack = 5,
 		icon = "",
 		throwableId = "Rock",
+	},
+
+	-- vehicles
+	JerryCan = {
+		id = "JerryCan",
+		name = "Jerry Can",
+		description = "Fuel for vehicles. Stand next to a vehicle and choose Refuel.",
+		category = "Fuel",
+		size = 3,
+		stack = 1,
+		icon = "",
+		fuelCapacity = 20,
 	},
 
 	-- medical

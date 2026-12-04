@@ -245,6 +245,9 @@ local function showTooltip(item: any)
 	if def.heal then
 		line(string.format("Heals %d", def.heal), 12, Colors.Text)
 	end
+	if def.fuelCapacity then
+		line(string.format("Fuel %d / %d L", item.fuel or 0, def.fuelCapacity), 12, Colors.Text)
+	end
 	line(def.description, 12, Colors.TextDim)
 	tooltip.Visible = true
 end
@@ -268,6 +271,14 @@ local function openMenu(item: any, location: Location, at: Vector2)
 	local def = Items.get(item.id)
 	local own = location == "Pockets" or location == "Hotbar"
 	local options: { { text: string, run: () -> () } } = {}
+	if own and def and def.category == "Fuel" then
+		table.insert(options, {
+			text = "Refuel nearby vehicle",
+			run = function()
+				send("Use", item.uid)
+			end,
+		})
+	end
 	if own and def and def.category == "Medical" then
 		table.insert(options, {
 			text = "Use",
@@ -328,6 +339,7 @@ local TILE_COLORS = {
 	Ammo = Color3.fromRGB(58, 52, 38),
 	Throwable = Color3.fromRGB(34, 44, 38),
 	Medical = Color3.fromRGB(92, 26, 26), -- medical items have a red background (style guide)
+	Fuel = Color3.fromRGB(64, 30, 26),
 }
 
 local function makeTile(item: any, location: Location, slot: number?, fill: boolean?): Frame
@@ -366,6 +378,14 @@ local function makeTile(item: any, location: Location, slot: number?, fill: bool
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			FontFace = Theme.Fonts.Regular,
+			Parent = tile,
+		})
+	end
+	if def and def.fuelCapacity then
+		Theme.label(string.format("%d%%", math.floor((item.fuel or 0) / def.fuelCapacity * 100)), 10, {
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -4, 1, -3),
+			TextColor3 = Colors.TextDim,
 			Parent = tile,
 		})
 	end
