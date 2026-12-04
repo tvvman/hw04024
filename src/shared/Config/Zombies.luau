@@ -12,13 +12,13 @@ local rgb = Color3.fromRGB
 
 return table.freeze({
 	-- Population
-	MaxZombies = 40, -- whole server
-	MaxPerPlayer = 14, -- zombies around one player
-	SpawnInterval = 4, -- seconds between spawn attempts
+	MaxZombies = 24, -- whole server
+	MaxPerPlayer = 6, -- zombies around one player (not crowded: a few stragglers, sometimes a pair)
+	SpawnInterval = 9, -- seconds between spawn attempts
 	SpawnDistanceMin = 90, -- studs from the nearest player (out of sight in the fog)
 	SpawnDistanceMax = 180,
-	HordeSizeMin = 2,
-	HordeSizeMax = 6,
+	HordeSizeMin = 1,
+	HordeSizeMax = 3,
 	DespawnDistance = 320, -- far from every player for DespawnAfter seconds -> removed
 	DespawnAfter = 25,
 

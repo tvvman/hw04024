@@ -248,13 +248,44 @@ local function roadDistance(x: number, z: number, roads: any): number
 	return best
 end
 
+-- The island is several overlapping lobes (not one round blob): a long main body, a north-east
+-- peninsula, a south-west peninsula, a western cape; a bay in the north and an inlet in the south.
+local LOBES = {
+	{ x = -40, z = 0, rx = 1080, rz = 820, turn = 0.35, weight = 1 }, -- main body, tilted
+	{ x = 820, z = -720, rx = 380, rz = 260, turn = -0.6, weight = 1 }, -- NE peninsula (prison)
+	{ x = -820, z = 760, rx = 360, rz = 300, turn = 0.5, weight = 1 }, -- SW peninsula (river mouth)
+	{ x = -1020, z = -160, rx = 260, rz = 340, turn = 0, weight = 1 }, -- western cape
+	{ x = 600, z = 760, rx = 420, rz = 300, turn = -0.3, weight = 1 }, -- SE hills (Fort Haven)
+	{ x = 160, z = 840, rx = 300, rz = 200, turn = 0, weight = 1 }, -- land under the south road
+	{ x = 430, z = -740, rx = 260, rz = 200, turn = 0, weight = 1 }, -- land under the north road
+}
+local CUTS = {
+	{ x = -200, z = -1080, r = 360 }, -- the north bay
+	{ x = 200, z = 1230, r = 280 }, -- the south inlet
+	{ x = 1180, z = 120, r = 220 }, -- an east cove
+}
+
+local function lobeEdge(x: number, z: number): number
+	local best = -math.huge
+	for _, lobe in LOBES do
+		local dx, dz = x - lobe.x, z - lobe.z
+		local c, sn = math.cos(lobe.turn), math.sin(lobe.turn)
+		local u, v = (dx * c - dz * sn) / lobe.rx, (dx * sn + dz * c) / lobe.rz
+		best = math.max(best, 1 - math.sqrt(u * u + v * v))
+	end
+	for _, cut in CUTS do
+		local d = math.sqrt((x - cut.x) ^ 2 + (z - cut.z) ^ 2) / cut.r
+		best -= math.max(0, 1 - d) * 0.9
+	end
+	return best
+end
+
 -- the ground before towns, roads, lake and river are cut in
 local function natural(x: number, z: number): (number, number)
-	local r = math.sqrt(x * x + z * z) / 1150
-	local coast = noise(x / 360, z / 360, 1.3) * 0.3 + noise(x / 130, z / 130, 2.2) * 0.08
-	local bay = math.max(0, 1 - math.sqrt((x + 200) ^ 2 + (z + 1040) ^ 2) / 380) * 0.7 -- the north bay
-	local cape = math.max(0, 1 - math.sqrt((x - 1150) ^ 2 + (z - 420) ^ 2) / 300) * 0.35 -- the east cape
-	local edge = 1 - (r + coast + bay - cape)
+	-- warp the coast so it has fjords and headlands, not smooth curves
+	local wx = x + noise(x / 300, z / 300, 11.1) * 140
+	local wz = z + noise(x / 300, z / 300, 12.7) * 140
+	local edge = lobeEdge(wx, wz) + noise(x / 160, z / 160, 2.2) * 0.07 + noise(x / 70, z / 70, 3.9) * 0.025
 	for _, location in Island.Locations do
 		local d = math.sqrt((x - location.x) ^ 2 + (z - location.z) ^ 2)
 		if d < location.radius + 120 then
@@ -263,13 +294,23 @@ local function natural(x: number, z: number): (number, number)
 	end
 	local land = smoothstep(edge / 0.07)
 
-	local hills = noise(x / 300, z / 300, 0.37) * 16
-		+ noise(x / 120, z / 120, 4.2) * 6
-		+ noise(x / 45, z / 45, 9.1) * 1.5
-	local mountains = 58 * gauss(x, z, 760, -760, 300) -- behind the prison
-		+ 44 * gauss(x, z, -620, -660, 230) -- the radio tower hill
-		+ 26 * gauss(x, z, 150, -900, 260) -- around the quarry
+	local hills = noise(x / 300, z / 300, 0.37) * 18
+		+ noise(x / 120, z / 120, 4.2) * 7
+		+ noise(x / 45, z / 45, 9.1) * 1.8
+	-- ridges: sharp crests across the island
+	local ridge = 1 - math.abs(noise(x / 520, z / 520, 6.6))
+	hills += ridge * ridge * 22 - 8
+	local mountains = 64 * gauss(x, z, 760, -760, 300) -- behind the prison
+		+ 48 * gauss(x, z, -620, -660, 230) -- the radio tower hill
+		+ 30 * gauss(x, z, 150, -900, 260) -- around the quarry
+		+ 40 * gauss(x, z, -980, 380, 220) -- the south-west range
 	local inland = math.max(2, 4 + (hills + 16) * 0.6 + mountains)
+	-- steep rock steps (cliffs) on high ground
+	if inland > 36 then
+		local step = 9
+		local terraced = math.floor(inland / step) * step
+		inland = lerp(inland, terraced + smoothstep((inland - terraced) / step) * step, 0.6)
+	end
 	return lerp(-16, inland, land), land
 end
 
@@ -305,7 +346,7 @@ function Island.sample(x: number, z: number): (number, string)
 		if location.kind == "quarry" then
 			if d < 120 then
 				local t = smoothstep((120 - d) / 45)
-				height = lerp(height, padHeight[location.id] - 24, t)
+				height = lerp(height, math.max(padHeight[location.id] - 24, 4), t) -- dry floor
 				if t > 0.2 then
 					kind = "rock"
 				end

@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
+local GameInfo = require(Shared.Config.GameInfo)
 local GameConfig = require(Shared.Config.GameConfig)
 local Items = require(Shared.Config.Items)
 local Remotes = require(Shared.Net.Remotes)
@@ -811,6 +812,21 @@ function InventoryService.start()
 		task.spawn(onPlayerAdded, player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
+		-- COMBAT LOG: leaving within CombatSeconds of a fight leaves your body (and all your gear)
+		-- behind for the others, exactly as if you had died
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local combatAt = humanoid and humanoid:GetAttribute("CombatAt") :: number?
+		if
+			character
+			and humanoid
+			and humanoid.Health > 0
+			and combatAt
+			and os.clock() - combatAt < GameInfo.ServerBrowser.CombatSeconds
+		then
+			FlagLog.add(player, "CombatLog", "left the game during a fight")
+			onDied(player, character)
+		end
 		local state = states[player]
 		if state and state.open then
 			state.open.viewers[player] = nil

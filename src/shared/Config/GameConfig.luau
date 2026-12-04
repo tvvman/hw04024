@@ -9,7 +9,7 @@ local GameConfig = {
 
 	-- Helpers that ONLY work inside Roblox Studio playtests. They are ignored in the live game.
 	Dev = {
-		GiveAllWeaponsInStudio = true,
+		GiveAllWeaponsInStudio = false, -- true = the Studio test kit below; false = start with nothing (like the real game)
 		SpawnShootingRangeInStudio = true,
 		SpawnTestTownInStudio = true, -- 6 lootable buildings south of the spawn (BuildingService)
 		-- What you get in Studio when your inventory is empty (fresh start / after dying).

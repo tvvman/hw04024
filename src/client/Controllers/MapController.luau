@@ -206,11 +206,17 @@ local function build()
 	-- you
 	youMarker = frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(16, 16),
+		Size = UDim2.fromOffset(34, 34),
+		BackgroundTransparency = 0.35,
+		BackgroundColor3 = Colors.AccentBright,
 		ZIndex = 9,
 		Parent = mapFrame,
 	})
-	Theme.label("^", 20, {
+	local ring = Instance.new("UICorner")
+	ring.CornerRadius = UDim.new(1, 0)
+	ring.Parent = youMarker
+	Theme.stroke(youMarker, Color3.new(1, 1, 1), 2)
+	Theme.label("^", 30, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.6),
 		TextXAlignment = Enum.TextXAlignment.Center,
