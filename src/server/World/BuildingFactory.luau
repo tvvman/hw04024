@@ -1,0 +1,1101 @@
+--[[
+	BuildingFactory
+	Builds lootable buildings out of blocky parts (pixel style, docs/STYLE-GUIDE.md section 0).
+	Every building is described in its own space: floor top at y = 0, front wall facing -Z.
+
+	  Farmhouse          2 rooms + porch: kitchen cabinet, fridge, wardrobe, dresser   (Kitchen/Residential)
+	  GasStation         shop with shelves + counter, canopy with 2 fuel pumps         (Store)
+	  Clinic             medical cabinets, supply shelf, beds                          (Medical)
+	  SheriffOutpost     office + armory: weapon lockers, evidence box                 (Police)
+	  Garage             big open door, workbench, tool cabinet, drums                 (Garage)
+	  MilitaryCheckpoint sandbag walls, tent, military crates                          (Military)
+	  CellBlock          prison block: 10 barred cells, guard office, ARMORY gun rack   (Prison/Police/HighTier)
+
+	The loot system does the rest: furniture is tagged "LootContainer" (with DisplayName, LootTable,
+	Capacity, SearchTime), item spots on tables/shelves are tagged "LootSpawn", doors are tagged
+	"Door" and pumps "FuelPump" (BuildingService makes those work).
+	All names are original (CLAUDE.md).
+]]
+
+local CollectionService = game:GetService("CollectionService")
+
+local BuildingFactory = {}
+
+local M = Enum.Material
+local rgb = Color3.fromRGB
+local rad = math.rad
+local T = 0.8 -- wall thickness
+
+type Builder = { model: Model, origin: CFrame, rng: Random }
+
+export type Opening = {
+	at: number, -- centre along the wall
+	width: number,
+	bottom: number,
+	top: number,
+	kind: "door" | "window" | "gap" | "bars",
+}
+
+local function newBuilder(name: string, origin: CFrame, rng: Random): Builder
+	local model = Instance.new("Model")
+	model.Name = name
+	return { model = model, origin = origin, rng = rng }
+end
+
+local function part(
+	b: Builder,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	material: Enum.Material,
+	className: string?
+): BasePart
+	local p = Instance.new(className or "Part") :: BasePart
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = b.origin * cf
+	p.Color = color
+	p.Material = material
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = b.model
+	return p
+end
+
+local function cylinder(
+	b: Builder,
+	name: string,
+	height: number,
+	radius: number,
+	cf: CFrame,
+	color: Color3,
+	material: Enum.Material
+)
+	-- Roblox cylinders are round around X: stand it up
+	local p = part(
+		b,
+		name,
+		Vector3.new(height, radius * 2, radius * 2),
+		cf * CFrame.Angles(0, 0, rad(90)),
+		color,
+		material
+	) :: Part
+	p.Shape = Enum.PartType.Cylinder
+	return p
+end
+
+-- A searchable piece of furniture (LootService fills it).
+local function container(
+	b: Builder,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	material: Enum.Material,
+	lootTable: string,
+	capacity: number,
+	searchTime: number
+): BasePart
+	local p = part(b, name, size, cf, color, material)
+	p:SetAttribute("DisplayName", name)
+	p:SetAttribute("LootTable", lootTable)
+	p:SetAttribute("Capacity", capacity)
+	p:SetAttribute("SearchTime", searchTime)
+	CollectionService:AddTag(p, "LootContainer")
+	return p
+end
+
+-- An invisible spot where an item can lie (on a table, shelf, floor).
+local function lootSpot(b: Builder, position: Vector3, lootTable: string)
+	local marker =
+		part(b, "LootSpot", Vector3.new(1, 0.2, 1), CFrame.new(position), rgb(0, 0, 0), M.SmoothPlastic)
+	marker.Transparency = 1
+	marker.CanCollide = false
+	marker.CanQuery = false
+	marker.CanTouch = false
+	marker:SetAttribute("LootTable", lootTable)
+	CollectionService:AddTag(marker, "LootSpawn")
+end
+
+-- A wall along X (at z = line) or along Z (at x = line), from `from` to `to`, with openings.
+local function wall(
+	b: Builder,
+	axis: "X" | "Z",
+	from: number,
+	to: number,
+	line: number,
+	height: number,
+	openings: { Opening },
+	color: Color3,
+	material: Enum.Material
+)
+	local function slab(
+		name: string,
+		a1: number,
+		a2: number,
+		y1: number,
+		y2: number,
+		thickness: number,
+		c: Color3,
+		m: Enum.Material
+	): BasePart?
+		if a2 - a1 < 0.05 or y2 - y1 < 0.05 then
+			return nil
+		end
+		local mid, my = (a1 + a2) / 2, (y1 + y2) / 2
+		if axis == "X" then
+			return part(b, name, Vector3.new(a2 - a1, y2 - y1, thickness), CFrame.new(mid, my, line), c, m)
+		end
+		return part(b, name, Vector3.new(thickness, y2 - y1, a2 - a1), CFrame.new(line, my, mid), c, m)
+	end
+
+	table.sort(openings, function(x, y)
+		return x.at < y.at
+	end)
+	local cursor = from
+	for _, o in openings do
+		local a1, a2 = o.at - o.width / 2, o.at + o.width / 2
+		slab("Wall", cursor, a1, 0, height, T, color, material)
+		slab("Wall", a1, a2, 0, o.bottom, T, color, material)
+		slab("Wall", a1, a2, o.top, height, T, color, material)
+		if o.kind == "window" then
+			local roll = b.rng:NextNumber()
+			if roll < 0.45 then
+				local glass = slab("Window", a1, a2, o.bottom, o.top, 0.2, rgb(70, 84, 90), M.Glass)
+				if glass then
+					glass.Transparency = 0.5
+				end
+			elseif roll < 0.7 then
+				-- boarded up
+				for index = 1, 3 do
+					local y = o.bottom + (o.top - o.bottom) * index / 4
+					slab(
+						"Board",
+						a1 - 0.3,
+						a2 + 0.3,
+						y - 0.3,
+						y + 0.3,
+						T + 0.3,
+						rgb(104, 80, 56),
+						M.WoodPlanks
+					)
+				end
+			end -- else: broken, just an empty hole
+		elseif o.kind == "bars" then
+			local count = math.floor(o.width / 0.8)
+			for index = 1, count - 1 do
+				local a = a1 + o.width * index / count
+				slab("Bars", a - 0.08, a + 0.08, o.bottom, o.top, 0.16, rgb(52, 52, 54), M.Metal)
+			end
+		elseif o.kind == "door" then
+			local door =
+				slab("Door", a1 + 0.08, a2 - 0.08, 0.05, o.top - 0.05, 0.3, rgb(92, 68, 48), M.WoodPlanks)
+			if door then
+				door:SetAttribute("StartOpen", b.rng:NextNumber() < 0.5)
+				CollectionService:AddTag(door, "Door")
+			end
+		end
+		cursor = a2
+	end
+	slab("Wall", cursor, to, 0, height, T, color, material)
+end
+
+-- Floor (top at y = 0) on a concrete foundation that reaches into the ground.
+local function floor(b: Builder, length: number, width: number, color: Color3, material: Enum.Material)
+	part(
+		b,
+		"Foundation",
+		Vector3.new(length + 0.4, 6, width + 0.4),
+		CFrame.new(0, -3.2, 0),
+		rgb(96, 94, 90),
+		M.Concrete
+	)
+	part(b, "Floor", Vector3.new(length, 0.2, width), CFrame.new(0, -0.1, 0), color, material)
+end
+
+-- Pitched roof with the ridge along X, plus the triangle walls at both ends.
+local function gableRoof(
+	b: Builder,
+	length: number,
+	width: number,
+	height: number,
+	rise: number,
+	color: Color3,
+	material: Enum.Material,
+	wallColor: Color3,
+	wallMaterial: Enum.Material
+)
+	local over = 1
+	local half = width / 2 + over
+	-- a WedgePart is tall at its back (+Z) and slopes down to its front: back = the ridge
+	part(
+		b,
+		"Roof",
+		Vector3.new(length + over * 2, rise, half),
+		CFrame.new(0, height + rise / 2, -half / 2),
+		color,
+		material,
+		"WedgePart"
+	)
+	part(
+		b,
+		"Roof",
+		Vector3.new(length + over * 2, rise, half),
+		CFrame.new(0, height + rise / 2, half / 2) * CFrame.Angles(0, rad(180), 0),
+		color,
+		material,
+		"WedgePart"
+	)
+	for _, x in { -length / 2 + T / 2, length / 2 - T / 2 } do
+		local inner = width / 2
+		part(
+			b,
+			"Gable",
+			Vector3.new(T, rise - 0.4, inner),
+			CFrame.new(x, height + (rise - 0.4) / 2, -inner / 2),
+			wallColor,
+			wallMaterial,
+			"WedgePart"
+		)
+		part(
+			b,
+			"Gable",
+			Vector3.new(T, rise - 0.4, inner),
+			CFrame.new(x, height + (rise - 0.4) / 2, inner / 2) * CFrame.Angles(0, rad(180), 0),
+			wallColor,
+			wallMaterial,
+			"WedgePart"
+		)
+	end
+end
+
+local function flatRoof(b: Builder, length: number, width: number, height: number, color: Color3)
+	part(
+		b,
+		"Roof",
+		Vector3.new(length + 1.2, 0.8, width + 1.2),
+		CFrame.new(0, height + 0.4, 0),
+		color,
+		M.Concrete
+	)
+	-- low wall around the roof edge
+	for _, z in { -width / 2 - 0.4, width / 2 + 0.4 } do
+		part(
+			b,
+			"Parapet",
+			Vector3.new(length + 1.2, 0.8, 0.4),
+			CFrame.new(0, height + 1.2, z),
+			color,
+			M.Concrete
+		)
+	end
+	for _, x in { -length / 2 - 0.4, length / 2 + 0.4 } do
+		part(
+			b,
+			"Parapet",
+			Vector3.new(0.4, 0.8, width + 0.4),
+			CFrame.new(x, height + 1.2, 0),
+			color,
+			M.Concrete
+		)
+	end
+end
+
+-- A board with pixel-font text on its front (-Z) side.
+local function sign(b: Builder, text: string, size: Vector3, cf: CFrame, board: Color3, textColor: Color3)
+	local p = part(b, "Sign", size, cf, board, M.SmoothPlastic)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 30
+	gui.LightInfluence = 1
+	gui.Parent = p
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Text = text
+	label.TextScaled = true
+	label.FontFace = Font.fromEnum(Enum.Font.Arcade)
+	label.TextColor3 = textColor
+	label.Parent = gui
+end
+
+local function table_(b: Builder, size: Vector3, position: Vector3, color: Color3)
+	part(
+		b,
+		"Table",
+		Vector3.new(size.X, 0.3, size.Z),
+		CFrame.new(position.X, size.Y - 0.15, position.Z),
+		color,
+		M.Wood
+	)
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			part(
+				b,
+				"TableLeg",
+				Vector3.new(0.3, size.Y - 0.3, 0.3),
+				CFrame.new(
+					position.X + sx * (size.X / 2 - 0.3),
+					(size.Y - 0.3) / 2,
+					position.Z + sz * (size.Z / 2 - 0.3)
+				),
+				color,
+				M.Wood
+			)
+		end
+	end
+end
+
+local function bed(b: Builder, position: Vector3, rotated: boolean)
+	local size = if rotated then Vector3.new(7, 1.4, 4) else Vector3.new(4, 1.4, 7)
+	part(b, "Bed", size, CFrame.new(position.X, 0.7, position.Z), rgb(80, 64, 50), M.Wood)
+	part(
+		b,
+		"Mattress",
+		size - Vector3.new(0.4, 0.8, 0.4),
+		CFrame.new(position.X, 1.7, position.Z),
+		rgb(150, 146, 132),
+		M.Fabric
+	)
+end
+
+---------------------------------------------------------------------------------------------------
+-- buildings
+---------------------------------------------------------------------------------------------------
+
+local BUILDERS: { [string]: (Builder) -> () } = {}
+
+-- 26 x 18, two rooms, pitched roof, porch
+BUILDERS.Farmhouse = function(b)
+	local L, W, H = 26, 18, 11
+	local wallColor = ({ rgb(176, 164, 138), rgb(150, 160, 150), rgb(168, 150, 120) })[b.rng:NextInteger(1, 3)]
+	local wood = M.WoodPlanks
+	floor(b, L, W, rgb(120, 92, 66), M.WoodPlanks)
+	wall(b, "X", -L / 2, L / 2, -W / 2 + T / 2, H, {
+		{ at = -4, width = 5, bottom = 0, top = 8, kind = "door" },
+		{ at = -10, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = 6, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = 10.5, width = 3, bottom = 3.5, top = 7.5, kind = "window" },
+	}, wallColor, wood)
+	wall(b, "X", -L / 2, L / 2, W / 2 - T / 2, H, {
+		{ at = -8, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+		{ at = 10, width = 4, bottom = 0, top = 8, kind = "door" },
+	}, wallColor, wood)
+	wall(b, "Z", -W / 2 + T, W / 2 - T, -L / 2 + T / 2, H, {
+		{ at = 0, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+	}, wallColor, wood)
+	wall(b, "Z", -W / 2 + T, W / 2 - T, L / 2 - T / 2, H, {
+		{ at = -3, width = 4, bottom = 3.5, top = 7.5, kind = "window" },
+	}, wallColor, wood)
+	-- inner wall: living room + kitchen | bedroom
+	wall(b, "Z", -W / 2 + T, W / 2 - T, 2, H, {
+		{ at = 3, width = 4.5, bottom = 0, top = 8, kind = "door" },
+	}, wallColor:Lerp(rgb(255, 255, 255), 0.1), wood)
+	gableRoof(b, L, W, H, 6, rgb(86, 52, 44), M.Slate, wallColor, wood)
+
+	-- porch
+	part(
+		b,
+		"Porch",
+		Vector3.new(14, 0.4, 4),
+		CFrame.new(-4, -0.2, -W / 2 - 2),
+		rgb(110, 86, 62),
+		M.WoodPlanks
+	)
+	part(
+		b,
+		"Step",
+		Vector3.new(5, 0.4, 1.2),
+		CFrame.new(-4, -0.7, -W / 2 - 4.6),
+		rgb(110, 86, 62),
+		M.WoodPlanks
+	)
+	for _, x in { -10.6, 2.6 } do
+		part(
+			b,
+			"PorchPost",
+			Vector3.new(0.5, 8, 0.5),
+			CFrame.new(x, 4, -W / 2 - 3.6),
+			rgb(150, 136, 110),
+			M.Wood
+		)
+	end
+	part(b, "PorchRoof", Vector3.new(15, 0.4, 4.6), CFrame.new(-4, 8.2, -W / 2 - 2), rgb(86, 52, 44), M.Slate)
+
+	-- kitchen / living room (left)
+	container(
+		b,
+		"Kitchen Cabinet",
+		Vector3.new(6, 3.4, 2),
+		CFrame.new(-9, 1.7, W / 2 - T - 1),
+		rgb(140, 120, 96),
+		M.Wood,
+		"Kitchen",
+		8,
+		0.8
+	)
+	container(
+		b,
+		"Fridge",
+		Vector3.new(3, 6.5, 2.6),
+		CFrame.new(-3.6, 3.25, W / 2 - T - 1.3),
+		rgb(196, 194, 184),
+		M.SmoothPlastic,
+		"Kitchen",
+		8,
+		0.8
+	)
+	table_(b, Vector3.new(5, 3, 3), Vector3.new(-7.5, 0, 1.5), rgb(116, 88, 62))
+	lootSpot(b, Vector3.new(-7.5, 3.1, 1.5), "Residential")
+	part(
+		b,
+		"Sofa",
+		Vector3.new(6, 2.2, 2.4),
+		CFrame.new(-9, 1.1, -W / 2 + T + 1.6),
+		rgb(84, 70, 60),
+		M.Fabric
+	)
+	part(
+		b,
+		"SofaBack",
+		Vector3.new(6, 1.8, 0.6),
+		CFrame.new(-9, 2.9, -W / 2 + T + 0.6),
+		rgb(84, 70, 60),
+		M.Fabric
+	)
+
+	-- bedroom (right)
+	bed(b, Vector3.new(9.5, 0, -1), false)
+	container(
+		b,
+		"Wardrobe",
+		Vector3.new(4.5, 7.5, 2),
+		CFrame.new(5, 3.75, W / 2 - T - 1),
+		rgb(98, 74, 54),
+		M.Wood,
+		"Residential",
+		12,
+		1.2
+	)
+	container(
+		b,
+		"Dresser",
+		Vector3.new(4, 3, 1.8),
+		CFrame.new(9.5, 1.5, -W / 2 + T + 1),
+		rgb(112, 86, 62),
+		M.Wood,
+		"Residential",
+		8,
+		0.8
+	)
+	lootSpot(b, Vector3.new(9.5, 3.1, -W / 2 + T + 1), "Residential")
+end
+
+-- shop 22 x 14 with a fuel canopy in front
+BUILDERS.GasStation = function(b)
+	local L, W, H = 22, 14, 10
+	local wallColor = rgb(196, 192, 182)
+	floor(b, L, W, rgb(150, 150, 146), M.Concrete)
+	wall(b, "X", -L / 2, L / 2, -W / 2 + T / 2, H, {
+		{ at = -5, width = 8, bottom = 2.5, top = 8, kind = "window" },
+		{ at = 3, width = 5, bottom = 0, top = 8, kind = "door" },
+		{ at = 8.5, width = 3, bottom = 2.5, top = 8, kind = "window" },
+	}, wallColor, M.Concrete)
+	wall(b, "X", -L / 2, L / 2, W / 2 - T / 2, H, {
+		{ at = 6, width = 4.5, bottom = 0, top = 8, kind = "door" },
+	}, wallColor, M.Concrete)
+	wall(b, "Z", -W / 2 + T, W / 2 - T, -L / 2 + T / 2, H, {
+		{ at = 0, width = 4, bottom = 3.5, top = 7, kind = "window" },
+	}, wallColor, M.Concrete)
+	wall(b, "Z", -W / 2 + T, W / 2 - T, L / 2 - T / 2, H, {}, wallColor, M.Concrete)
+	flatRoof(b, L, W, H, rgb(120, 118, 112))
+	part(
+		b,
+		"Stripe",
+		Vector3.new(L + 0.2, 1, T + 0.2),
+		CFrame.new(0, H - 0.8, -W / 2 + T / 2),
+		rgb(150, 34, 30),
+		M.SmoothPlastic
+	)
+
+	-- inside
+	for index, z in { -1.5, 3 } do
+		container(
+			b,
+			"Shelf",
+			Vector3.new(8, 5.5, 2),
+			CFrame.new(-4.5, 2.75, z),
+			rgb(130, 130, 128),
+			M.Metal,
+			"Store",
+			12,
+			1
+		)
+		if index == 1 then
+			lootSpot(b, Vector3.new(-2, 5.6, z), "Store")
+		end
+	end
+	container(
+		b,
+		"Back Shelf",
+		Vector3.new(9, 6, 1.6),
+		CFrame.new(-4.5, 3, W / 2 - T - 0.8),
+		rgb(120, 120, 118),
+		M.Metal,
+		"Store",
+		12,
+		1
+	)
+	part(b, "Counter", Vector3.new(6, 3.5, 2.4), CFrame.new(6, 1.75, -1.5), rgb(110, 84, 60), M.Wood)
+	lootSpot(b, Vector3.new(6, 3.6, -1.5), "Store")
+	container(
+		b,
+		"Storage Crate",
+		Vector3.new(3, 2.4, 3),
+		CFrame.new(8.8, 1.2, 1.5),
+		rgb(120, 92, 60),
+		M.WoodPlanks,
+		"Garage",
+		12,
+		1.5
+	)
+
+	-- forecourt + canopy + pumps
+	part(
+		b,
+		"Forecourt",
+		Vector3.new(26, 0.4, 16),
+		CFrame.new(0, -0.2, -W / 2 - 8),
+		rgb(92, 92, 92),
+		M.Concrete
+	)
+	part(b, "Canopy", Vector3.new(20, 0.8, 10), CFrame.new(0, 12, -W / 2 - 8), rgb(196, 192, 182), M.Concrete)
+	part(
+		b,
+		"CanopyStripe",
+		Vector3.new(20.2, 0.6, 10.2),
+		CFrame.new(0, 11.4, -W / 2 - 8),
+		rgb(150, 34, 30),
+		M.SmoothPlastic
+	)
+	for _, x in { -8, 8 } do
+		for _, z in { -W / 2 - 4, -W / 2 - 12 } do
+			part(
+				b,
+				"CanopyPillar",
+				Vector3.new(0.8, 11.6, 0.8),
+				CFrame.new(x, 5.8, z),
+				rgb(160, 158, 150),
+				M.Concrete
+			)
+		end
+	end
+	for _, x in { -4, 4 } do
+		part(
+			b,
+			"PumpIsland",
+			Vector3.new(2.6, 0.5, 4),
+			CFrame.new(x, 0.25, -W / 2 - 8),
+			rgb(160, 158, 150),
+			M.Concrete
+		)
+		local pump = part(
+			b,
+			"Fuel Pump",
+			Vector3.new(1.8, 4.5, 1.2),
+			CFrame.new(x, 2.75, -W / 2 - 8),
+			rgb(160, 40, 34),
+			M.SmoothPlastic
+		)
+		part(
+			b,
+			"PumpTop",
+			Vector3.new(2, 0.6, 1.4),
+			CFrame.new(x, 5.3, -W / 2 - 8),
+			rgb(220, 218, 210),
+			M.SmoothPlastic
+		)
+		part(
+			b,
+			"PumpScreen",
+			Vector3.new(1.2, 0.8, 0.1),
+			CFrame.new(x, 3.8, -W / 2 - 8.65),
+			rgb(30, 40, 34),
+			M.Glass
+		)
+		CollectionService:AddTag(pump, "FuelPump")
+	end
+	-- sign on a pole
+	part(
+		b,
+		"SignPole",
+		Vector3.new(0.6, 14, 0.6),
+		CFrame.new(L / 2 + 2, 7, -W / 2 - 14),
+		rgb(80, 80, 82),
+		M.Metal
+	)
+	sign(
+		b,
+		"FUEL",
+		Vector3.new(6, 3, 0.4),
+		CFrame.new(L / 2 + 2, 14, -W / 2 - 14),
+		rgb(150, 34, 30),
+		rgb(240, 236, 226)
+	)
+end
+
+-- 20 x 16, white, red cross
+BUILDERS.Clinic = function(b)
+	local L, W, H = 20, 16, 10
+	local wallColor = rgb(210, 208, 200)
+	floor(b, L, W, rgb(170, 172, 168), M.SmoothPlastic)
+	wall(b, "X", -L / 2, L / 2, -W / 2 + T / 2, H, {
+		{ at = 0, width = 5, bottom = 0, top = 8, kind = "door" },
+		{ at = -6, width = 4, bottom = 3, top = 7, kind = "window" },
+		{ at = 6, width = 4, bottom = 3, top = 7, kind = "window" },
+	}, wallColor, M.Concrete)
+	wall(b, "X", -L / 2, L / 2, W / 2 - T / 2, H, {
+		{ at = 4, width = 4, bottom = 3, top = 7, kind = "window" },
+	}, wallColor, M.Concrete)
+	wall(b, "Z", -W / 2 + T, W / 2 - T, -L / 2 + T / 2, H, {
+		{ at = 0, width = 4, bottom = 3, top = 7, kind = "window" },
+	}, wallColor, M.Concrete)
+	wall(b, "Z", -W / 2 + T, W / 2 - T, L / 2 - T / 2, H, {
+		{ at = 2, width = 4.5, bottom = 0, top = 8, kind = "door" },
+	}, wallColor, M.Concrete)
+	flatRoof(b, L, W, H, rgb(150, 150, 146))
+	-- red cross over the door
+	part(
+		b,
+		"Cross",
+		Vector3.new(2.6, 0.8, 0.3),
+		CFrame.new(0, 9.2, -W / 2 - 0.1),
+		rgb(170, 30, 30),
+		M.SmoothPlastic
+	)
+	part(
+		b,
+		"Cross",
+		Vector3.new(0.8, 2.6, 0.3),
+		CFrame.new(0, 9.2, -W / 2 - 0.1),
+		rgb(170, 30, 30),
+		M.SmoothPlastic
+	)
+
+	for _, x in { -7, -3.6 } do
+		container(
+			b,
+			"Medical Cabinet",
+			Vector3.new(3, 6, 1.4),
+			CFrame.new(x, 3, W / 2 - T - 0.7),
+			rgb(200, 200, 196),
+			M.Metal,
+			"Medical",
+			8,
+			1
+		)
+	end
+	container(
+		b,
+		"Supply Shelf",
+		Vector3.new(5, 6, 1.6),
+		CFrame.new(-L / 2 + T + 0.8, 3, -2) * CFrame.Angles(0, rad(90), 0),
+		rgb(150, 150, 148),
+		M.Metal,
+		"Medical",
+		12,
+		1.2
+	)
+	for _, z in { -3, 3 } do
+		bed(b, Vector3.new(4.5, 0, z), true)
+	end
+	table_(b, Vector3.new(4, 3, 2.4), Vector3.new(-4, 0, -4), rgb(150, 150, 146))
+	lootSpot(b, Vector3.new(-4, 3.1, -4), "Medical")
+end
+
+-- 22 x 16, brick, office | armory
+BUILDERS.SheriffOutpost = function(b)
+	local L, W, H = 22, 16, 10
+	local wallColor = rgb(124, 84, 70)
+	floor(b, L, W, rgb(110, 108, 104), M.Concrete)
+	wall(b, "X", -L / 2, L / 2, -W / 2 + T / 2, H, {
+		{ at = -5, width = 5, bottom = 0, top = 8, kind = "door" },
+		{ at = -9.5, width = 2.4, bottom = 3.5, top = 7, kind = "bars" },
+		{ at = 1.5, width = 3, bottom = 3.5, top = 7, kind = "bars" },
+		{ at = 7.5, width = 3, bottom = 3.5, top = 7, kind = "bars" },
+	}, wallColor, M.Brick)
+	wall(b, "X", -L / 2, L / 2, W / 2 - T / 2, H, {
+		{ at = -6, width = 3, bottom = 3.5, top = 7, kind = "bars" },
+	}, wallColor, M.Brick)
+	wall(b, "Z", -W / 2 + T, W / 2 - T, -L / 2 + T / 2, H, {}, wallColor, M.Brick)
+	wall(b, "Z", -W / 2 + T, W / 2 - T, L / 2 - T / 2, H, {
+		{ at = 2, width = 2.4, bottom = 3.5, top = 7, kind = "bars" },
+	}, wallColor, M.Brick)
+	-- inner wall: office | armory
+	wall(b, "Z", -W / 2 + T, W / 2 - T, 3, H, {
+		{ at = -3.5, width = 4.5, bottom = 0, top = 8, kind = "door" },
+	}, rgb(150, 146, 136), M.Concrete)
+	flatRoof(b, L, W, H, rgb(96, 94, 90))
+	sign(
+		b,
+		"SHERIFF",
+		Vector3.new(9, 1.8, 0.4),
+		CFrame.new(-5, 9, -W / 2 - 0.25),
+		rgb(30, 34, 46),
+		rgb(226, 196, 84)
+	)
+
+	-- office
+	for _, x in { -7, -1.5 } do
+		table_(b, Vector3.new(4.5, 3, 2.6), Vector3.new(x, 0, 3.5), rgb(96, 74, 54))
+		lootSpot(b, Vector3.new(x, 3.1, 3.5), "Police")
+	end
+	container(
+		b,
+		"Filing Cabinet",
+		Vector3.new(2, 4.5, 2),
+		CFrame.new(-L / 2 + T + 1, 2.25, W / 2 - T - 1),
+		rgb(84, 90, 84),
+		M.Metal,
+		"Police",
+		8,
+		1
+	)
+	-- armory
+	for _, x in { 5.5, 8.5 } do
+		container(
+			b,
+			"Weapon Locker",
+			Vector3.new(2.6, 7, 1.6),
+			CFrame.new(x, 3.5, W / 2 - T - 0.8),
+			rgb(70, 76, 70),
+			M.Metal,
+			"Police",
+			16,
+			2
+		)
+	end
+	container(
+		b,
+		"Evidence Box",
+		Vector3.new(3, 2.4, 3),
+		CFrame.new(8, 1.2, -4),
+		rgb(110, 96, 70),
+		M.Cardboard,
+		"Police",
+		10,
+		1.5
+	)
+end
+
+-- 20 x 16 metal shed with a big open door
+BUILDERS.Garage = function(b)
+	local L, W, H = 20, 16, 11
+	local wallColor = rgb(118, 116, 108)
+	floor(b, L, W, rgb(100, 98, 94), M.Concrete)
+	wall(b, "X", -L / 2, L / 2, -W / 2 + T / 2, H, {
+		{ at = -3, width = 10, bottom = 0, top = 9, kind = "gap" },
+		{ at = 6.5, width = 4, bottom = 0, top = 8, kind = "door" },
+	}, wallColor, M.DiamondPlate)
+	wall(b, "X", -L / 2, L / 2, W / 2 - T / 2, H, {
+		{ at = 0, width = 6, bottom = 4, top = 7, kind = "window" },
+	}, wallColor, M.DiamondPlate)
+	wall(b, "Z", -W / 2 + T, W / 2 - T, -L / 2 + T / 2, H, {}, wallColor, M.DiamondPlate)
+	wall(b, "Z", -W / 2 + T, W / 2 - T, L / 2 - T / 2, H, {}, wallColor, M.DiamondPlate)
+	gableRoof(b, L, W, H, 4, rgb(110, 70, 50), M.CorrodedMetal, wallColor, M.DiamondPlate)
+
+	container(
+		b,
+		"Workbench",
+		Vector3.new(8, 3.6, 2.6),
+		CFrame.new(-4, 1.8, W / 2 - T - 1.3),
+		rgb(110, 84, 56),
+		M.WoodPlanks,
+		"Garage",
+		12,
+		1.5
+	)
+	lootSpot(b, Vector3.new(-1.5, 3.7, W / 2 - T - 1.3), "Garage")
+	container(
+		b,
+		"Tool Cabinet",
+		Vector3.new(3, 6, 1.6),
+		CFrame.new(L / 2 - T - 0.8, 3, 3) * CFrame.Angles(0, rad(90), 0),
+		rgb(150, 40, 34),
+		M.Metal,
+		"Garage",
+		10,
+		1.2
+	)
+	for index, position in { Vector3.new(-8, 0, -3), Vector3.new(-7.6, 0, -0.6), Vector3.new(7, 0, -4.5) } do
+		cylinder(
+			b,
+			"Drum",
+			3,
+			1,
+			CFrame.new(position.X, 1.5, position.Z),
+			if index == 3 then rgb(40, 70, 110) else rgb(120, 60, 40),
+			M.CorrodedMetal
+		)
+	end
+	lootSpot(b, Vector3.new(0, 0.1, 0), "Garage")
+end
+
+-- 44 x 30 prison block: guard office + armory | hall with 10 barred cells
+BUILDERS.CellBlock = function(b)
+	local L, W, H = 44, 30, 12
+	local concrete = rgb(150, 148, 140)
+	local inner = rgb(176, 172, 160)
+	floor(b, L, W, rgb(118, 116, 110), M.Concrete)
+	-- outer walls: only small barred windows up high
+	local high = function(at: number): Opening
+		return { at = at, width = 3, bottom = 8, top = 10.5, kind = "bars" }
+	end
+	wall(b, "X", -L / 2, L / 2, -W / 2 + T / 2, H, {
+		{ at = -16, width = 5, bottom = 0, top = 8, kind = "door" },
+		high(-1),
+		high(11),
+	}, concrete, M.Concrete)
+	wall(b, "X", -L / 2, L / 2, W / 2 - T / 2, H, { high(-16), high(-1), high(11) }, concrete, M.Concrete)
+	wall(b, "Z", -W / 2 + T, W / 2 - T, -L / 2 + T / 2, H, {}, concrete, M.Concrete)
+	wall(b, "Z", -W / 2 + T, W / 2 - T, L / 2 - T / 2, H, {
+		{ at = 0, width = 5, bottom = 0, top = 8, kind = "door" }, -- yard door
+	}, concrete, M.Concrete)
+	flatRoof(b, L, W, H, rgb(110, 108, 102))
+
+	-- office (front) | armory (back), then the cell hall
+	wall(b, "Z", -W / 2 + T, W / 2 - T, -10, H, {
+		{ at = -4, width = 4.5, bottom = 0, top = 8, kind = "door" },
+	}, inner, M.Concrete)
+	wall(b, "X", -L / 2 + T, -10, 0, H, {
+		{ at = -16, width = 3, bottom = 0, top = 8, kind = "bars" },
+		{ at = -12.5, width = 2.6, bottom = 0, top = 8, kind = "door" },
+	}, inner, M.Concrete)
+	table_(b, Vector3.new(4.5, 3, 2.4), Vector3.new(-17, 0, -7), rgb(96, 74, 54))
+	lootSpot(b, Vector3.new(-17, 3.1, -7), "Police")
+	container(
+		b,
+		"Guard Locker",
+		Vector3.new(2.4, 7, 1.6),
+		CFrame.new(-21 + T, 3.5, -11) * CFrame.Angles(0, rad(90), 0),
+		rgb(70, 76, 70),
+		M.Metal,
+		"Police",
+		12,
+		1.5
+	)
+	-- the armory: the best loot in the county
+	container(
+		b,
+		"Armory Gun Rack",
+		Vector3.new(6, 6, 1.4),
+		CFrame.new(-16, 3, W / 2 - T - 0.7),
+		rgb(52, 56, 52),
+		M.Metal,
+		"HighTier",
+		30,
+		3
+	)
+	container(
+		b,
+		"Ammo Crate",
+		Vector3.new(3, 2, 2.4),
+		CFrame.new(-19.5, 1, 4),
+		rgb(64, 70, 52),
+		M.Metal,
+		"HighTier",
+		20,
+		2
+	)
+	container(
+		b,
+		"Weapon Locker",
+		Vector3.new(2.6, 7, 1.6),
+		CFrame.new(-12.4, 3.5, W / 2 - T - 0.8),
+		rgb(70, 76, 70),
+		M.Metal,
+		"Police",
+		16,
+		2
+	)
+
+	-- cells: 5 along the back, 5 along the front, a corridor between
+	for _, side in { 1, -1 } do
+		local front = side * 9 -- the barred cell fronts
+		local back = side * (W / 2 - T)
+		local openings: { Opening } = {}
+		for cell = 0, 4 do
+			local center = -7 + cell * 6
+			table.insert(openings, { at = center - 1, width = 3.4, bottom = 0, top = 8, kind = "bars" })
+			table.insert(openings, { at = center + 2, width = 2, bottom = 0, top = 8, kind = "gap" })
+			-- a bunk with something hidden in it
+			local bunkZ = (front + back) / 2 + side * 1.2
+			container(
+				b,
+				"Bunk",
+				Vector3.new(4.4, 1.6, 2.4),
+				CFrame.new(center, 0.8, bunkZ),
+				rgb(80, 82, 78),
+				M.Metal,
+				"Prison",
+				6,
+				1.2
+			)
+			part(
+				b,
+				"Mattress",
+				Vector3.new(4.2, 0.4, 2.2),
+				CFrame.new(center, 1.8, bunkZ),
+				rgb(140, 130, 110),
+				M.Fabric
+			)
+		end
+		wall(b, "X", -10, L / 2 - T, front, 9, openings, rgb(60, 62, 60), M.Metal)
+		for cell = 0, 5 do
+			local x = -10 + cell * 6
+			if cell > 0 then
+				wall(b, "Z", math.min(front, back), math.max(front, back), x, 9, {}, inner, M.Concrete)
+			end
+		end
+	end
+	lootSpot(b, Vector3.new(6, 0.1, 0), "Prison")
+end
+
+-- sandbags, a tent and crates on a concrete pad
+BUILDERS.MilitaryCheckpoint = function(b)
+	local L, W = 24, 20
+	part(b, "Pad", Vector3.new(L, 0.4, W), CFrame.new(0, -0.2, 0), rgb(110, 108, 100), M.Concrete)
+	part(b, "Foundation", Vector3.new(L, 5, W), CFrame.new(0, -2.9, 0), rgb(96, 94, 90), M.Concrete)
+	local sand = rgb(150, 136, 100)
+	local function sandbags(from: Vector3, to: Vector3, rows: number)
+		local direction = (to - from)
+		local length = direction.Magnitude
+		local count = math.max(1, math.floor(length / 2))
+		for row = 0, rows - 1 do
+			for index = 0, count - 1 do
+				local shift = if row % 2 == 1 then 0.5 else 0
+				local t = math.clamp((index + 0.5 + shift) / count, 0, 1)
+				local position = from + direction * t
+				part(
+					b,
+					"Sandbag",
+					Vector3.new(1.9, 0.9, 1.1),
+					CFrame.lookAt(position, position + direction)
+						* CFrame.new(0, 0.45 + row * 0.9, 0)
+						* CFrame.Angles(0, rad(90), 0),
+					sand,
+					M.Fabric
+				)
+			end
+		end
+	end
+	sandbags(Vector3.new(-11, 0, -9), Vector3.new(-3, 0, -9), 3)
+	sandbags(Vector3.new(3, 0, -9), Vector3.new(11, 0, -9), 3)
+	sandbags(Vector3.new(-11, 0, -8), Vector3.new(-11, 0, 4), 3)
+	sandbags(Vector3.new(11, 0, -8), Vector3.new(11, 0, 4), 3)
+
+	-- barrier arm across the gap
+	part(b, "BarrierPost", Vector3.new(0.8, 3.4, 0.8), CFrame.new(-2.6, 1.7, -9), rgb(80, 80, 82), M.Metal)
+	part(
+		b,
+		"BarrierArm",
+		Vector3.new(6, 0.4, 0.4),
+		CFrame.new(0.4, 3.2, -9),
+		rgb(210, 200, 60),
+		M.SmoothPlastic
+	)
+
+	-- tent: two wedges like a roof, open at the front
+	local olive = rgb(84, 92, 62)
+	part(b, "Tent", Vector3.new(8, 5, 3.5), CFrame.new(-4, 2.5, 6 - 1.75), olive, M.Fabric, "WedgePart")
+	part(
+		b,
+		"Tent",
+		Vector3.new(8, 5, 3.5),
+		CFrame.new(-4, 2.5, 6 + 1.75) * CFrame.Angles(0, rad(180), 0),
+		olive,
+		M.Fabric,
+		"WedgePart"
+	)
+	-- the wedges are solid: hollow inside would need more parts, so the crates sit beside the tent
+	container(
+		b,
+		"Military Crate",
+		Vector3.new(4, 2, 2.4),
+		CFrame.new(5, 1, 6),
+		rgb(64, 70, 52),
+		M.Metal,
+		"Military",
+		20,
+		1.5
+	)
+	container(
+		b,
+		"Military Crate",
+		Vector3.new(4, 2, 2.4),
+		CFrame.new(5.4, 3, 6) * CFrame.Angles(0, rad(8), 0),
+		rgb(64, 70, 52),
+		M.Metal,
+		"Military",
+		20,
+		1.5
+	)
+	container(
+		b,
+		"Ammo Box",
+		Vector3.new(1.6, 1.2, 1),
+		CFrame.new(8.5, 0.6, 3),
+		rgb(70, 76, 54),
+		M.Metal,
+		"Military",
+		6,
+		0.8
+	)
+	table_(b, Vector3.new(4, 3, 2.4), Vector3.new(-7, 0, -3), rgb(90, 84, 66))
+	lootSpot(b, Vector3.new(-7, 3.1, -3), "Military")
+
+	-- floodlight pole
+	part(b, "LightPole", Vector3.new(0.5, 10, 0.5), CFrame.new(9, 5, 8), rgb(70, 70, 72), M.Metal)
+	part(b, "Floodlight", Vector3.new(1.6, 1, 1), CFrame.new(9, 10, 7.6), rgb(210, 206, 180), M.SmoothPlastic)
+end
+
+-- How much flat ground each building needs (for placing + clearing terrain).
+BuildingFactory.Footprints = {
+	Farmhouse = Vector2.new(28, 26),
+	GasStation = Vector2.new(30, 38),
+	Clinic = Vector2.new(22, 18),
+	SheriffOutpost = Vector2.new(24, 18),
+	Garage = Vector2.new(22, 18),
+	MilitaryCheckpoint = Vector2.new(24, 20),
+	CellBlock = Vector2.new(46, 32),
+}
+-- The gas station's forecourt sticks out in front: its footprint centre is shifted.
+BuildingFactory.FootprintOffset = {
+	GasStation = Vector3.new(0, 0, -8),
+}
+
+function BuildingFactory.types(): { string }
+	local list = {}
+	for name in BUILDERS do
+		table.insert(list, name)
+	end
+	table.sort(list)
+	return list
+end
+
+-- Builds `buildingType` with its floor centre at `origin` (front facing origin's -Z).
+function BuildingFactory.build(buildingType: string, origin: CFrame, seed: number?): Model?
+	local builder = BUILDERS[buildingType]
+	if not builder then
+		return nil
+	end
+	local b = newBuilder(buildingType, origin, Random.new(seed or os.clock() * 1000))
+	builder(b)
+	b.model:SetAttribute("BuildingType", buildingType)
+	return b.model
+end
+
+return BuildingFactory

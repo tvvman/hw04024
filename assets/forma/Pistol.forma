@@ -1,0 +1,35 @@
+# Service Pistol (Hollow County). Units = studs. Forma axes: +Y = barrel/forward, +Z = up, +X = right.
+# Grip point (where the hand holds it) = origin (0,0,0). Muzzle = (0, 0.66, 0.27).
+
+slide = box(0.24, 1.2, 0.24, at=(0, 0.04, 0.27))
+  | bevel(top_rim, 0.035, segs=2)
+  | cut(box(0.3, 0.3, 0.1), at=(0.08, 0.12, 0.34))
+  | cut(box(0.3, 0.025, 0.12), at=[(0, -0.42 + i*0.05, 0.27) for i in range(6)])
+  | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+
+barrel = cyl(0.055, 0.1, axis=y, at=(0, 0.66, 0.27)) | cut(cyl(0.032, 0.2, axis=y, at=(0, 0.66, 0.27)))
+  | mat("steel", color=(0.12, 0.12, 0.13), metallic=0.9, roughness=0.3)
+
+frontsight = box(0.04, 0.06, 0.05, at=(0, 0.56, 0.41)) | mat("steel", color=(0.12, 0.12, 0.13), metallic=0.8, roughness=0.4)
+rearsight = box(0.16, 0.06, 0.05, at=(0, -0.46, 0.41)) | cut(box(0.04, 0.1, 0.1), at=(0, -0.46, 0.43)) | mat("steel", color=(0.12, 0.12, 0.13), metallic=0.8, roughness=0.4)
+
+frame = box(0.22, 1.0, 0.13, at=(0, 0.06, 0.1))
+  | bevel(vertical, 0.03)
+  | add(box(0.2, 0.16, 0.06, at=(0, 0.42, 0.02)))
+  | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+
+guard = box(0.06, 0.34, 0.2, at=(0, 0.13, -0.06))
+  | cut(box(0.1, 0.27, 0.14), at=(0, 0.13, -0.05))
+  | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+
+trigger = box(0.04, 0.035, 0.12, at=(0, 0.08, -0.04), rot=(-15, 0, 0)) | mat("steel", color=(0.12, 0.12, 0.13), metallic=0.8, roughness=0.4)
+
+grip = box(0.23, 0.34, 0.62, at=(0, -0.24, -0.25), rot=(-14, 0, 0))
+  | bevel(vertical, 0.05, segs=2)
+  | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.85)
+
+magplate = box(0.25, 0.36, 0.05, at=(0, -0.31, -0.57), rot=(-14, 0, 0)) | mat("steel", color=(0.12, 0.12, 0.13), metallic=0.8, roughness=0.4)
+
+# markers for the Studio setup (removed when the Tool is built)
+GripPoint = box(0.03, 0.03, 0.03, at=(0, -0.2, -0.12))
+MuzzlePoint = box(0.03, 0.03, 0.03, at=(0, 0.72, 0.27))

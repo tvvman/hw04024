@@ -1,0 +1,175 @@
+--[[
+	LootTables
+	What can be found where. A container or ground spawn names a table (attribute "LootTable");
+	when it (re)fills, it rolls `rolls` times and picks entries by weight.
+
+	weight     higher = more common (relative to the other entries)
+	count      how many of the item (stackable items)
+	condition  weapons only: chances for Pristine / Worn / Damaged / Broken (default below)
+]]
+
+export type Entry = {
+	item: string,
+	weight: number,
+	countMin: number?,
+	countMax: number?,
+}
+
+export type LootTable = {
+	rollsMin: number,
+	rollsMax: number,
+	entries: { Entry },
+}
+
+local TABLES: { [string]: LootTable } = {
+	-- houses, sheds, cars
+	Residential = {
+		rollsMin = 1,
+		rollsMax = 3,
+		entries = {
+			{ item = "Bandage", weight = 30, countMin = 1, countMax = 3 },
+			{ item = "Bottle", weight = 25, countMin = 1, countMax = 2 },
+			{ item = "Rock", weight = 10, countMin = 1, countMax = 2 },
+			{ item = "Ammo9mm", weight = 18, countMin = 6, countMax = 18 },
+			{ item = "Ammo12ga", weight = 10, countMin = 3, countMax = 8 },
+			{ item = "Pistol", weight = 6 },
+			{ item = "Shotgun", weight = 3 },
+			{ item = "Crossbow", weight = 2 },
+			{ item = "JerryCan", weight = 6 },
+		},
+	},
+
+	-- military crates, checkpoints
+	Military = {
+		rollsMin = 2,
+		rollsMax = 4,
+		entries = {
+			{ item = "Ammo556", weight = 30, countMin = 15, countMax = 45 },
+			{ item = "Ammo9mm", weight = 15, countMin = 12, countMax = 30 },
+			{ item = "Rifle", weight = 10 },
+			{ item = "Pistol", weight = 8 },
+			{ item = "FirstAidKit", weight = 12 },
+			{ item = "Bandage", weight = 15, countMin = 2, countMax = 4 },
+			{ item = "Bolts", weight = 6, countMin = 3, countMax = 8 },
+		},
+	},
+
+	-- hospital cabinets, first aid boxes
+	Medical = {
+		rollsMin = 1,
+		rollsMax = 3,
+		entries = {
+			{ item = "Bandage", weight = 60, countMin = 1, countMax = 4 },
+			{ item = "FirstAidKit", weight = 25 },
+		},
+	},
+
+	-- kitchen cabinets, fridges (often empty)
+	Kitchen = {
+		rollsMin = 0,
+		rollsMax = 2,
+		entries = {
+			{ item = "Bottle", weight = 45, countMin = 1, countMax = 3 },
+			{ item = "Bandage", weight = 15, countMin = 1, countMax = 2 },
+			{ item = "Rock", weight = 6, countMin = 1, countMax = 1 },
+			{ item = "Ammo9mm", weight = 8, countMin = 4, countMax = 10 },
+		},
+	},
+
+	-- gas station / shop shelves
+	Store = {
+		rollsMin = 1,
+		rollsMax = 3,
+		entries = {
+			{ item = "Bottle", weight = 30, countMin = 1, countMax = 3 },
+			{ item = "Bandage", weight = 25, countMin = 1, countMax = 3 },
+			{ item = "FirstAidKit", weight = 5 },
+			{ item = "Ammo9mm", weight = 12, countMin = 6, countMax = 15 },
+			{ item = "Ammo12ga", weight = 10, countMin = 4, countMax = 10 },
+			{ item = "JerryCan", weight = 12 },
+		},
+	},
+
+	-- sheriff's outpost: weapon lockers, evidence boxes
+	Police = {
+		rollsMin = 1,
+		rollsMax = 3,
+		entries = {
+			{ item = "Pistol", weight = 14 },
+			{ item = "Shotgun", weight = 10 },
+			{ item = "Rifle", weight = 3 },
+			{ item = "Ammo9mm", weight = 26, countMin = 8, countMax = 24 },
+			{ item = "Ammo12ga", weight = 18, countMin = 4, countMax = 12 },
+			{ item = "Ammo556", weight = 7, countMin = 10, countMax = 30 },
+			{ item = "Bandage", weight = 10, countMin = 1, countMax = 3 },
+			{ item = "FirstAidKit", weight = 4 },
+		},
+	},
+
+	-- garages, barns, sheds, workbenches
+	Garage = {
+		rollsMin = 1,
+		rollsMax = 2,
+		entries = {
+			{ item = "JerryCan", weight = 30 },
+			{ item = "Rock", weight = 15, countMin = 1, countMax = 3 },
+			{ item = "Bottle", weight = 15, countMin = 1, countMax = 2 },
+			{ item = "Bolts", weight = 8, countMin = 3, countMax = 8 },
+			{ item = "Crossbow", weight = 4 },
+			{ item = "Ammo12ga", weight = 8, countMin = 3, countMax = 8 },
+		},
+	},
+
+	-- prison cells: whatever the inmates hid
+	Prison = {
+		rollsMin = 0,
+		rollsMax = 2,
+		entries = {
+			{ item = "Rock", weight = 20, countMin = 1, countMax = 2 },
+			{ item = "Bottle", weight = 20, countMin = 1, countMax = 2 },
+			{ item = "Bandage", weight = 25, countMin = 1, countMax = 3 },
+			{ item = "Ammo9mm", weight = 18, countMin = 3, countMax = 9 },
+			{ item = "Pistol", weight = 4 },
+		},
+	},
+
+	-- BIG LOOT: supply drops and the prison armory (always worth the risk)
+	HighTier = {
+		rollsMin = 3,
+		rollsMax = 5,
+		entries = {
+			{ item = "Rifle", weight = 16 },
+			{ item = "Shotgun", weight = 10 },
+			{ item = "Ammo556", weight = 30, countMin = 30, countMax = 60 },
+			{ item = "Ammo12ga", weight = 14, countMin = 8, countMax = 24 },
+			{ item = "FirstAidKit", weight = 18 },
+			{ item = "Bandage", weight = 10, countMin = 3, countMax = 5 },
+			{ item = "Crossbow", weight = 4 },
+			{ item = "Bolts", weight = 6, countMin = 6, countMax = 12 },
+		},
+	},
+
+	-- what a dead zombie might still carry (mostly nothing)
+	Zombie = {
+		rollsMin = 0,
+		rollsMax = 1,
+		entries = {
+			{ item = "Bandage", weight = 40, countMin = 1, countMax = 1 },
+			{ item = "Ammo9mm", weight = 30, countMin = 2, countMax = 7 },
+			{ item = "Bottle", weight = 30, countMin = 1, countMax = 1 },
+		},
+	},
+}
+
+-- Chances (%) of each weapon condition when a gun spawns as loot.
+local CONDITION_WEIGHTS = { Pristine = 15, Worn = 45, Damaged = 30, Broken = 10 }
+
+local module = {}
+
+module.ConditionWeights = CONDITION_WEIGHTS
+
+function module.get(name: string): LootTable?
+	return TABLES[name]
+end
+
+return table.freeze(module)

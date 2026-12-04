@@ -1,0 +1,53 @@
+# 08: Gun models made with Forma
+
+The 4 guns now have proper 3D models built with **Forma** (github.com/wrong-nebula/forma), a small
+code-driven 3D modeling tool ("headless Blender"). Each gun is a short script you can read and change.
+
+| File | What |
+|---|---|
+| `assets/forma/Pistol.forma` … `Crossbow.forma` | the model scripts (shapes, cuts, bevels) |
+| `assets/forma/Pistol.glb` … `Crossbow.glb` | the exported 3D models: **import these into Studio** |
+| `assets/forma/previews/*.png` | 4-view pictures of each gun |
+| `src/server/Dev/WeaponModelSetup.luau` | turns the imported models into ready weapon Tools |
+
+Previews: ![Pistol](../assets/forma/previews/Pistol.png) ![Rifle](../assets/forma/previews/Rifle.png)
+![Shotgun](../assets/forma/previews/Shotgun.png) ![Crossbow](../assets/forma/previews/Crossbow.png)
+
+## Put them in the game (once, ~3 minutes)
+
+1. Connect Rojo (so `WeaponModelSetup` exists). Do this in **edit mode**, not while playing.
+2. **Home → Import 3D** → pick `assets/forma/Pistol.glb` → **Import**. Repeat for `Rifle.glb`,
+   `Shotgun.glb`, `Crossbow.glb`. Each one appears in **Workspace** as a Model named `Pistol`,
+   `Rifle`, … (keep those names). The default import settings are fine.
+3. **View → Command Bar**, paste, Enter:
+   ```lua
+   require(game.ServerScriptService.Server.Dev.WeaponModelSetup).setup()
+   ```
+   Output should say `Pistol: ready …` for each gun. They're moved to **ServerStorage → WeaponModels**.
+4. **File → Save**. Press Play: you now hold the real guns instead of the block placeholders.
+
+What the setup does for you: scales each gun to the right size (so import units don't matter), gives
+every part a real Roblox material and colour (steel, polymer, olive furniture, wood, brass bead…),
+places the invisible **Handle** at the grip facing along the barrel, and adds the **Muzzle**
+attachment at the barrel tip (muzzle flash + tracers start there). Running it again replaces them.
+
+**If a gun sits wrong in the hand:** select `ServerStorage → WeaponModels → <gun>` and adjust its
+`Grip` property (or use the free *Tool Grip Editor* plugin). Re-running the setup resets it.
+
+## Changing a model
+
+Edit the `.forma` script, then re-export (needs the Forma tool; one-time build with Rust):
+
+```bash
+git clone https://github.com/wrong-nebula/forma && cd forma && cargo build --release -p forma-cli
+cd <this project>/assets/forma
+<path-to-forma>/target/release/forma eval --scene --out Rifle.glb --render previews/Rifle.png Rifle.forma
+```
+
+Script basics: `box(sx, sy, sz, at=(x,y,z), rot=(rx,ry,rz))`, `cyl(r, h, axis=y, at=…)`, then pipes:
+`| bevel(vertical, 0.03)`, `| cut(box(…), at=…)`, `| add(…)`, `| mat("name", color=(r,g,b))`.
+Units are studs; **+Y is the barrel direction, +Z is up**. Every name (`slide = …`) becomes a part;
+if you add a new part, also give it a look in `WeaponModelSetup.luau` (`parts = { name = "steel" }`).
+Keep the `GripPoint` and `MuzzlePoint` markers.
+
+The guns have generic, original names and designs (style guide: real-world *types*, no brands).
