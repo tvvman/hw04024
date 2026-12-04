@@ -38,6 +38,7 @@ local GameConfig = {
 	Spawn = {
 		RandomRadius = 420,
 		StudioRandomRadius = 25, -- stay near the shooting range while testing
+		ProtectionSeconds = 30, -- "PROTECTED" after spawning (ends early when you shoot)
 	},
 
 	-- Sprint, crouch and sliding (MovementService decides; studs per second, players walk at 16)
@@ -45,6 +46,8 @@ local GameConfig = {
 		WalkSpeed = 16,
 		SprintSpeed = 24, -- hold Shift / L3
 		CrouchSpeed = 8, -- C or Ctrl / B (toggle)
+		ProneSpeed = 3.5, -- X / Y: lay down (toggle)
+		ProneHipHeight = 0.12,
 		-- Slide: crouch while sprinting. You shoot forward along the ground, slow down, end up crouched.
 		SlideSpeed = 40, -- speed at the start of the slide
 		SlideDuration = 0.8, -- seconds

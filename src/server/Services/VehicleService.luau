@@ -143,7 +143,7 @@ local function seatPrompt(vehicle: Vehicle, seat: Seat, action: string)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = action
 	prompt.ObjectText = vehicle.def.displayName
-	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false

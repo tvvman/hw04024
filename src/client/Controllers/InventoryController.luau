@@ -295,7 +295,7 @@ local function openMenu(item: any, location: Location, at: Vector2)
 		for _, other in snapshot.pockets.items do
 			table.insert(carried, other)
 		end
-		for slotIndex = 1, 5 do
+		for slotIndex = 1, 7 do
 			local other = snapshot.hotbar[slotIndex]
 			if other then
 				table.insert(carried, other)
@@ -837,7 +837,7 @@ local function build()
 	local slotRow = frame({ LayoutOrder = 3, Size = UDim2.new(1, 0, 0, CELL + 18), Parent = equipContent })
 	local rowLayout = list(slotRow, Enum.FillDirection.Horizontal, 6)
 	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	for slot = 1, 5 do
+	for slot = 1, 7 do
 		local slotFrame = Theme.panel({
 			Name = "Slot" .. slot,
 			LayoutOrder = slot,

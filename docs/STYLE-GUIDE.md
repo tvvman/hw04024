@@ -397,3 +397,25 @@ pixel style instead of the realistic look below. Not yet: prison, warehouse, rai
 
 - Free Creator Store models: delete every Script/LocalScript inside before use (backdoor risk).
   See docs/04-CREATOR-STORE-MODELS.md.
+
+## 30. Notes from the owner's latest screenshots (snowy suburb, house interior)
+
+- **Starter quests** panel top right: "STARTER QUESTS 0/4": Find food or water, Explore a nearby
+  location, Kill a zombie, Find a backpack; under it the nearest place + distance ("Gas Station - 123 M");
+  a reward strip "REWARD IN 4 QUESTS: FREE STARTER PACK" with item icons. ⏳
+- **Key bar** above the hotbar, one box per key: L-SHIFT Sprint (Hold), C Crouch, X Lay Down,
+  L-ALT/V Perspective, M Map, TAB Inventory. ✅
+- **Hotbar:** 7 numbered slots, dark diagonal-striped, selected one outlined white; slot 7 = flashlight /
+  radio with a red dot. 7 slots ✅, striped look + flashlight ⏳
+- **Bottom left:** hunger (stomach), thirst (drop), health (heart) icons over one bar; a class line
+  ("MEDIC T1 · HEAL 350 HP · 0/350"). Survival bars ⏳, classes ⏳
+- **Nearest place marker** in the world: house icon + "Gas Station - 117 M" floating over it. ⏳
+- **"PROTECTED"** with a shield in the middle after spawning. ✅ (30 s, ends when you shoot)
+- **Lay down** (prone) on X. ✅
+- **Interaction:** "[E] Search" small key box next to the object. ✅ E is the interaction key now.
+- **Houses:** white/grey walls, dark wood floors, kitchen with fridge, stove with burners, sink, microwave,
+  wall cabinets, a tiled kitchen floor, dining table + chairs, windows with frames and crossbars, doors
+  with glass panes, bookshelves full of books, small wall shelves. ⏳ (more detail pass)
+- **Outside:** snowy suburb, siding houses, wooden power poles with wires along the road, pines,
+  sidewalks. Power poles ⏳
+- Zombies in plaid shirts / camo, arms forward. ✅ (reach pose)

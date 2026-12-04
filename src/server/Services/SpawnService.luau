@@ -101,6 +101,14 @@ local function spawnAt(player: Player, position: Vector3)
 	diedAt[player] = nil
 	player:LoadCharacter()
 	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		-- spawn protection: nobody can hurt you for a while (it ends early when you shoot)
+		humanoid:SetAttribute(
+			"ProtectedUntil",
+			workspace:GetServerTimeNow() + GameConfig.Spawn.ProtectionSeconds
+		)
+	end
 	if character then
 		character:PivotTo(
 			CFrame.new(position + Vector3.new(0, 3.5, 0))

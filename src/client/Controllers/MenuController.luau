@@ -580,6 +580,8 @@ local BLOCKED_KEYS: { Enum.KeyCode | Enum.UserInputType } = {
 	Enum.KeyCode.Three,
 	Enum.KeyCode.Four,
 	Enum.KeyCode.Five,
+	Enum.KeyCode.Six,
+	Enum.KeyCode.Seven,
 	Enum.KeyCode.Thumbstick1,
 	Enum.KeyCode.ButtonX,
 	Enum.KeyCode.ButtonY,

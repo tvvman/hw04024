@@ -97,7 +97,7 @@ function BannerService.place(info: BannerInfo, position: Vector3)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Tear down"
 	prompt.ObjectText = info.name .. " banner"
-	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 	prompt.HoldDuration = Config.BannerTearDownSeconds
 	prompt.MaxActivationDistance = 8

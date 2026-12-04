@@ -25,7 +25,7 @@ local LETTERS =
 local HudController = {}
 
 local gui: ScreenGui
-local hintsLabel: TextLabel
+local hintsLabel: Frame
 local compassStrip: Frame
 -- markers on the compass pointing at places in the world (pings, later: banner, map markers)
 local compassMarkers: { [string]: { position: Vector3, frame: Frame } } = {}
@@ -160,23 +160,80 @@ local function buildStats()
 	end)
 end
 
+-- the key bar above the hotbar: [L-SHIFT] Sprint (Hold)  [C] Crouch  [X] Lay Down ...
+local KEYBOARD_HINTS = {
+	{ "L-SHIFT", "Sprint (Hold)" },
+	{ "C", "Crouch" },
+	{ "X", "Lay Down" },
+	{ "V", "Perspective" },
+	{ "M", "Map" },
+	{ "TAB", "Inventory" },
+	{ "G", "Ping" },
+}
+local PAD_HINTS = {
+	{ "L3", "Sprint" },
+	{ "B", "Crouch" },
+	{ "Y", "Lay Down" },
+	{ "R3", "Perspective" },
+	{ "D-DOWN", "Map" },
+	{ "BACK", "Inventory" },
+	{ "D-UP", "Ping" },
+}
+
 local function refreshHints()
+	for _, child in hintsLabel:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
 	local pad = UserInputService:GetLastInputType().Name:find("Gamepad") ~= nil
-	hintsLabel.Text = if pad
-		then "[Back] Inventory    [R3] Perspective    [L2+R2] Fight    [X] Reload    [L1/R1] Switch item    [D-Up] Ping    [D-Down] Map    [L3] Sprint    [B] Crouch"
-		else "[TAB] Inventory    [Z] ShiftLock    [V] Perspective    [RMB+LMB] Fight    [R] Reload    [1-5] Hotbar    [G] Ping    [M] Map    [Shift] Sprint    [C] Crouch"
+	for index, hint in (if pad then PAD_HINTS else KEYBOARD_HINTS) do
+		local box = Theme.panel({
+			LayoutOrder = index,
+			Size = UDim2.fromOffset(0, 26),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Parent = hintsLabel,
+		})
+		local row = Instance.new("UIListLayout")
+		row.FillDirection = Enum.FillDirection.Horizontal
+		row.VerticalAlignment = Enum.VerticalAlignment.Center
+		row.Padding = UDim.new(0, 8)
+		row.Parent = box
+		local padding = Instance.new("UIPadding")
+		padding.PaddingRight = UDim.new(0, 10)
+		padding.Parent = box
+		local key = Theme.label(hint[1], 11, {
+			LayoutOrder = 1,
+			Size = UDim2.fromOffset(0, 26),
+			AutomaticSize = Enum.AutomaticSize.X,
+			FontFace = Theme.Fonts.Bold,
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Colors.PanelLight,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Parent = box,
+		})
+		local keyPadding = Instance.new("UIPadding")
+		keyPadding.PaddingLeft = UDim.new(0, 7)
+		keyPadding.PaddingRight = UDim.new(0, 7)
+		keyPadding.Parent = key
+		Theme.label(hint[2], 12, { LayoutOrder = 2, TextColor3 = Colors.TextDim, Parent = box })
+	end
 end
 
 local function buildHints()
-	hintsLabel = Theme.label("", 11, {
+	hintsLabel = frame({
 		Name = "KeyHints",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -8),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextColor3 = Colors.TextDim,
-		FontFace = Theme.Fonts.Regular,
+		Position = UDim2.new(0.5, 0, 1, -(Theme.Layout.HotbarBottom + Theme.Layout.HotbarSlot + 12)),
+		Size = UDim2.fromOffset(0, 26),
+		AutomaticSize = Enum.AutomaticSize.X,
 		Parent = gui,
 	})
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.Padding = UDim.new(0, 4)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = hintsLabel
 	refreshHints()
 	UserInputService.LastInputTypeChanged:Connect(refreshHints)
 	hintsLabel.Visible = Settings.get("KeyHints")

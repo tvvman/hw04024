@@ -30,6 +30,7 @@ local SLIDE_SPEED_TOLERANCE = 0.6 -- the server sees your speed a little late: a
 type State = {
 	sprint: boolean,
 	crouch: boolean,
+	prone: boolean,
 	slideUntil: number,
 	nextSlide: number,
 	slideId: number,
@@ -53,6 +54,8 @@ end
 local function stanceOf(state: State): string
 	if os.clock() < state.slideUntil then
 		return "Slide"
+	elseif state.prone then
+		return "Prone"
 	elseif state.crouch then
 		return "Crouch"
 	elseif state.sprint then
@@ -71,6 +74,7 @@ local function apply(player: Player)
 	humanoid.WalkSpeed = if stance == "Sprint"
 		then Config.SprintSpeed
 		elseif stance == "Walk" then Config.WalkSpeed
+		elseif stance == "Prone" then Config.ProneSpeed
 		else Config.CrouchSpeed
 	local character = humanoid.Parent :: Model
 	if character:GetAttribute("Stance") ~= stance then
@@ -132,15 +136,23 @@ local function onAction(player: Player, action: string, on: boolean?)
 		-- the slide finishes on its own; a jump on the client ends it early and sends Crouch/Sprint
 		state.slideUntil = 0
 	end
-	if action == "Sprint" then
+	if action == "Prone" then
+		state.prone = on == true
+		if state.prone then
+			state.sprint = false
+			state.crouch = false
+		end
+	elseif action == "Sprint" then
 		state.sprint = on == true
 		if state.sprint then
 			state.crouch = false -- sprinting stands you up
+			state.prone = false
 		end
 	elseif action == "Crouch" then
 		state.crouch = on == true
 		if state.crouch then
 			state.sprint = false
+			state.prone = false
 		end
 	end
 	apply(player)
@@ -161,8 +173,15 @@ function MovementService.stance(player: Player): string
 end
 
 local function onPlayerAdded(player: Player)
-	states[player] =
-		{ sprint = false, crouch = false, slideUntil = 0, nextSlide = 0, slideId = 0, fastUntil = 0 }
+	states[player] = {
+		sprint = false,
+		crouch = false,
+		prone = false,
+		slideUntil = 0,
+		nextSlide = 0,
+		slideId = 0,
+		fastUntil = 0,
+	}
 	player.CharacterAdded:Connect(function(character)
 		local state = states[player]
 		if not state then
@@ -170,6 +189,7 @@ local function onPlayerAdded(player: Player)
 		end
 		state.sprint = false
 		state.crouch = false
+		state.prone = false
 		state.slideUntil = 0
 		character:WaitForChild("Humanoid", 10)
 		apply(player)
@@ -182,7 +202,7 @@ function MovementService.init()
 		rate = 10, -- key mashing must not count as spam
 		burst = 20,
 		args = {
-			Guard.Check.enum({ "Sprint", "Crouch", "Slide" }),
+			Guard.Check.enum({ "Sprint", "Crouch", "Slide", "Prone" }),
 			Guard.Check.optional(Guard.Check.boolean()),
 		},
 	}, onAction)

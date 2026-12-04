@@ -31,7 +31,7 @@ local DataService = require(Server.Services.DataService)
 local LootService = require(Server.Services.LootService)
 
 local POCKETS_CAPACITY = 20
-local HOTBAR_SIZE = 5
+local HOTBAR_SIZE = 7
 local GROUND_RADIUS = 10
 local AUTOSAVE_INTERVAL = 90
 

@@ -21,8 +21,16 @@ local player = Players.LocalPlayer
 local Colors = Theme.Colors
 local Layout = Theme.Layout
 
-local SLOT_COUNT = 5
-local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five }
+local SLOT_COUNT = 7
+local KEYS = {
+	Enum.KeyCode.One,
+	Enum.KeyCode.Two,
+	Enum.KeyCode.Three,
+	Enum.KeyCode.Four,
+	Enum.KeyCode.Five,
+	Enum.KeyCode.Six,
+	Enum.KeyCode.Seven,
+}
 
 type Slot = { frame: Frame, stroke: UIStroke, name: TextLabel, icon: ImageLabel, tool: Tool? }
 

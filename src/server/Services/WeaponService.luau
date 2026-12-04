@@ -300,6 +300,11 @@ local function onFire(player: Player, origin: Vector3, direction: Vector3, claim
 	end
 
 	setMag(tool, state, state.mag - 1)
+	-- shooting ends your spawn protection
+	local shooterHumanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if shooterHumanoid then
+		shooterHumanoid:SetAttribute("ProtectedUntil", nil)
+	end
 	-- zombies hear it (a suppressor makes it much quieter)
 	local muzzleId = tool:GetAttribute("Att_Muzzle")
 	local muzzleDef = type(muzzleId) == "string" and Attachments.get(muzzleId)

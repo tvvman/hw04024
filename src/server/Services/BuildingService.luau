@@ -54,7 +54,7 @@ local function prompt(parent: Instance, action: string, object: string, hold: nu
 	local p = Instance.new("ProximityPrompt")
 	p.ActionText = action
 	p.ObjectText = object
-	p.KeyboardKeyCode = Enum.KeyCode.F
+	p.KeyboardKeyCode = Enum.KeyCode.E
 	p.GamepadKeyCode = Enum.KeyCode.ButtonX
 	p.HoldDuration = hold
 	p.MaxActivationDistance = 7

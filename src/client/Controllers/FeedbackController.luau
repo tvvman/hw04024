@@ -29,6 +29,7 @@ local edges: { Frame } = {}
 local grade: ColorCorrectionEffect
 local arcHolder: Frame
 local outline: Highlight
+local protectedLabel: TextLabel
 local lastHealth = 100
 
 local function vignette(strength: number)
@@ -152,6 +153,16 @@ function FeedbackController.init()
 	outline.Enabled = false
 	outline.Parent = gui
 
+	-- spawn protection: "PROTECTED" in the middle of the screen while it lasts
+	protectedLabel = Theme.label("PROTECTED", 14, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.42),
+		TextColor3 = Theme.Colors.TextDim,
+		TextStrokeTransparency = 0.6,
+		Visible = false,
+		Parent = gui,
+	})
+
 	if player.Character then
 		task.spawn(onCharacter, player.Character)
 	end
@@ -164,6 +175,13 @@ function FeedbackController.init()
 			return
 		end
 		elapsed = 0
+		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		local protectedUntil = humanoid and humanoid:GetAttribute("ProtectedUntil") :: number?
+		local left = if protectedUntil then protectedUntil - workspace:GetServerTimeNow() else 0
+		protectedLabel.Visible = left > 0
+		if left > 0 then
+			protectedLabel.Text = string.format("PROTECTED  %ds", math.ceil(left))
+		end
 		local target = nearestLoot()
 		outline.Adornee = target
 		outline.Enabled = target ~= nil

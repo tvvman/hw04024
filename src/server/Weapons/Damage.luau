@@ -44,6 +44,10 @@ function Damage.apply(
 	if humanoid.Health <= 0 or amount <= 0 then
 		return 0, false
 	end
+	local protectedUntil = humanoid:GetAttribute("ProtectedUntil") :: number?
+	if protectedUntil and workspace:GetServerTimeNow() < protectedUntil then
+		return 0, false -- spawn protection
+	end
 
 	-- "creator" tag: the standard Roblox way to remember the last attacker (kill feed, stats).
 	local tag = humanoid:FindFirstChild("creator")
@@ -74,6 +78,10 @@ end
 function Damage.applyEnvironment(humanoid: Humanoid, amount: number, cause: string): (number, boolean)
 	if humanoid.Health <= 0 or amount <= 0 then
 		return 0, false
+	end
+	local protectedUntil = humanoid:GetAttribute("ProtectedUntil") :: number?
+	if protectedUntil and workspace:GetServerTimeNow() < protectedUntil then
+		return 0, false -- spawn protection
 	end
 	humanoid:SetAttribute("LastDamageCause", cause)
 	humanoid:SetAttribute("CombatAt", os.clock())

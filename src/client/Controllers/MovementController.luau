@@ -33,6 +33,12 @@ local MovementController = {}
 
 -- built-in poses (rotation of each R15 joint, about its sideways axis)
 local POSES: { [string]: { [string]: CFrame } } = {
+	Prone = {
+		Root = CFrame.Angles(rad(-82), 0, 0), -- lying face down
+		Waist = CFrame.Angles(rad(12), 0, 0), -- head up to look forward
+		LeftHip = CFrame.Angles(rad(-6), 0, rad(6)),
+		RightHip = CFrame.Angles(rad(-6), 0, rad(-6)),
+	},
 	Crouch = {
 		Waist = CFrame.Angles(rad(-15), 0, 0), -- lean forward a little
 		LeftHip = CFrame.Angles(rad(70), 0, 0), -- thighs forward
@@ -70,7 +76,8 @@ type Pose = { weight: number, stance: string, motors: { [string]: Motor6D }?, du
 local sprintHeld = false
 local padSprint = false
 local crouched = false
-local sent = { Sprint = false, Crouch = false } -- what the server believes
+local prone = false
+local sent = { Sprint = false, Crouch = false, Prone = false } -- what the server believes
 local nextSlide = 0
 local slide: Slide? = nil
 local localStance = "Walk" -- my own stance, predicted (the server's attribute arrives a bit later)
@@ -108,11 +115,13 @@ local function sync()
 	end
 	local sprint = (sprintHeld or padSprint)
 		and not crouched
+		and not prone
 		and not humanoid.Sit
 		and not CameraController.isAiming()
+	send("Prone", prone)
 	send("Crouch", crouched) -- stand up first, then sprint (the server applies them in order)
 	send("Sprint", sprint)
-	localStance = if crouched then "Crouch" elseif sprint then "Sprint" else "Walk"
+	localStance = if prone then "Prone" elseif crouched then "Crouch" elseif sprint then "Sprint" else "Walk"
 end
 
 local function canSlide(humanoid: Humanoid, root: BasePart): boolean
@@ -217,6 +226,7 @@ local function updateHipHeight(dt: number, humanoid: Humanoid)
 	local factor = if localStance == "Slide"
 		then Config.SlideHipHeight
 		elseif localStance == "Crouch" then Config.CrouchHipHeight
+		elseif localStance == "Prone" then Config.ProneHipHeight
 		else 1
 	local target = defaultHipHeight * factor
 	if math.abs(humanoid.HipHeight - target) > 0.01 then
@@ -326,7 +336,7 @@ local function updatePoses(dt: number)
 		local pose = poseFor(character)
 		updateDust(pose, character, stance == "Slide")
 
-		local posed = stance == "Crouch" or stance == "Slide"
+		local posed = stance == "Crouch" or stance == "Slide" or stance == "Prone"
 		if posed and Effects.Animations[stance :: string] ~= "" then
 			posed = false -- an uploaded animation does it
 		end
@@ -350,6 +360,7 @@ end
 local function onCharacter(character: Model)
 	slide = nil -- its parts went with the old character
 	crouched = false
+	prone = false
 	padSprint = false
 	sent.Sprint = false
 	sent.Crouch = false
@@ -371,14 +382,16 @@ local function onSprint(_, state: Enum.UserInputState, input: InputObject)
 	if input.KeyCode == Enum.KeyCode.ButtonL3 then
 		if state == Enum.UserInputState.Begin then
 			padSprint = not padSprint
-			if padSprint and crouched and not slide then
+			if padSprint and (crouched or prone) and not slide then
 				crouched = false -- sprinting stands you up
+				prone = false
 			end
 		end
 	else
 		sprintHeld = state == Enum.UserInputState.Begin
-		if sprintHeld and crouched and not slide then
+		if sprintHeld and (crouched or prone) and not slide then
 			crouched = false
+			prone = false
 		end
 	end
 	sync()
@@ -393,7 +406,10 @@ local function onCrouch(_, state: Enum.UserInputState)
 	if slide then
 		return Enum.ContextActionResult.Sink
 	end
-	if crouched then
+	if prone then
+		prone = false
+		crouched = true -- from lying down you get up to a crouch
+	elseif crouched then
 		crouched = false
 	elseif canSlide(humanoid, root) then
 		startSlide(humanoid, root)
@@ -405,7 +421,19 @@ local function onCrouch(_, state: Enum.UserInputState)
 	return Enum.ContextActionResult.Sink
 end
 
+local function onProne(_, state: Enum.UserInputState)
+	local humanoid = body()
+	if state ~= Enum.UserInputState.Begin or not humanoid or humanoid.Sit or slide then
+		return Enum.ContextActionResult.Pass
+	end
+	prone = not prone
+	crouched = false
+	sync()
+	return Enum.ContextActionResult.Sink
+end
+
 function MovementController.init()
+	ContextActionService:BindAction("HC_Prone", onProne, false, Enum.KeyCode.X, Enum.KeyCode.ButtonY)
 	ContextActionService:BindAction(
 		"HC_Sprint",
 		onSprint,
@@ -425,8 +453,9 @@ function MovementController.init()
 	UserInputService.JumpRequest:Connect(function()
 		if slide then
 			endSlide(true)
-		elseif crouched then
+		elseif crouched or prone then
 			crouched = false
+			prone = false
 			sync()
 		end
 	end)

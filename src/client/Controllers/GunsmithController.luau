@@ -65,7 +65,7 @@ local function carried(): { any }
 	if not snapshot then
 		return list
 	end
-	for slot = 1, 5 do
+	for slot = 1, 7 do
 		local item = snapshot.hotbar[slot]
 		if item then
 			table.insert(list, item)
