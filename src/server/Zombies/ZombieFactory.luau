@@ -83,6 +83,207 @@ local function buildVariant(): Model?
 	return model
 end
 
+-- Realistic rotten look (style guide section 0): blotchy grey-green skin per body part, torn and
+-- stained clothes of a few kinds of people, sunken eyes, a bloody mouth, a hunched pose.
+local KINDS = { "Civilian", "Civilian", "Civilian", "Worker", "Hiker", "Soldier", "Patient" }
+local rgb = Color3.fromRGB
+local ROT =
+	{ rgb(122, 128, 112), rgb(110, 116, 104), rgb(134, 132, 118), rgb(100, 108, 98), rgb(118, 112, 100) }
+local BLOOD = rgb(74, 22, 20)
+
+local function decorate(model: Model)
+	local function bodyPart(name: string): BasePart?
+		local found = model:FindFirstChild(name)
+		return if found and found:IsA("BasePart") then found else nil
+	end
+	local function add(
+		body: BasePart,
+		name: string,
+		size: Vector3,
+		offset: CFrame,
+		color: Color3,
+		material: Enum.Material?
+	)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.Color = color
+		p.Material = material or Enum.Material.Fabric
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.CFrame = body.CFrame * offset
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = body, p
+		weld.Parent = p
+		p.Parent = model
+	end
+	local head, upper, lower = bodyPart("Head"), bodyPart("UpperTorso"), bodyPart("LowerTorso")
+	if not (head and upper and lower) then
+		return
+	end
+	local kind = pick(KINDS)
+	local skin = pick(ROT)
+	local shirt = pick(Config.ShirtColors)
+	local pants = pick(Config.PantsColors)
+	if kind == "Worker" then
+		shirt = rgb(150, 96, 50) -- faded hi-vis orange
+	elseif kind == "Soldier" then
+		shirt, pants = rgb(70, 74, 54), rgb(64, 66, 50)
+	elseif kind == "Patient" then
+		shirt, pants = rgb(138, 156, 164), rgb(138, 156, 164)
+	end
+	local function skinOf(): Color3
+		return skin:Lerp(rgb(80, 90, 70), rng:NextNumber(0, 0.25))
+	end
+	for _, name in { "Head", "LeftHand", "RightHand" } do
+		local p = bodyPart(name)
+		if p then
+			p.Color, p.Material = skinOf(), Enum.Material.SmoothPlastic
+		end
+	end
+	-- sleeves: sometimes torn off, showing the arm
+	for _, side in { "Left", "Right" } do
+		local torn = rng:NextNumber() < 0.45
+		for _, piece in { "UpperArm", "LowerArm" } do
+			local p = bodyPart(side .. piece)
+			if p then
+				local bare = torn and (piece == "LowerArm" or rng:NextNumber() < 0.5)
+				p.Color = if bare then skinOf() else shirt
+				p.Material = if bare then Enum.Material.SmoothPlastic else Enum.Material.Fabric
+			end
+		end
+	end
+	upper.Color, upper.Material = shirt, Enum.Material.Fabric
+	lower.Color = pants
+	for _, name in { "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg" } do
+		local p = bodyPart(name)
+		if p then
+			p.Color, p.Material = pants:Lerp(rgb(40, 34, 28), rng:NextNumber(0, 0.3)), Enum.Material.Fabric
+		end
+	end
+	for _, name in { "LeftFoot", "RightFoot" } do
+		local p = bodyPart(name)
+		if p then
+			p.Color, p.Material = rgb(38, 32, 28), Enum.Material.Leather
+		end
+	end
+
+	local hs, ts = head.Size, upper.Size
+	-- sunken eyes + bloody mouth
+	for _, x in { -0.22, 0.22 } do
+		add(
+			head,
+			"EyeSocket",
+			Vector3.new(0.24, 0.16, 0.05),
+			CFrame.new(x, hs.Y * 0.1, -hs.Z / 2 - 0.01),
+			rgb(26, 22, 20),
+			Enum.Material.SmoothPlastic
+		)
+	end
+	add(
+		head,
+		"Mouth",
+		Vector3.new(0.4, 0.14, 0.05),
+		CFrame.new(0, -hs.Y * 0.25, -hs.Z / 2 - 0.01),
+		BLOOD,
+		Enum.Material.SmoothPlastic
+	)
+	if rng:NextNumber() < 0.6 then
+		add(
+			head,
+			"HairPatch",
+			Vector3.new(hs.X * 0.7, 0.12, hs.Z * 0.6),
+			CFrame.new(rng:NextNumber(-0.15, 0.15), hs.Y / 2, 0),
+			rgb(40, 36, 30),
+			Enum.Material.SmoothPlastic
+		)
+	end
+	-- blood and dirt on the clothes
+	for _ = 1, rng:NextInteger(1, 3) do
+		add(
+			upper,
+			"Blood",
+			Vector3.new(rng:NextNumber(0.3, 0.8), rng:NextNumber(0.3, 0.9), 0.04),
+			CFrame.new(rng:NextNumber(-0.5, 0.5), rng:NextNumber(-0.5, 0.4), -ts.Z / 2 - 0.02),
+			BLOOD,
+			Enum.Material.SmoothPlastic
+		)
+	end
+	add(
+		upper,
+		"TornHem",
+		Vector3.new(ts.X * 0.5, 0.3, 0.06),
+		CFrame.new(rng:NextNumber(-0.3, 0.3), -ts.Y / 2 - 0.1, -ts.Z / 2 - 0.01)
+			* CFrame.Angles(0, 0, math.rad(rng:NextNumber(-15, 15))),
+		shirt:Lerp(rgb(20, 18, 16), 0.3)
+	)
+
+	-- what kind of person they were
+	if kind == "Worker" then
+		add(
+			upper,
+			"HiVis",
+			Vector3.new(ts.X + 0.06, ts.Y * 0.8, ts.Z + 0.06),
+			CFrame.new(0, 0, 0),
+			rgb(170, 160, 60)
+		)
+		add(
+			head,
+			"HardHat",
+			Vector3.new(hs.X + 0.2, 0.45, hs.Z + 0.2),
+			CFrame.new(0, hs.Y / 2 + 0.1, 0),
+			rgb(170, 140, 40),
+			Enum.Material.SmoothPlastic
+		)
+	elseif kind == "Hiker" then
+		add(
+			upper,
+			"Pack",
+			Vector3.new(ts.X * 0.8, ts.Y * 0.9, 0.55),
+			CFrame.new(0, 0, ts.Z / 2 + 0.3),
+			rgb(70, 80, 60)
+		)
+	elseif kind == "Soldier" then
+		add(
+			head,
+			"Helmet",
+			Vector3.new(hs.X + 0.22, 0.55, hs.Z + 0.22),
+			CFrame.new(0, hs.Y / 2 + 0.05, 0.05),
+			rgb(66, 70, 52),
+			Enum.Material.SmoothPlastic
+		)
+		add(
+			upper,
+			"Vest",
+			Vector3.new(ts.X * 0.9, ts.Y * 0.8, 0.3),
+			CFrame.new(0, 0, -ts.Z / 2 - 0.12),
+			rgb(60, 64, 48)
+		)
+	elseif kind == "Patient" then
+		add(
+			lower,
+			"Gown",
+			Vector3.new(lower.Size.X + 0.1, 1.0, lower.Size.Z + 0.1),
+			CFrame.new(0, -0.35, 0),
+			rgb(138, 156, 164)
+		)
+	end
+
+	-- hunched: lean forward at the waist, head hanging a little to one side
+	local waist = upper:FindFirstChild("Waist")
+	if waist and waist:IsA("Motor6D") then
+		waist.C0 = waist.C0 * CFrame.Angles(math.rad(-rng:NextNumber(10, 22)), 0, 0)
+	end
+	local neck = head:FindFirstChild("Neck")
+	if neck and neck:IsA("Motor6D") then
+		neck.C0 = neck.C0
+			* CFrame.Angles(math.rad(-rng:NextNumber(5, 15)), 0, math.rad(rng:NextNumber(-12, 12)))
+	end
+	model:SetAttribute("ZombieKind", kind)
+end
+
 -- Call once at server start (it takes a moment).
 function ZombieFactory.init()
 	local custom = ServerStorage:FindFirstChild("ZombieModels")
@@ -103,6 +304,7 @@ function ZombieFactory.init()
 		for _ = 1, Config.VariantCount do
 			local variant = buildVariant()
 			if variant then
+				decorate(variant)
 				table.insert(templates, variant)
 			end
 		end

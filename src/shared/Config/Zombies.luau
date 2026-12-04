@@ -56,7 +56,7 @@ return table.freeze({
 	ShirtTemplates = {},
 	PantsTemplates = {},
 	FaceTexture = "", -- optional decal id for a zombie face ("" = no face)
-	VariantCount = 6, -- different looks prepared at server start
+	VariantCount = 14, -- different looks prepared at server start
 
 	-- Roblox's own free "Zombie" animation pack. Replace with your own ids if you like.
 	Animations = {
