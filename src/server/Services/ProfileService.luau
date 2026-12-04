@@ -1,6 +1,7 @@
 --[[
 	ProfileService
-	Small per-player facts that aren't inventory: which faction you're in, how many lives you've had.
+	Small per-player facts that aren't inventory: which faction you're in, how many lives you've had,
+	your Settings screen choices.
 	Saved in its own DataStore; changes are written right away with UpdateAsync (always on the newest
 	data), so nothing gets overwritten by an old copy.
 ]]
@@ -8,7 +9,9 @@
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 
-export type Profile = { factionId: string?, lives: number }
+local PlayerSettings = require(game:GetService("ReplicatedStorage").Shared.Config.PlayerSettings)
+
+export type Profile = { factionId: string?, lives: number, settings: { [string]: any } }
 
 local ProfileService = {}
 
@@ -29,7 +32,7 @@ function ProfileService.get(player: Player): Profile
 	if cached then
 		return cached
 	end
-	local profile: Profile = { factionId = nil, lives = 0 }
+	local profile: Profile = { factionId = nil, lives = 0, settings = {} }
 	local dataStore = store
 	if dataStore then
 		local ok, data = pcall(function()
@@ -38,6 +41,7 @@ function ProfileService.get(player: Player): Profile
 		if ok and type(data) == "table" then
 			profile.factionId = if type(data.factionId) == "string" then data.factionId else nil
 			profile.lives = if type(data.lives) == "number" then data.lives else 0
+			profile.settings = PlayerSettings.clean(data.settings)
 		elseif not ok then
 			store = nil -- e.g. Studio without API access: keep profiles in memory only
 		end
@@ -62,9 +66,10 @@ function ProfileService.update(userId: number, change: (Profile) -> ())
 				local profile: Profile = {
 					factionId = if type(old) == "table" then old.factionId else nil,
 					lives = if type(old) == "table" and type(old.lives) == "number" then old.lives else 0,
+					settings = PlayerSettings.clean(if type(old) == "table" then old.settings else nil),
 				}
 				change(profile)
-				return { factionId = profile.factionId, lives = profile.lives }
+				return { factionId = profile.factionId, lives = profile.lives, settings = profile.settings }
 			end)
 		end)
 	end)

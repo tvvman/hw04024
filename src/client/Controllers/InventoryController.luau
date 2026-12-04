@@ -64,6 +64,7 @@ local pressed: Pressed? = nil
 local dragging = false
 local pages: { [string]: GuiObject } = {}
 local tabButtons: { [string]: { button: TextButton, underline: Frame } } = {}
+local tabActions: { [string]: () -> () } = {}
 local currentPage = "Inventory"
 local helpLine: TextLabel
 
@@ -581,6 +582,30 @@ function InventoryController.toggle()
 	setOpen(not isOpen, true)
 end
 
+function InventoryController.close()
+	if isOpen then
+		setOpen(false, true)
+	end
+end
+
+function InventoryController.isOpen(): boolean
+	return isOpen
+end
+
+-- The page a tab shows (the main menu borrows Faction / Settings from here).
+function InventoryController.getPage(name: string): GuiObject?
+	return pages[name]
+end
+
+-- A tab that does something instead of showing a page (e.g. "Main Menu").
+function InventoryController.setTabAction(name: string, action: () -> ())
+	tabActions[name] = action
+	local tab = tabButtons[name]
+	if tab then
+		tab.button.TextColor3 = Colors.TextDim
+	end
+end
+
 -- Other screens (Faction...) add their page here: a Frame placed like the inventory columns.
 function InventoryController.addPage(name: string, page: GuiObject)
 	page.Visible = false
@@ -603,7 +628,7 @@ function InventoryController.showPage(name: string)
 		tab.underline.Visible = active
 		tab.button.TextColor3 = if active
 			then Colors.Text
-			elseif pages[tabName] then Colors.TextDim
+			elseif pages[tabName] or tabActions[tabName] then Colors.TextDim
 			else Colors.Stroke
 		tab.button.FontFace = if active then Theme.Fonts.Medium else Theme.Fonts.Regular
 	end
@@ -723,7 +748,12 @@ local function build()
 		})
 		tabButtons[name] = { button = button, underline = underline }
 		button.Activated:Connect(function()
-			InventoryController.showPage(name)
+			local action = tabActions[name]
+			if action then
+				action()
+			else
+				InventoryController.showPage(name)
+			end
 		end)
 	end
 

@@ -7,7 +7,7 @@ Built **server-authoritative**: the client only *asks*, the server *decides*. Th
 
 1. Set up your tools once: **[docs/01-SETUP.md](docs/01-SETUP.md)** (Rojo, Studio plugin, Git, VS Code).
 2. In this folder run `rojo serve`, then in Studio click **Plugins → Rojo → Connect**.
-3. Press **Play**. In Studio you spawn with all 4 guns next to a shooting range.
+3. Press **Play**, then **PLAY GAME** in the main menu. In Studio you spawn with all 4 guns next to a shooting range.
 4. Build the test terrain once and learn the visuals: **[docs/03-VISUALS.md](docs/03-VISUALS.md)**.
 5. Test the gun system: **[docs/02-GUN-SYSTEM.md](docs/02-GUN-SYSTEM.md)**.
 6. Using models from the Creator Store: **[docs/04-CREATOR-STORE-MODELS.md](docs/04-CREATOR-STORE-MODELS.md)**. Read it before inserting any free model!
@@ -25,7 +25,11 @@ Built **server-authoritative**: the client only *asks*, the server *decides*. Th
 | First / third person | V | R3 |
 | Hotbar | 1-5 | L1 / R1 |
 | Ping a spot for your faction | G | D-pad up |
+| Island map | M | D-pad down |
 | Throw bottle / rock (in hand) | Left mouse | R2 |
+| Sprint | Hold Shift | L3 |
+| Crouch | C or Ctrl | B |
+| Slide | Sprint + C | Sprint + B |
 | Get in a vehicle | F at a seat | X |
 | Start / stop engine | Hold F | Hold Y |
 | Get out of a vehicle | X | B |
@@ -62,7 +66,10 @@ default.project.json   Rojo mapping + Lighting (Future, fog, colour grading, blo
 - [x] 4. Factions (custom ranks/permissions, banner respawns with cooldown): [docs/07-FACTIONS.md](docs/07-FACTIONS.md)
 - [x] 5. Team ping on G (faction-only): [docs/07-FACTIONS.md](docs/07-FACTIONS.md#team-ping-g)
 - [x] 6. Vehicles (car + motorcycle, fuel + Jerry Cans): [docs/09-VEHICLES.md](docs/09-VEHICLES.md)
-- [ ] 7. The island map
+- [x] Sprint, crouch and sliding: [docs/10-MOVEMENT.md](docs/10-MOVEMENT.md)
+- [x] Main menu, server browser, Settings, Friends, Report Player: [docs/11-MENUS.md](docs/11-MENUS.md)
+- [x] Buildings with loot, doors and fuel pumps: [docs/12-BUILDINGS.md](docs/12-BUILDINGS.md)
+- [x] 7. The island map + [M] map screen: [docs/13-ISLAND.md](docs/13-ISLAND.md)
 - [ ] Movement anti-cheat (speed / teleport / noclip) + admin tools (reports, flag log panel, Ban API)
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan and the original setting.

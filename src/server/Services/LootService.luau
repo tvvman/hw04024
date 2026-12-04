@@ -3,6 +3,8 @@
 	Where items live outside your inventory:
 	  Containers  crates, lockers, cabinets... any part/model tagged "LootContainer" in Studio
 	              (see docs/06-LOOT-INVENTORY.md). They fill from a loot table and refill later.
+	              Attributes: DisplayName, LootTable, Capacity, SearchTime (seconds to hold [F]).
+	              The prompt says "(empty)" once everything has been taken.
 	  Ground      items lying in the world: dropped by players, or spawned at parts tagged "LootSpawn".
 	  Bodies      dead players (everything they carried) and some dead zombies.
 
@@ -38,6 +40,7 @@ export type LootContainer = {
 	isBody: boolean,
 	lastLooted: number?,
 	viewers: { [Player]: boolean },
+	prompt: ProximityPrompt?,
 }
 
 type GroundItem = {
@@ -151,7 +154,8 @@ local function register(
 	name: string,
 	capacity: number,
 	lootTable: string?,
-	isBody: boolean
+	isBody: boolean,
+	searchTime: number?
 ): LootContainer
 	nextKey += 1
 	local container: LootContainer = {
@@ -166,7 +170,8 @@ local function register(
 	}
 	containers[container.key] = container
 
-	local prompt = makePrompt(anchor, "Search", name, if isBody then 0.6 else 0.3)
+	local prompt = makePrompt(anchor, "Search", name, searchTime or (if isBody then 0.6 else 0.3))
+	container.prompt = prompt
 	prompt.Triggered:Connect(function(player)
 		if openedCallback then
 			openedCallback(player, container)
@@ -179,6 +184,18 @@ local function register(
 	return container
 end
 
+-- "(empty)" on the prompt once everything is gone (nobody wastes time searching it again)
+local function refreshLabel(container: LootContainer)
+	local prompt = container.prompt
+	if not prompt then
+		return
+	end
+	local text = if #container.container.items == 0 then container.name .. "  (empty)" else container.name
+	if prompt.ObjectText ~= text then
+		prompt.ObjectText = text
+	end
+end
+
 local function fill(container: LootContainer)
 	table.clear(container.container.items)
 	if container.lootTable then
@@ -187,6 +204,7 @@ local function fill(container: LootContainer)
 		end
 	end
 	container.lastLooted = nil
+	refreshLabel(container)
 end
 
 local function setupTaggedContainer(instance: Instance)
@@ -197,7 +215,17 @@ local function setupTaggedContainer(instance: Instance)
 	local name = instance:GetAttribute("DisplayName") or instance.Name
 	local capacity = instance:GetAttribute("Capacity") or 12
 	local lootTable = instance:GetAttribute("LootTable") or "Residential"
-	fill(register(anchor, name, capacity, lootTable, false))
+	local searchTime = instance:GetAttribute("SearchTime")
+	fill(
+		register(
+			anchor,
+			name,
+			capacity,
+			lootTable,
+			false,
+			if type(searchTime) == "number" then searchTime else nil
+		)
+	)
 end
 
 function LootService.getContainer(key: string): LootContainer?
@@ -216,6 +244,7 @@ end
 -- Call after taking something out of a container (starts its refill timer).
 function LootService.markLooted(container: LootContainer)
 	container.lastLooted = os.clock()
+	refreshLabel(container)
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -470,6 +499,7 @@ function LootService.start()
 			local now = os.clock()
 			local respawn = RESPAWN_MINUTES * 60
 			for _, container in containers do
+				refreshLabel(container) -- items can also be put back in
 				if
 					not container.isBody
 					and container.lastLooted

@@ -160,4 +160,16 @@ function Theme.button(text: string, primary: boolean?, props: { [string]: any }?
 	return button
 end
 
+-- Marks a button as chosen (bright red border + white text) without fighting its hover colour.
+function Theme.setSelected(button: GuiButton, selected: boolean)
+	local stroke = button:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = if selected then Theme.Colors.AccentBright else Theme.Colors.Stroke
+		stroke.Thickness = if selected then 2 else 1
+	end
+	if button:IsA("TextButton") then
+		button.TextColor3 = if selected then Theme.Colors.Text else Theme.Colors.TextDim
+	end
+end
+
 return Theme

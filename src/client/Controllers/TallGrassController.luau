@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Effects = require(Shared.Config.Effects)
+local Settings = require(script.Parent.Parent.Settings)
 local Seasons = require(Shared.Config.Seasons)
 local SeasonController = require(script.Parent.SeasonController)
 local WeaponFx = require(script.Parent.WeaponFx)
@@ -208,10 +209,16 @@ function TallGrassController.init()
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 
+	Settings.onChanged("TallGrass", function(on)
+		if not on then
+			clearAll() -- the Settings screen turned grass off
+		end
+	end)
+
 	local elapsed = UPDATE_INTERVAL
 	RunService.Heartbeat:Connect(function(dt)
 		elapsed += dt
-		if elapsed < UPDATE_INTERVAL then
+		if elapsed < UPDATE_INTERVAL or not Settings.get("TallGrass") then
 			return
 		end
 		elapsed = 0

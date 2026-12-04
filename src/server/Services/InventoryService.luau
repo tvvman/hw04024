@@ -72,6 +72,24 @@ function InventoryService.changed(player: Player)
 	InventoryService.sync(player)
 end
 
+-- Everything the player carries (hotbar + pockets). The items can be edited in place: call
+-- InventoryService.changed(player) afterwards. Empty until the inventory has loaded.
+function InventoryService.items(player: Player): { Item }
+	local state = states[player]
+	local list = {}
+	if state and state.loaded then
+		for _, item in state.hotbar do
+			if item then
+				table.insert(list, item)
+			end
+		end
+		for _, item in state.pockets.items do
+			table.insert(list, item)
+		end
+	end
+	return list
+end
+
 -- WeaponService / ThrowableService tell us how to turn their items into Tools.
 function InventoryService.registerToolKind(category: string, kind: ToolKind)
 	toolKinds[category] = kind

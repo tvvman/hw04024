@@ -99,6 +99,11 @@ function FlagLog.count(player: Player, category: string): number
 end
 
 -- The newest `amount` flags, newest last.
+-- Every category this player has been flagged for, with counts (copy).
+function FlagLog.countsFor(player: Player): { [string]: number }
+	return table.clone(counts[player.UserId] or {})
+end
+
 function FlagLog.recent(amount: number): { Flag }
 	local result = {}
 	for i = math.max(1, #entries - amount + 1), #entries do

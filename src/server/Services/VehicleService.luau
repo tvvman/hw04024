@@ -353,7 +353,7 @@ function VehicleService.start()
 	end
 	CollectionService:GetInstanceAddedSignal("VehicleSpawn"):Connect(spawnAtMarker)
 
-	if RunService:IsStudio() then
+	if RunService:IsStudio() and not Workspace:GetAttribute("IslandMap") then
 		-- test vehicles next to the spawn (with some fuel so you can drive right away)
 		for index, vehicleId in { "Sedan", "Motorcycle" } do
 			local x = 30 + (index - 1) * 12

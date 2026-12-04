@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Effects = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.Effects)
+local Settings = require(script.Parent.Parent.Settings)
 
 local WeaponFx = {}
 
@@ -387,7 +388,7 @@ end
 -- Blood: called only for positions the server confirmed as body hits.
 function WeaponFx.blood(position: Vector3)
 	WeaponFx.playSound(Effects.Sounds.ImpactFlesh, position, 0.7, 0.1)
-	if not Effects.Blood then
+	if not Effects.Blood or not Settings.get("Blood") then
 		return
 	end
 

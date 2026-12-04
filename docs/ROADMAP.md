@@ -36,9 +36,10 @@ a river and a ring road make natural routes and ambush spots.
 5. ✅ **Team ping (G)**: visible to faction members only
 6. ✅ **Vehicles**: car + motorcycle, fuel + Jerry Cans, server speed/teleport checks, parked = anchored
    (still to do: damage/wrecks, running people over, engine sounds)
-7. **The island map**
+7. ✅ **The island map**: terrain, 10 places, roads, river, lake, forests, [M] map (docs/13-ISLAND.md)
 8. **Movement anti-cheat**: speed, teleport and noclip (inside walls) checks, rubber-band + flag
-9. **Admin tools**: report button, flag log panel, kick/ban with Roblox Ban API, whitelisted admin commands
+9. **Admin tools**: report button ✅ (TAB → Report Player, saved for admins), flag log panel,
+   kick/ban with Roblox Ban API, whitelisted admin commands
 
 ## From the style guide (docs/STYLE-GUIDE.md), not built yet
 
@@ -68,7 +69,8 @@ gas station/motel, rivers/lakes, sheriff cruisers, industrial zone, birch/pine f
 
 - **Pixel style** (see STYLE-GUIDE section 0): pixel UI font ✅, pixel texture pack + MaterialVariants ⏳,
   re-texture guns/vehicles ⏳.
-- **Sliding:** sprint + crouch = short slide (validated by the movement anti-cheat) ⏳.
+- **Sliding:** sprint + crouch = short slide ✅ (docs/10-MOVEMENT.md). The server allows each slide;
+  the movement anti-cheat will check speeds against `MovementService.maxSpeed` ⏳.
 
 ## Ideas for later (players ask for these)
 

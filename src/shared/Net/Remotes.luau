@@ -19,9 +19,13 @@ local DEFINITIONS: { [string]: string } = {
 	Throw = "RemoteEvent", -- (direction: Vector3) throw the bottle / rock in your hands
 	InventoryAction = "RemoteEvent", -- (action, itemUid?, target?, hotbarSlot?) move / drop / use / loot
 	FactionAction = "RemoteEvent", -- (action, a?, b?, c?) create / invite / kick / ranks / post / banner ...
-	SpawnRequest = "RemoteEvent", -- ("Banner" | "Random") after dying
+	SpawnRequest = "RemoteEvent", -- ("Play") from the main menu, ("Banner" | "Random") after dying
 	PingRequest = "RemoteEvent", -- (position) G: mark this spot for my faction
 	VehicleAction = "RemoteEvent", -- ("Engine") driver toggles the engine
+	MovementAction = "RemoteEvent", -- ("Sprint" | "Crouch", on) or ("Slide")
+	ServerAction = "RemoteEvent", -- ("List") / ("Join", jobId) / ("JoinFriend", userId) server browser
+	ReportPlayer = "RemoteEvent", -- (userId, reason, details)
+	SettingChange = "RemoteEvent", -- (key, value) Settings screen
 
 	-- server -> client (results / effects)
 	HitConfirm = "RemoteEvent", -- (damage: number, headshot: boolean, killed: boolean)
@@ -29,6 +33,7 @@ local DEFINITIONS: { [string]: string } = {
 	FactionSync = "RemoteEvent", -- (view) your faction (or invites if you have none)
 	FactionInvite = "RemoteEvent", -- (factionId, factionName, fromName) popup
 	FactionNotice = "RemoteEvent", -- (text) short feedback ("Name already taken", ...)
+	MenuSync = "RemoteEvent", -- ("Servers", list) / ("Profile", info) / ("Settings", table) / ("Notice", text)
 	DeathInfo = "RemoteEvent", -- (info) death screen: life #, cause, days survived, banner availability
 	PingFx = "RemoteEvent", -- (fromPlayer, position, seconds) a faction mate's ping
 	WeaponNotice = "RemoteEvent", -- (notice: string)

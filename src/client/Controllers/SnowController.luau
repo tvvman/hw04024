@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Effects = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.Effects)
+local Settings = require(script.Parent.Parent.Settings)
 local SeasonController = require(script.Parent.SeasonController)
 
 local AREA = 110 -- studs: size of the snowing square around the camera
@@ -64,7 +65,7 @@ function SnowController.init()
 	local seasonSnow = false
 	SeasonController.observe(function(season)
 		seasonSnow = season.snowfall
-		flakes.Enabled = seasonSnow
+		flakes.Enabled = seasonSnow and Settings.get("Snow")
 	end)
 
 	local sinceCheck = ROOF_CHECK_INTERVAL
@@ -83,7 +84,7 @@ function SnowController.init()
 			end
 			params.FilterDescendantsInstances = ignore
 			local roof = Workspace:Raycast(position, Vector3.new(0, 60, 0), params)
-			flakes.Enabled = seasonSnow and roof == nil
+			flakes.Enabled = seasonSnow and roof == nil and Settings.get("Snow")
 		end
 	end)
 end

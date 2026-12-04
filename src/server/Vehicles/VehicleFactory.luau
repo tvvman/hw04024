@@ -27,7 +27,14 @@ local PAINTS = {
 type Builder = {
 	model: Model,
 	chassis: Part,
-	part: (name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material) -> Part,
+	part: (
+		name: string,
+		size: Vector3,
+		offset: CFrame,
+		color: Color3,
+		material: Enum.Material,
+		className: string?
+	) -> BasePart,
 }
 
 local function newBuilder(name: string, chassisSize: Vector3): Builder
@@ -48,9 +55,10 @@ local function newBuilder(name: string, chassisSize: Vector3): Builder
 		size: Vector3,
 		offset: CFrame,
 		color: Color3,
-		material: Enum.Material
-	): Part
-		local p = Instance.new("Part")
+		material: Enum.Material,
+		className: string?
+	): BasePart
+		local p = Instance.new(className or "Part") :: BasePart
 		p.Name = partName
 		p.Size = size
 		p.CFrame = chassis.CFrame * offset
@@ -76,7 +84,7 @@ local function wheel(b: Builder, index: number, position: Vector3, radius: numbe
 		CFrame.new(position),
 		rgb(22, 22, 22),
 		M.Rubber
-	)
+	) :: Part
 	w.Shape = Enum.PartType.Cylinder -- round around X = the axle
 	w.CanCollide = false -- only collides while parked (VehicleService)
 	b.part(
@@ -131,30 +139,44 @@ local function buildSedan(def: Vehicles.VehicleDef): Model
 	local dark = rgb(26, 26, 27)
 	local glass = rgb(60, 70, 74)
 
-	b.part("Body", Vector3.new(6, 1.7, 11.4), CFrame.new(0, 0.6, 0), paint, M.Metal)
-	b.part("Cabin", Vector3.new(5.4, 2.5, 5.4), CFrame.new(0, 2.7, 0.7), roof, M.Metal)
-	local windows = {
-		{ "Windshield", Vector3.new(4.9, 1.7, 0.2), CFrame.new(0, 2.95, -2.05) },
-		{ "RearWindow", Vector3.new(4.9, 1.6, 0.2), CFrame.new(0, 2.95, 3.45) },
-		{ "WindowL1", Vector3.new(0.2, 1.5, 2.2), CFrame.new(-2.72, 2.95, -0.55) },
-		{ "WindowL2", Vector3.new(0.2, 1.5, 2.0), CFrame.new(-2.72, 2.95, 1.95) },
-		{ "WindowR1", Vector3.new(0.2, 1.5, 2.2), CFrame.new(2.72, 2.95, -0.55) },
-		{ "WindowR2", Vector3.new(0.2, 1.5, 2.0), CFrame.new(2.72, 2.95, 1.95) },
-	}
-	for _, window in windows do
-		local w = b.part(window[1], window[2], window[3], glass, M.Glass)
-		w.Transparency = 0.35
+	-- low body between the wheels, cabin tall enough for a seated character's head
+	b.part("Body", Vector3.new(5.8, 1.3, 11.2), CFrame.new(0, -0.45, 0), paint, M.Metal)
+	b.part("Cabin", Vector3.new(5.0, 2.8, 4.4), CFrame.new(0, 1.6, 0.9), roof, M.Metal)
+	-- sloped windscreens: a WedgePart is tall at its back (+Z) and slopes down towards its front
+	local windshield = b.part(
+		"Windshield",
+		Vector3.new(4.8, 2.4, 1.6),
+		CFrame.new(0, 1.4, -2.1),
+		glass,
+		M.Glass,
+		"WedgePart"
+	)
+	windshield.Transparency = 0.35
+	local rearWindow = b.part(
+		"RearWindow",
+		Vector3.new(4.8, 2.2, 1.2),
+		CFrame.new(0, 1.3, 3.7) * CFrame.Angles(0, math.rad(180), 0),
+		glass,
+		M.Glass,
+		"WedgePart"
+	)
+	rearWindow.Transparency = 0.35
+	for _, x in { -2.52, 2.52 } do
+		b.part("SideWindow", Vector3.new(0.12, 1.4, 1.8), CFrame.new(x, 1.75, -0.2), glass, M.Glass).Transparency =
+			0.35
+		b.part("SideWindow", Vector3.new(0.12, 1.4, 1.7), CFrame.new(x, 1.75, 2.0), glass, M.Glass).Transparency =
+			0.35
 	end
-	b.part("BumperFront", Vector3.new(6.1, 0.6, 0.4), CFrame.new(0, 0.05, -5.85), dark, M.Metal)
-	b.part("BumperRear", Vector3.new(6.1, 0.6, 0.4), CFrame.new(0, 0.05, 5.85), dark, M.Metal)
-	b.part("Grille", Vector3.new(2.6, 0.6, 0.12), CFrame.new(0, 0.95, -5.76), dark, M.Metal)
-	headlight(b, CFrame.new(-2.1, 0.95, -5.75), Vector3.new(0.9, 0.45, 0.14))
-	headlight(b, CFrame.new(2.1, 0.95, -5.75), Vector3.new(0.9, 0.45, 0.14))
-	for _, x in { -2.2, 2.2 } do
+	b.part("BumperFront", Vector3.new(6.0, 0.5, 0.4), CFrame.new(0, -1.0, -5.75), dark, M.Metal)
+	b.part("BumperRear", Vector3.new(6.0, 0.5, 0.4), CFrame.new(0, -1.0, 5.75), dark, M.Metal)
+	b.part("Grille", Vector3.new(2.4, 0.45, 0.12), CFrame.new(0, -0.35, -5.62), dark, M.Metal)
+	headlight(b, CFrame.new(-2.05, -0.35, -5.62), Vector3.new(0.9, 0.4, 0.14))
+	headlight(b, CFrame.new(2.05, -0.35, -5.62), Vector3.new(0.9, 0.4, 0.14))
+	for _, x in { -2.15, 2.15 } do
 		b.part(
 			"Taillight",
-			Vector3.new(0.8, 0.4, 0.14),
-			CFrame.new(x, 0.95, 5.75),
+			Vector3.new(0.8, 0.35, 0.14),
+			CFrame.new(x, -0.35, 5.62),
 			rgb(110, 20, 18),
 			M.SmoothPlastic
 		)
@@ -162,19 +184,21 @@ local function buildSedan(def: Vehicles.VehicleDef): Model
 	b.part(
 		"Rust",
 		Vector3.new(1.6, 0.6, 0.06),
-		CFrame.new(-3.0, 0.5, 2.2) * CFrame.Angles(0, math.rad(90), 0),
+		CFrame.new(-2.92, -0.5, 2.2) * CFrame.Angles(0, math.rad(90), 0),
 		rgb(90, 52, 30),
 		M.CorrodedMetal
 	)
 
+	-- wheels stick out of the body a little (only visual: the suspension uses def.wheels)
 	for index, position in def.wheels do
-		wheel(b, index, position - Vector3.new(0, def.suspension * 0.5, 0), def.wheelRadius, 0.8)
+		local x = if position.X < 0 then -2.65 else 2.65
+		wheel(b, index, Vector3.new(x, position.Y - def.suspension * 0.5, position.Z), def.wheelRadius, 0.9)
 	end
 
-	seat(b, "DriverSeat", CFrame.new(-1.3, 0.65, 0.1), true, Vector3.new(1.8, 0.3, 1.8))
-	seat(b, "Passenger1", CFrame.new(1.3, 0.65, 0.1), false, Vector3.new(1.8, 0.3, 1.8))
-	seat(b, "Passenger2", CFrame.new(-1.3, 0.65, 2.4), false, Vector3.new(1.8, 0.3, 1.8))
-	seat(b, "Passenger3", CFrame.new(1.3, 0.65, 2.4), false, Vector3.new(1.8, 0.3, 1.8))
+	seat(b, "DriverSeat", CFrame.new(-1.25, -0.45, 0.1), true, Vector3.new(1.8, 0.3, 1.8))
+	seat(b, "Passenger1", CFrame.new(1.25, -0.45, 0.1), false, Vector3.new(1.8, 0.3, 1.8))
+	seat(b, "Passenger2", CFrame.new(-1.25, -0.45, 2.3), false, Vector3.new(1.8, 0.3, 1.8))
+	seat(b, "Passenger3", CFrame.new(1.25, -0.45, 2.3), false, Vector3.new(1.8, 0.3, 1.8))
 	return b.model
 end
 
@@ -182,17 +206,39 @@ local function buildMotorcycle(def: Vehicles.VehicleDef): Model
 	local b = newBuilder("Motorcycle", Vector3.new(0.9, 0.6, 3.8))
 	local paint = PAINTS[rng:NextInteger(1, #PAINTS)]
 	local metal = rgb(40, 40, 42)
+	local rad = math.rad
 
-	b.part("Frame", Vector3.new(0.5, 0.5, 2.8), CFrame.new(0, 0.5, 0), metal, M.Metal)
-	b.part("Engine", Vector3.new(0.8, 0.7, 0.9), CFrame.new(0, 0.35, 0.1), rgb(56, 56, 58), M.Metal)
-	b.part("Tank", Vector3.new(0.85, 0.6, 1.0), CFrame.new(0, 1.15, -0.55), paint, M.Metal)
-	b.part("FenderFront", Vector3.new(0.4, 0.15, 1.1), CFrame.new(0, 0.85, -2.1), paint, M.Plastic)
-	b.part("FenderRear", Vector3.new(0.4, 0.15, 1.2), CFrame.new(0, 0.95, 2.0), paint, M.Plastic)
+	-- wheel visuals sit in the middle (the 4 suspension rays are spread a little for stability)
+	local front = (def.wheels[1] + def.wheels[2]) / 2 - Vector3.new(0, def.suspension * 0.5, 0)
+	local back = (def.wheels[3] + def.wheels[4]) / 2 - Vector3.new(0, def.suspension * 0.5, 0)
+	wheel(b, 1, front, def.wheelRadius, 0.35)
+	wheel(b, 2, back, def.wheelRadius, 0.4)
+
+	-- frame: backbone under the tank/seat, a down tube to the engine, swingarm to the rear axle
+	b.part("Frame", Vector3.new(0.4, 0.4, 2.9), CFrame.new(0, 0.75, -0.1), metal, M.Metal)
+	b.part(
+		"DownTube",
+		Vector3.new(0.3, 0.3, 1.5),
+		CFrame.new(0, 0.55, -0.93) * CFrame.Angles(rad(38), 0, 0),
+		metal,
+		M.Metal
+	)
+	b.part("Engine", Vector3.new(0.8, 0.7, 0.9), CFrame.new(0, 0.1, 0.1), rgb(56, 56, 58), M.Metal)
+	for _, x in { -0.24, 0.24 } do
+		b.part(
+			"Swingarm",
+			Vector3.new(0.12, 0.16, 1.75),
+			CFrame.new(x, -0.275, 1.35) * CFrame.Angles(rad(41), 0, 0),
+			metal,
+			M.Metal
+		)
+	end
+	-- front fork: from the front axle up to the handlebar
 	for _, x in { -0.22, 0.22 } do
 		b.part(
 			"Fork",
-			Vector3.new(0.14, 1.7, 0.14),
-			CFrame.new(x, 0.55, -1.85) * CFrame.Angles(math.rad(-20), 0, 0),
+			Vector3.new(0.14, 2.5, 0.14),
+			CFrame.new(x, 0.35, -1.8) * CFrame.Angles(rad(14), 0, 0),
 			metal,
 			M.Metal
 		)
@@ -201,20 +247,31 @@ local function buildMotorcycle(def: Vehicles.VehicleDef): Model
 	for _, x in { -0.75, 0.75 } do
 		b.part("HandGrip", Vector3.new(0.3, 0.16, 0.16), CFrame.new(x, 1.55, -1.5), rgb(18, 18, 18), M.Rubber)
 	end
+	headlight(b, CFrame.new(0, 1.2, -1.78), Vector3.new(0.45, 0.4, 0.2))
+
+	b.part("Tank", Vector3.new(0.85, 0.6, 1.0), CFrame.new(0, 1.15, -0.55), paint, M.Metal)
+	b.part("Tail", Vector3.new(0.5, 0.25, 0.9), CFrame.new(0, 1.0, 1.65), paint, M.Plastic)
+	b.part(
+		"FenderFront",
+		Vector3.new(0.4, 0.12, 1.1),
+		CFrame.new(0, front.Y + def.wheelRadius + 0.15, front.Z),
+		paint,
+		M.Plastic
+	)
+	b.part(
+		"FenderRear",
+		Vector3.new(0.4, 0.12, 1.0),
+		CFrame.new(0, back.Y + def.wheelRadius + 0.2, back.Z - 0.1),
+		paint,
+		M.Plastic
+	)
 	b.part(
 		"Exhaust",
-		Vector3.new(0.2, 0.2, 1.6),
-		CFrame.new(0.42, 0.35, 1.0),
+		Vector3.new(0.2, 0.2, 1.7),
+		CFrame.new(0.42, 0.35, 0.95) * CFrame.Angles(rad(-18), 0, 0),
 		rgb(70, 66, 60),
 		M.CorrodedMetal
 	)
-	headlight(b, CFrame.new(0, 1.3, -1.8), Vector3.new(0.45, 0.4, 0.2))
-
-	-- wheel visuals sit in the middle (the 4 suspension rays are spread a little for stability)
-	local front = (def.wheels[1] + def.wheels[2]) / 2
-	local back = (def.wheels[3] + def.wheels[4]) / 2
-	wheel(b, 1, front - Vector3.new(0, def.suspension * 0.5, 0), def.wheelRadius, 0.35)
-	wheel(b, 2, back - Vector3.new(0, def.suspension * 0.5, 0), def.wheelRadius, 0.4)
 
 	seat(b, "DriverSeat", CFrame.new(0, 1.05, 0.55), true, Vector3.new(0.8, 0.3, 1.4))
 	return b.model

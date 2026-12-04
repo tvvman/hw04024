@@ -64,6 +64,91 @@ local TABLES: { [string]: LootTable } = {
 		},
 	},
 
+	-- kitchen cabinets, fridges (often empty)
+	Kitchen = {
+		rollsMin = 0,
+		rollsMax = 2,
+		entries = {
+			{ item = "Bottle", weight = 45, countMin = 1, countMax = 3 },
+			{ item = "Bandage", weight = 15, countMin = 1, countMax = 2 },
+			{ item = "Rock", weight = 6, countMin = 1, countMax = 1 },
+			{ item = "Ammo9mm", weight = 8, countMin = 4, countMax = 10 },
+		},
+	},
+
+	-- gas station / shop shelves
+	Store = {
+		rollsMin = 1,
+		rollsMax = 3,
+		entries = {
+			{ item = "Bottle", weight = 30, countMin = 1, countMax = 3 },
+			{ item = "Bandage", weight = 25, countMin = 1, countMax = 3 },
+			{ item = "FirstAidKit", weight = 5 },
+			{ item = "Ammo9mm", weight = 12, countMin = 6, countMax = 15 },
+			{ item = "Ammo12ga", weight = 10, countMin = 4, countMax = 10 },
+			{ item = "JerryCan", weight = 12 },
+		},
+	},
+
+	-- sheriff's outpost: weapon lockers, evidence boxes
+	Police = {
+		rollsMin = 1,
+		rollsMax = 3,
+		entries = {
+			{ item = "Pistol", weight = 14 },
+			{ item = "Shotgun", weight = 10 },
+			{ item = "Rifle", weight = 3 },
+			{ item = "Ammo9mm", weight = 26, countMin = 8, countMax = 24 },
+			{ item = "Ammo12ga", weight = 18, countMin = 4, countMax = 12 },
+			{ item = "Ammo556", weight = 7, countMin = 10, countMax = 30 },
+			{ item = "Bandage", weight = 10, countMin = 1, countMax = 3 },
+			{ item = "FirstAidKit", weight = 4 },
+		},
+	},
+
+	-- garages, barns, sheds, workbenches
+	Garage = {
+		rollsMin = 1,
+		rollsMax = 2,
+		entries = {
+			{ item = "JerryCan", weight = 30 },
+			{ item = "Rock", weight = 15, countMin = 1, countMax = 3 },
+			{ item = "Bottle", weight = 15, countMin = 1, countMax = 2 },
+			{ item = "Bolts", weight = 8, countMin = 3, countMax = 8 },
+			{ item = "Crossbow", weight = 4 },
+			{ item = "Ammo12ga", weight = 8, countMin = 3, countMax = 8 },
+		},
+	},
+
+	-- prison cells: whatever the inmates hid
+	Prison = {
+		rollsMin = 0,
+		rollsMax = 2,
+		entries = {
+			{ item = "Rock", weight = 20, countMin = 1, countMax = 2 },
+			{ item = "Bottle", weight = 20, countMin = 1, countMax = 2 },
+			{ item = "Bandage", weight = 25, countMin = 1, countMax = 3 },
+			{ item = "Ammo9mm", weight = 18, countMin = 3, countMax = 9 },
+			{ item = "Pistol", weight = 4 },
+		},
+	},
+
+	-- BIG LOOT: supply drops and the prison armory (always worth the risk)
+	HighTier = {
+		rollsMin = 3,
+		rollsMax = 5,
+		entries = {
+			{ item = "Rifle", weight = 16 },
+			{ item = "Shotgun", weight = 10 },
+			{ item = "Ammo556", weight = 30, countMin = 30, countMax = 60 },
+			{ item = "Ammo12ga", weight = 14, countMin = 8, countMax = 24 },
+			{ item = "FirstAidKit", weight = 18 },
+			{ item = "Bandage", weight = 10, countMin = 3, countMax = 5 },
+			{ item = "Crossbow", weight = 4 },
+			{ item = "Bolts", weight = 6, countMin = 6, countMax = 12 },
+		},
+	},
+
 	-- what a dead zombie might still carry (mostly nothing)
 	Zombie = {
 		rollsMin = 0,

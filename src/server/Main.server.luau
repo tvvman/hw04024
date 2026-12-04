@@ -24,6 +24,12 @@ local services = {
 	require(Server.Services.SpawnService),
 	require(Server.Services.PingService),
 	require(Server.Services.VehicleService),
+	require(Server.Services.MovementService),
+	require(Server.Services.SettingsService),
+	require(Server.Services.ServerListService),
+	require(Server.Services.ReportService),
+	require(Server.Services.BuildingService),
+	require(Server.Services.SupplyDropService),
 }
 
 for _, service in services do
@@ -38,7 +44,12 @@ for _, service in services do
 	end
 end
 
-if RunService:IsStudio() and GameConfig.Dev.SpawnShootingRangeInStudio then
+-- the test range only on the old test ground, not on the island (Dev/IslandBuilder)
+if
+	RunService:IsStudio()
+	and GameConfig.Dev.SpawnShootingRangeInStudio
+	and not game:GetService("Workspace"):GetAttribute("IslandMap")
+then
 	require(Server.Dev.ShootingRange).build()
 end
 

@@ -23,6 +23,12 @@ local controllers = {
 	require(Controllers.DeathController),
 	require(Controllers.PingController),
 	require(Controllers.VehicleController),
+	require(Controllers.MovementController),
+	require(Controllers.SettingsController),
+	require(Controllers.FriendsController),
+	require(Controllers.ReportController),
+	require(Controllers.MapController),
+	require(Controllers.MenuController), -- last: it hides the other screens while it is open
 }
 
 for _, controller in controllers do

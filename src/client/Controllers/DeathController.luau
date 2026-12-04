@@ -160,6 +160,16 @@ local function showDeath(info: any)
 	TweenService:Create(grade, TweenInfo.new(1.5), { Saturation = -1, Brightness = -0.05 }):Play()
 end
 
+-- The black "Generating Spawn Location" screen (main menu PLAY GAME); it hides when you spawn.
+function DeathController.showLoading()
+	deathFrame.Visible = false
+	loadingFrame.Visible = true
+end
+
+function DeathController.hideLoading()
+	loadingFrame.Visible = false
+end
+
 function DeathController.init()
 	grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "DeathGrade"

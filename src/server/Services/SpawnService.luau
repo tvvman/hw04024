@@ -1,7 +1,7 @@
 --[[
 	SpawnService
 	Characters no longer respawn by themselves (Players.CharacterAutoLoads is off).
-	  Joining   you spawn at a random spot
+	  Joining   you are in the main menu (no character) until you press PLAY GAME: random spot
 	  Dying     the death screen shows Life #, cause of death, days survived, and lets you pick:
 	              "Spawn at banner"  your faction's banner, if it exists, after BannerRespawnDelay
 	                                 seconds, and not more often than BannerSpawnCooldown
@@ -32,6 +32,7 @@ local diedAt: { [Player]: number } = {}
 local lastBannerSpawn: { [Player]: number } = {}
 local lifeStart: { [Player]: number } = {}
 local spawning: { [Player]: boolean } = {}
+local inMenu: { [Player]: boolean } = {} -- joined, hasn't pressed PLAY GAME yet
 local deathRemote = Remotes.event("DeathInfo")
 local rng = Random.new()
 
@@ -111,6 +112,13 @@ local function spawnAt(player: Player, position: Vector3)
 end
 
 local function onSpawnRequest(player: Player, mode: string)
+	if mode == "Play" then
+		if inMenu[player] and not spawning[player] then
+			inMenu[player] = nil
+			spawnAt(player, randomSpot())
+		end
+		return
+	end
 	if not diedAt[player] or spawning[player] then
 		return -- only dead players choose where to spawn
 	end
@@ -161,7 +169,7 @@ local function onPlayerAdded(player: Player)
 		end)
 	end)
 	ProfileService.get(player) -- load lives early
-	spawnAt(player, randomSpot())
+	inMenu[player] = true -- the main menu's PLAY GAME spawns you (SpawnRequest "Play")
 end
 
 function SpawnService.init()
@@ -169,7 +177,7 @@ function SpawnService.init()
 		name = "SpawnRequest",
 		rate = 2,
 		burst = 4,
-		args = { Guard.Check.enum({ "Banner", "Random" }) },
+		args = { Guard.Check.enum({ "Play", "Banner", "Random" }) },
 	}, onSpawnRequest)
 end
 
@@ -183,6 +191,7 @@ function SpawnService.start()
 		lastBannerSpawn[player] = nil
 		lifeStart[player] = nil
 		spawning[player] = nil
+		inMenu[player] = nil
 	end)
 end
 

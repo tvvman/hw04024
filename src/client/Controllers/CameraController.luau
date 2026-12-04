@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Effects = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.Effects)
+local Settings = require(script.Parent.Parent.Settings)
 
 local player = Players.LocalPlayer
 
@@ -134,7 +135,8 @@ end
 local function updateFeel(dt: number)
 	local camera = Workspace.CurrentCamera
 
-	local targetFov = if aiming then Effects.AimFieldOfView else NORMAL_FOV
+	local normalFov = Settings.get("FieldOfView") or NORMAL_FOV
+	local targetFov = if aiming then Effects.AimFieldOfView * normalFov / NORMAL_FOV else normalFov
 	camera.FieldOfView += (targetFov - camera.FieldOfView) * math.min(1, dt * 14)
 
 	-- recoil: the camera modules read the current camera angle each frame, so we only add the
@@ -226,7 +228,7 @@ end
 
 -- One shot of recoil: `kick` degrees up (+ a little random sideways), `shakeAmount` 0..1.
 function CameraController.recoil(kick: number, shakeAmount: number)
-	if not Effects.CameraShake then
+	if not Effects.CameraShake or not Settings.get("CameraShake") then
 		return
 	end
 	local scale = if aiming then 0.6 else 1

@@ -144,7 +144,12 @@ Full-screen overlay with the world dimmed and blurred behind it.
   "Uses left: 3/3").
 - Dark grey panels, thin borders, small headers.
 
-## 9. Map (M) ⏳
+## 9. Map (M) ✅ (docs/13-ISLAND.md)
+
+Built: pixel-style top-down map drawn from the island data, A–H × 1–8 grid, original place names,
+red main / yellow side roads, river + lake, a handwritten-style note, your position + facing, place name
+when you enter. Not yet: faction mates and pings on the map ⏳.
+
 
 - Full-screen illustrated paper/satellite-style top-down island map, muted green/blue, with a
   letter-number grid (A–H × 1–8) on the edges.
@@ -212,7 +217,12 @@ Full-screen overlay with the world dimmed and blurred behind it.
 - ⏳ Doors show a small prompt: [F] Open / Close.
 - ⏳ Suppressed weapons exist (e.g. a suppressed DMR with 9x39 ammo, 20-round mag, full-auto).
 
-## 16. Main menu (before spawning) ⏳
+## 16. Main menu (before spawning) ✅ (docs/11-MENUS.md)
+
+Built: Home / Servers / Faction / Settings / Credits; logo, current server, PLAY GAME, "Your survivor"
+card (instead of a store item: no store yet), Latest Update changelog, orbiting camera or a `MenuCamera`
+part. Not yet: Character and Store tabs, "NEW" badge, your character standing in the scene ⏳.
+
 
 - Full-screen menu with a 3D scene in the background: your character standing in a fortified spot
   (sandbags, ivy, wooden beams), snow falling.
@@ -225,7 +235,11 @@ Full-screen overlay with the world dimmed and blurred behind it.
   changelog entries = small orange build/date line, yellow caps section title, grey bullets; the panels
   are dark see-through over the 3D scene.
 
-## 17. Server browser ⏳
+## 17. Server browser ✅ (docs/11-MENUS.md)
+
+Built: Official list from a MemoryStore, all columns except region (Roblox gives no server location),
+search + PvP/population filters, version tag, colours as below, JOIN SERVER via a server-checked
+teleport. Community tab ⏳.
 
 (✅ after choosing a spawn: black screen "Generating Spawn Location" + spinner, then a random spawn.)
 
@@ -266,6 +280,9 @@ Full-screen overlay with the world dimmed and blurred behind it.
   segments (emotes / quick actions).
 
 ## 21. Movement & world ⏳
+
+- Sprint (Shift / L3), crouch (C / B) and slide (crouch while sprinting) with dust and bent-leg
+  poses. ✅ (docs/10-MOVEMENT.md; uploaded animations can replace the poses ⏳)
 
 - You can climb wooden power poles and walk along cables between them, plus ladders and rooftops.
 - Horses exist and can be ridden.
@@ -318,7 +335,12 @@ Full-screen overlay with the world dimmed and blurred behind it.
   black scope overlay, mil-dot crosshair, "Sensitivity" + "[LCTRL / B] Hold Breath" text.
 - ⏳ Light machine guns exist (e.g. 75-round drum, 7.62x39).
 
-## 28. World (more locations & props) ⏳
+## 28. World (more locations & props) 🟡
+
+Built (docs/12-BUILDINGS.md): farmhouse, gas station with canopy and pumps, clinic, sheriff outpost
+(made-up "Sheriff" sign), garage, military checkpoint; openable doors, boarded/broken windows. Blocky
+pixel style instead of the realistic look below. Not yet: prison, warehouse, rail yard, motel ⏳.
+
 
 - Prison interior: brick and white-washed walls, cell doors with small barred windows, benches, blood
   stains on walls and doors, cardboard boxes.

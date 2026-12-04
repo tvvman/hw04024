@@ -27,6 +27,14 @@ return table.freeze({
 	CameraShake = true,
 	AimFieldOfView = 52, -- right mouse / L2 zoom (normal is 70)
 
+	-- Character animations for crouching / sliding (Roblox animation ids, "" = built-in pose:
+	-- the legs are bent by code instead). Upload your own in Studio: Avatar > Animation Editor.
+	Animations = table.freeze({
+		Crouch = "",
+		Slide = "",
+	}),
+	SlideDust = true, -- dust puff under anyone sliding
+
 	-- Shared sounds (Roblox audio ids, "" = silent). Gun-specific sounds are in Weapons.luau.
 	Sounds = table.freeze({
 		Ping = "", -- a faction mate pinged a spot (G)

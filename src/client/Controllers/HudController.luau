@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Theme = require(script.Parent.Parent.UI.Theme)
+local Settings = require(script.Parent.Parent.Settings)
 
 local player = Players.LocalPlayer
 local Colors = Theme.Colors
@@ -162,8 +163,8 @@ end
 local function refreshHints()
 	local pad = UserInputService:GetLastInputType().Name:find("Gamepad") ~= nil
 	hintsLabel.Text = if pad
-		then "[Back] Inventory    [R3] Perspective    [L2+R2] Fight    [X] Reload    [L1/R1] Switch item    [D-Up] Ping"
-		else "[TAB] Inventory    [Z] ShiftLock    [V] Perspective    [RMB+LMB] Fight    [R] Reload    [1-5] Hotbar    [G] Ping"
+		then "[Back] Inventory    [R3] Perspective    [L2+R2] Fight    [X] Reload    [L1/R1] Switch item    [D-Up] Ping    [D-Down] Map    [L3] Sprint    [B] Crouch"
+		else "[TAB] Inventory    [Z] ShiftLock    [V] Perspective    [RMB+LMB] Fight    [R] Reload    [1-5] Hotbar    [G] Ping    [M] Map    [Shift] Sprint    [C] Crouch"
 end
 
 local function buildHints()
@@ -178,6 +179,10 @@ local function buildHints()
 	})
 	refreshHints()
 	UserInputService.LastInputTypeChanged:Connect(refreshHints)
+	hintsLabel.Visible = Settings.get("KeyHints")
+	Settings.onChanged("KeyHints", function(on)
+		hintsLabel.Visible = on
+	end)
 end
 
 local function buildVignette()

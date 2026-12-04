@@ -57,6 +57,12 @@ function Damage.apply(
 	creator:SetAttribute("WeaponId", weaponId)
 
 	humanoid:SetAttribute("LastDamageCause", "Human Violence") -- for the death screen later
+	-- "in combat" for both sides: you can't switch servers right after a fight (ServerListService)
+	humanoid:SetAttribute("CombatAt", os.clock())
+	local attackerHumanoid = attacker.Character and attacker.Character:FindFirstChildOfClass("Humanoid")
+	if attackerHumanoid then
+		attackerHumanoid:SetAttribute("CombatAt", os.clock())
+	end
 
 	local before = humanoid.Health
 	humanoid:TakeDamage(amount) -- respects ForceField (spawn protection)
@@ -70,6 +76,7 @@ function Damage.applyEnvironment(humanoid: Humanoid, amount: number, cause: stri
 		return 0, false
 	end
 	humanoid:SetAttribute("LastDamageCause", cause)
+	humanoid:SetAttribute("CombatAt", os.clock())
 	local before = humanoid.Health
 	humanoid:TakeDamage(amount)
 	return before - humanoid.Health, humanoid.Health <= 0
