@@ -48,6 +48,10 @@ body-status icon (bleeding, hunger, thirst) · interaction prompts (dark pill) �
 slots and "(Walkie)" chat · compass pings · combat-log warning · tactical survivor gear on characters ·
 realistic PBR props/buildings, ladders and walkable roofs · snow-crunch footsteps, wind ambience.
 
+Also from the second clip: red damage vignette + hit-direction marks on the compass · squad list
+(top-left) · vehicle seat outlines and [F]/[X] prompts · door prompts · suppressed weapons (DMR 9x39) ·
+summer fireflies · seasonal foliage/trees.
+
 ## Ideas for later (players ask for these)
 
 Bleeding + bandages · private storage boxes · seasons/weather · military supply drops (plane flyover) ·

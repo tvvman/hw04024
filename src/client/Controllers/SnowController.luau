@@ -1,6 +1,7 @@
 --[[
 	SnowController
 	Light snowfall that follows your camera: small soft flakes falling slowly with a slight drift.
+	Only in seasons with snowfall (Winter, see Shared/Config/Seasons.luau).
 	Only exists on your screen (cheap, and every player sees snow around themselves).
 	Stops when something is above the camera (inside a building / under a roof).
 	Settings: Effects.Snow, Effects.SnowRate.
@@ -10,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Effects = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.Effects)
+local SeasonController = require(script.Parent.SeasonController)
 
 local AREA = 110 -- studs: size of the snowing square around the camera
 local HEIGHT = 32 -- studs above the camera where flakes appear
@@ -59,6 +61,12 @@ function SnowController.init()
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 
+	local seasonSnow = false
+	SeasonController.observe(function(season)
+		seasonSnow = season.snowfall
+		flakes.Enabled = seasonSnow
+	end)
+
 	local sinceCheck = ROOF_CHECK_INTERVAL
 	RunService.RenderStepped:Connect(function(dt)
 		local camera = Workspace.CurrentCamera
@@ -75,7 +83,7 @@ function SnowController.init()
 			end
 			params.FilterDescendantsInstances = ignore
 			local roof = Workspace:Raycast(position, Vector3.new(0, 60, 0), params)
-			flakes.Enabled = roof == nil
+			flakes.Enabled = seasonSnow and roof == nil
 		end
 	end)
 end

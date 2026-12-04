@@ -190,21 +190,38 @@ function WeaponFx.muzzleFlash(tool: Instance)
 		return
 	end
 
+	-- a big, bright white-yellow flash that lights up a dark room for a moment
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 190, 110)
-	light.Range = 14
-	light.Brightness = 4
-	light.Shadows = false
+	light.Color = Color3.fromRGB(255, 226, 180)
+	light.Range = 22
+	light.Brightness = 9
+	light.Shadows = true
 	light.Parent = parent
-	Debris:AddItem(light, 0.06)
+	Debris:AddItem(light, 0.07)
 
 	if muzzle then
+		-- soft glare around the muzzle (the "lens flare")
+		burst(muzzle, {
+			Texture = SMOKE_TEXTURE,
+			LightEmission = 1,
+			LightInfluence = 0,
+			Color = ColorSequence.new(Color3.fromRGB(255, 240, 205)),
+			Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 2.6),
+				NumberSequenceKeypoint.new(1, 3.4),
+			}),
+			Transparency = NumberSequence.new(0.35, 1),
+			Lifetime = NumberRange.new(0.05, 0.06),
+			Speed = NumberRange.new(0, 0),
+			LockedToPart = true,
+			ZOffset = 1,
+		}, 1)
 		burst(muzzle, {
 			Texture = FIRE_TEXTURE,
 			LightEmission = 1,
-			Color = ColorSequence.new(Color3.fromRGB(255, 225, 160), Color3.fromRGB(255, 120, 40)),
+			Color = ColorSequence.new(Color3.fromRGB(255, 240, 200), Color3.fromRGB(255, 150, 60)),
 			Size = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.9),
+				NumberSequenceKeypoint.new(0, 1.3),
 				NumberSequenceKeypoint.new(1, 0.2),
 			}),
 			Transparency = NumberSequence.new(0.1, 1),

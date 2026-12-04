@@ -16,7 +16,11 @@ return table.freeze({
 	TracerSpeed = 1200, -- studs per second (visual only; hits are instant)
 	TracerColor = Color3.fromRGB(255, 214, 150),
 
-	-- Falling snow around the camera (turns off under a roof)
+	-- Tall grass tufts around you on grass terrain (amount / colour follow the season)
+	TallGrass = true,
+	TallGrassRadius = 70, -- studs; lower = better performance on weak devices
+
+	-- Falling snow around the camera in winter (turns off under a roof)
 	Snow = true,
 	SnowRate = 320, -- flakes per second around you (lower = lighter snowfall, faster on weak devices)
 

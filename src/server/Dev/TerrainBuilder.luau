@@ -1,10 +1,10 @@
 --[[
 	TerrainBuilder  (run ONCE in Studio edit mode, NOT during play)
 
-	Replaces the flat Baseplate with rolling WINTER terrain (docs/STYLE-GUIDE.md section 3):
-	snow-covered ground, patches of frosted tall grass and bare frozen grass, mud in the low spots,
-	a dark asphalt road with muddy, slushy edges, and a flat area around the spawn and the range.
-	It also tints the terrain materials to a cold, washed-out palette and adds grey overcast clouds.
+	Replaces the flat Baseplate with rolling terrain (docs/STYLE-GUIDE.md sections 3 + Seasons):
+	grass everywhere, thick tall-grass patches, bare earth, mud in the low spots, a dark asphalt road
+	with muddy edges, and a flat area around the spawn and the range. Grass is painted for EVERY season:
+	the season only changes its colour (white = snow-covered in winter). Also adds grey overcast clouds.
 
 	How to run (Studio, NOT playing):
 	  1. Connect Rojo so this module exists in ServerScriptService > Server > Dev.
@@ -17,6 +17,10 @@
 ]]
 
 local Workspace = game:GetService("Workspace")
+
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local GameConfig = require(Shared.Config.GameConfig)
+local Seasons = require(Shared.Config.Seasons)
 
 local Terrain = Workspace.Terrain
 local M = Enum.Material
@@ -79,11 +83,11 @@ local function sample(x: number, z: number): (number, Enum.Material)
 	elseif height < -5 and patches > -0.15 then
 		material = M.Mud -- wet low ground
 	elseif patches < -0.3 then
-		material = M.LeafyGrass -- tall frosted weeds (white-tipped with Decoration on)
-	elseif patches > 0.32 and detail > -0.1 then
-		material = M.Grass -- frozen grass poking through thin snow
+		material = M.LeafyGrass -- thick tall-grass / weed patches
+	elseif patches > 0.38 and detail > 0.1 then
+		material = M.Ground -- bare earth
 	else
-		material = M.Snow
+		material = M.Grass -- grass everywhere else (white = snow in winter, see Seasons.luau)
 	end
 
 	return height, material
@@ -137,13 +141,10 @@ function TerrainBuilder.build()
 		end
 	end
 
-	-- cold, washed-out colours (frost on the grass, grey-blue snow, dark wet mud)
-	Terrain:SetMaterialColor(M.Snow, Color3.fromRGB(214, 219, 224))
-	Terrain:SetMaterialColor(M.Grass, Color3.fromRGB(118, 124, 104))
-	Terrain:SetMaterialColor(M.LeafyGrass, Color3.fromRGB(160, 162, 146))
-	Terrain:SetMaterialColor(M.Ground, Color3.fromRGB(94, 88, 80))
-	Terrain:SetMaterialColor(M.Mud, Color3.fromRGB(56, 51, 46))
-	Terrain:SetMaterialColor(M.Asphalt, Color3.fromRGB(50, 51, 54))
+	-- colours of the starting season (in game, SeasonController recolours the terrain live)
+	for material, color in Seasons.get(GameConfig.Season.Start).terrain do
+		Terrain:SetMaterialColor(material, color)
+	end
 
 	-- animated grass blades on Grass material (if Studio allows setting it from here)
 	local ok = pcall(function()

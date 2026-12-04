@@ -27,6 +27,12 @@ local GameConfig = {
 		StartClockTime = 9, -- the time a new server starts at (0-24)
 	},
 
+	-- Seasons (see Shared/Config/Seasons.luau for how each one looks)
+	Season = {
+		Start = "Winter", -- "Summer", "Autumn" or "Winter"
+		CycleMinutes = 0, -- 0 = the season never changes; e.g. 60 = next season every hour
+	},
+
 	AntiCheat = {
 		-- Extra shots a player may "bank" to absorb network jitter. The long-run fire rate is still exact.
 		FireRateBurstAllowance = 2,

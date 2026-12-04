@@ -9,6 +9,7 @@ Status markers: ✅ done · 🟡 partly done · ⏳ planned (see ROADMAP.md)
 ## 1. Overall mood
 
 - Grim, cold, realistic post-apocalypse. Late autumn / winter: snow on the ground, light snowfall, bare trees.
+  The world also has other seasons (see **Seasons** below); winter is the signature look.
 - Heavily desaturated, almost grey-blue. Very little saturated colour; the only strong colours are UI
   accents (red, green, yellow) and loot icons.
 - Realistic, not cartoony: no bright Roblox plastic, no neon, no smooth default baseplate.
@@ -27,12 +28,12 @@ Status markers: ✅ done · 🟡 partly done · ⏳ planned (see ROADMAP.md)
   - Night: VERY dark. Silhouettes only, so you need a flashlight (⏳ flashlight). Do not make night
     "blue and readable"; it should be dangerous.
 - ✅ Snowfall: ParticleEmitter around the camera (small white soft flakes, slow, slight drift). Always
-  on in outdoor areas.
+  on in outdoor areas **in winter**.
 
 ## 3. World & materials
 
 - 🟡 Terrain: snow-covered grass, patches of tall frosted grass/weeds (white-tipped), mud and gravel
-  along rail lines, dark asphalt roads.
+  along rail lines, dark asphalt roads. (✅ grass, tall grass, mud, asphalt road; ⏳ rail lines.)
 - ⏳ Materials must look real: corrugated metal roofs and walls, red/brown brick, cracked concrete,
   weathered wood planks, rusty steel, chain-link fences, barbed wire.
 - ⏳ Use PBR SurfaceAppearance / MaterialVariants (textures with normal maps). Avoid plain SmoothPlastic.
@@ -49,8 +50,8 @@ Status markers: ✅ done · 🟡 partly done · ⏳ planned (see ROADMAP.md)
   and plenty of surroundings). NOT a tight over-the-shoulder camera.
 - ✅ Shift-lock (Z) for aiming/strafing; character offset slightly to the side.
 - ✅ Toggle first-person / third-person on V ("Perspective").
-- ✅ Right mouse = aim (camera zooms in closer over the shoulder, small crosshair circle appears);
-  RMB+LMB = shoot ("Fight").
+- ✅ Right mouse = aim (camera zooms in closer over the shoulder, a tiny crosshair of four small dots
+  appears; see Combat feel); RMB+LMB = shoot ("Fight").
 - ✅ No crosshair while not aiming.
 
 ## 5. Characters & gear
@@ -126,6 +127,45 @@ Full-screen overlay with the world dimmed and blurred behind it.
 - Gunshots: loud, punchy, echoing outdoors.
 - Snow crunch footsteps, wind ambience, distant zombie groans.
 - TODO (owner): describe recoil, running speed, and anything else you like or dislike.
+
+## 11. Seasons
+
+- ✅ The world is not always winter. Support seasons (summer / autumn / winter) by swapping terrain
+  colours, grass, foliage and snow particles. (✅ terrain colours, tall grass, snowfall per season;
+  ⏳ foliage/trees.)
+- Summer (night) look: dark green tall grass, no snow, ⏳ fireflies-like specks.
+- How it works: `Shared/Config/Seasons.luau` (looks), `SeasonService` (server picks the season),
+  `SeasonController` / `TallGrassController` / `SnowController` (clients draw it).
+
+## 12. Damage feedback ⏳
+
+- When you get hit, a strong red vignette covers the screen edges and fades out over ~1–2 s.
+  The more damage, the stronger.
+- Red marks appear on the top compass strip showing the direction the shots came from.
+- The body status icon (bottom-left) reacts: the heart turns red/orange and red blood drips appear next
+  to it while bleeding. A small extra icon appears next to it for status effects (e.g. in a vehicle).
+
+## 13. Squad list ⏳
+
+- Left side, under the top-left corner: a compact list of faction/squad members with tiny round
+  avatars, names and a small value next to each (distance or health), in faint grey text.
+  Dead/far members are dimmer.
+
+## 14. Vehicles ⏳
+
+- Inside a car the camera stays third-person behind the car.
+- The driver/seat is shown with a thin glowing blue outline through the car body so you can see who
+  sits where.
+- Key prompts appear on the left: [F] Start engine, [X] Exit vehicle.
+- Cars are dark, realistic sedans, no headlights unless the engine is on.
+
+## 15. Combat feel
+
+- ⏳ Close-quarters fights inside small dark buildings are common: narrow doors, corners, ladders.
+- ✅ Muzzle flash is a big bright white-yellow glow with lens flare that lights up the dark room for a moment.
+- ✅ When aiming, the crosshair is tiny: four small dots, not a big circle.
+- ⏳ Doors show a small prompt: [F] Open / Close.
+- ⏳ Suppressed weapons exist (e.g. a suppressed DMR with 9x39 ammo, 20-round mag, full-auto).
 
 ## Assets
 

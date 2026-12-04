@@ -1,6 +1,6 @@
 --[[
 	WeaponHud  (docs/STYLE-GUIDE.md section 7)
-	  - crosshair: a small circle + dot, ONLY while aiming
+	  - crosshair: four tiny dots, ONLY while aiming
 	  - hitmarker when the server confirms a hit
 	  - ammo counter "18 / 30" with a bullet icon, above the hotbar, only with a gun out
 	  - weapon panel, left middle: name, condition (coloured), ammo type + reserve, fire mode, keys
@@ -65,27 +65,26 @@ end
 ---------------------------------------------------------------------------------------------------
 
 local function buildCrosshair()
+	-- four tiny dots around the aim point (style guide: Combat feel)
 	crosshair = frame({
 		Name = "Crosshair",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(22, 22),
+		Size = UDim2.fromOffset(16, 16),
 		Visible = false,
 		Parent = gui,
 	})
-	corner(crosshair, UDim.new(1, 0))
-	local ring = Theme.stroke(crosshair, Color3.new(1, 1, 1), 1.5)
-	ring.Transparency = 0.15
-
-	local dot = frame({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(2, 2),
-		BackgroundTransparency = 0.1,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Parent = crosshair,
-	})
-	dot.Name = "Dot"
+	for _, offset in { Vector2.new(0, -5), Vector2.new(0, 5), Vector2.new(-5, 0), Vector2.new(5, 0) } do
+		local dot = frame({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, offset.X, 0.5, offset.Y),
+			Size = UDim2.fromOffset(2, 2),
+			BackgroundTransparency = 0.05,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			Parent = crosshair,
+		})
+		Theme.stroke(dot, Color3.new(0, 0, 0), 1).Transparency = 0.55
+	end
 
 	hitmarker = frame({
 		Name = "Hitmarker",

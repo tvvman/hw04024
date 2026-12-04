@@ -59,10 +59,10 @@ Run this **once**, in Studio **edit mode** (not while playing):
    ```
 3. Studio freezes for a few seconds. When Output says `done`, press **Ctrl+S** to save the place.
 
-You get a 1024 × 1024 stud winter area: snow-covered ground, patches of frosted tall grass and frozen
-grass, mud in the low wet spots, a dark asphalt road with slushy muddy edges winding north from the
-spawn, and a flat muddy lane for the shooting range. The Baseplate is deleted, materials get cold,
-washed-out colours, and grey overcast clouds are added.
+You get a 1024 × 1024 stud area: grass (white and snowy in winter), thick tall-grass patches, bare
+earth, mud in the low wet spots, a dark asphalt road with muddy edges winding north from the spawn,
+and a flat muddy lane for the shooting range. The Baseplate is deleted, the materials get the current
+season's colours, and grey overcast clouds are added.
 
 - **Tall frosted grass**: select *Workspace → Terrain* and tick **Decoration** in Properties (if the builder couldn't).
 - **Hand-edit it**: *Home → Editor* (Terrain Editor) → **Paint** with *Mud* / *Ground* / *Grass*,
@@ -71,17 +71,40 @@ washed-out colours, and grey overcast clouds are added.
 
 The real island (system #7) will be sculpted by hand later; this is the test ground until then.
 
+## 2b. Seasons and tall grass
+
+The server picks the season (`GameConfig.Season.Start`: `"Summer"`, `"Autumn"` or `"Winter"`;
+`CycleMinutes` > 0 makes it change by itself). The terrain is painted with grass once; each season
+**recolours** it: white (snow-covered) in winter, dark green in summer, yellow-brown in autumn.
+
+**Tall grass** grows around you on grass terrain: thick on the darker *LeafyGrass* patches, scattered
+on normal grass, never on dirt, mud, roads or inside buildings. Its colour, height and amount follow
+the season (tall and dense in summer, short and frosted in winter). It only exists on your own screen,
+so it costs nothing on the server, and bullets go straight through it.
+Snow only falls in winter.
+
+Try it while playing (Command Bar switched to **Server**):
+```lua
+require(game.ServerScriptService.Server.Services.SeasonService).setSeason("Summer")
+```
+Tune the looks in `src/shared/Config/Seasons.luau`; the grass range and on/off switch in `Effects.luau`.
+Want better-looking grass? Put a Model named **GrassTuft** in ReplicatedStorage (e.g. a grass mesh
+from the Creator Store, cleaned as in docs/04) and it replaces the generated blades.
+
+**Already built the terrain before this update?** Run the TerrainBuilder command from section 2 again:
+older terrain used the Snow material, which doesn't change with the seasons.
+
 ## 3. Effects (already working, no setup)
 
 | Effect | Details |
 |---|---|
-| Muzzle flash | fire + smoke particles at the gun's `Muzzle` attachment, a short burst of light |
+| Muzzle flash | big white-yellow glare + fire and smoke at the gun's `Muzzle` attachment; a bright light that lights up dark rooms |
 | Tracers | a glowing streak flies from the muzzle to the hit point (`TracerSpeed`, `TracerColor`) |
 | Bullet holes | dark hole + chipped ring on concrete, wood and metal (not grass/dirt). Fade after 25 s, max 80 |
 | Dust on hit | colour depends on the surface: white snow puff, brown dirt, grey concrete, wood chips, **sparks on metal** |
 | Blood | red mist, a wound mark stuck to the body part, and a splat on the ground under it |
 | Camera | kick up + a little sideways on each shot, springs back; shake (strong on the shotgun) |
-| Aim | hold **right mouse / L2**: camera moves in over the shoulder, crosshair circle appears, less kick. You can only shoot while aiming |
+| Aim | hold **right mouse / L2**: camera moves in over the shoulder, a tiny four-dot crosshair appears, less kick. You can only shoot while aiming |
 
 Settings in `src/shared/Config/Effects.luau`. Per-gun recoil in `Weapons.luau` → `recoil = { kick, shake }`.
 
@@ -180,7 +203,9 @@ Each shot sound gets a tiny random pitch change so rapid fire doesn't sound robo
 |---|---|
 | Look around | Cold, grey-blue, hazy distance, falling snow; snowy terrain instead of baseplate (after step 2) |
 | `setTime(18)`, then `setTime(21)` | Maroon dusk, then near-black night |
-| Hold right mouse | Camera zooms in over the shoulder, small crosshair circle; release = back out |
+| Hold right mouse | Camera zooms in over the shoulder, four-dot crosshair; release = back out |
+| Walk into the fields | Tall grass around you; thicker on darker patches; none on the range lane or road |
+| `setSeason("Summer")`, `("Autumn")`, `("Winter")` | Green tall grass, no snow → yellow-brown → white ground, short frosted grass, snowfall |
 | Shoot the concrete wall | Grey dust, dark bullet holes that stay ~25 s |
 | Shoot the wooden fence (left) | Brown wood dust + holes |
 | Shoot the metal sheet / barrels (right) | Orange sparks |
