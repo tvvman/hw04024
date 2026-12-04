@@ -26,6 +26,7 @@ local services = {
 	require(Server.Services.VehicleService),
 	require(Server.Services.MovementService),
 	require(Server.Services.SettingsService),
+	require(Server.Services.ClothingService),
 	require(Server.Services.ServerListService),
 	require(Server.Services.ReportService),
 	require(Server.Services.BuildingService),

@@ -1,0 +1,134 @@
+--[[
+	Clothing
+	Everything on the Clothes tab. Players never wear their Roblox avatar: everyone gets the same plain
+	survivor body (StarterPlayer.LoadCharacterAppearance = false) and ClothingService dresses it from
+	the outfit you chose. Your outfit is saved with your profile, so it's the same on every server.
+
+	Each slot has a list of styles and a list of colours; an outfit is { [slot] = { style, colour } }
+	(numbers = positions in these lists). The server checks every number.
+]]
+
+export type Slot = { id: string, label: string, styles: { string }, colors: { Color3 } }
+
+local rgb = Color3.fromRGB
+
+local SKIN = {
+	rgb(255, 224, 196),
+	rgb(240, 200, 160),
+	rgb(222, 176, 132),
+	rgb(196, 146, 104),
+	rgb(160, 112, 74),
+	rgb(128, 86, 56),
+	rgb(96, 62, 40),
+	rgb(70, 46, 32),
+}
+local CLOTH = {
+	rgb(40, 40, 42),
+	rgb(84, 84, 86),
+	rgb(150, 150, 146),
+	rgb(214, 210, 200), -- black, grey, light, off-white
+	rgb(60, 66, 48),
+	rgb(96, 100, 66),
+	rgb(120, 110, 80),
+	rgb(150, 130, 96), -- olive, khaki, tan, sand
+	rgb(46, 58, 82),
+	rgb(70, 92, 126),
+	rgb(36, 46, 60), -- navy, denim, dark denim
+	rgb(110, 34, 30),
+	rgb(150, 70, 40),
+	rgb(170, 140, 60),
+	rgb(60, 90, 70), -- red, rust, mustard, forest
+	rgb(96, 60, 40),
+	rgb(70, 50, 36), -- brown, dark brown
+}
+local HAIR = {
+	rgb(20, 18, 16),
+	rgb(60, 40, 26),
+	rgb(110, 76, 44),
+	rgb(170, 130, 80),
+	rgb(210, 190, 140),
+	rgb(130, 50, 30),
+	rgb(150, 150, 150),
+	rgb(230, 230, 226),
+}
+
+local SLOTS: { Slot } = {
+	{ id = "Skin", label = "Skin", styles = { "Skin" }, colors = SKIN },
+	{ id = "Hair", label = "Hair", styles = { "None", "Short", "Long", "Ponytail", "Buzz" }, colors = HAIR },
+	{
+		id = "Top",
+		label = "Top",
+		styles = { "T-Shirt", "Long Sleeve", "Hoodie", "Jacket", "Field Coat" },
+		colors = CLOTH,
+	},
+	{ id = "Pants", label = "Pants", styles = { "Jeans", "Cargo Pants", "Work Pants" }, colors = CLOTH },
+	{ id = "Shoes", label = "Boots", styles = { "Boots", "Sneakers" }, colors = CLOTH },
+	{
+		id = "Hat",
+		label = "Hat",
+		styles = { "None", "Cap", "Beanie", "Boonie Hat", "Helmet" },
+		colors = CLOTH,
+	},
+	{
+		id = "Vest",
+		label = "Vest",
+		styles = { "None", "Plate Carrier", "Hunting Vest", "Chest Rig" },
+		colors = CLOTH,
+	},
+	{ id = "Face", label = "Face", styles = { "None", "Bandana", "Balaclava", "Gas Mask" }, colors = CLOTH },
+	{ id = "Back", label = "Back", styles = { "None", "Daypack", "Hiking Pack", "Duffel" }, colors = CLOTH },
+	{ id = "Gloves", label = "Gloves", styles = { "None", "Gloves" }, colors = CLOTH },
+}
+
+local byId: { [string]: Slot } = {}
+for _, slot in SLOTS do
+	byId[slot.id] = slot
+end
+
+local DEFAULT: { [string]: { number } } = {
+	Skin = { 1, 3 },
+	Hair = { 2, 2 },
+	Top = { 3, 6 },
+	Pants = { 2, 10 },
+	Shoes = { 1, 17 },
+	Hat = { 1, 1 },
+	Vest = { 1, 5 },
+	Face = { 1, 1 },
+	Back = { 2, 7 },
+	Gloves = { 1, 1 },
+}
+
+local Clothing = {}
+Clothing.Slots = SLOTS
+Clothing.Default = DEFAULT
+
+function Clothing.slot(id: string): Slot?
+	return byId[id]
+end
+
+-- A clean outfit: only known slots, numbers in range; anything missing = the default.
+function Clothing.clean(outfit: any): { [string]: { number } }
+	local result = {}
+	for _, slot in SLOTS do
+		local entry = type(outfit) == "table" and outfit[slot.id]
+		local style = type(entry) == "table" and tonumber(entry[1])
+		local color = type(entry) == "table" and tonumber(entry[2])
+		if
+			style
+			and color
+			and style % 1 == 0
+			and color % 1 == 0
+			and style >= 1
+			and style <= #slot.styles
+			and color >= 1
+			and color <= #slot.colors
+		then
+			result[slot.id] = { style, color }
+		else
+			result[slot.id] = table.clone(DEFAULT[slot.id])
+		end
+	end
+	return result
+end
+
+return Clothing

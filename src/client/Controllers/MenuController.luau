@@ -36,7 +36,7 @@ local CameraController = require(script.Parent.CameraController)
 local player = Players.LocalPlayer
 local Colors = Theme.Colors
 local YELLOW = Color3.fromRGB(226, 196, 84)
-local TABS = { "Home", "Servers", "Faction", "Settings", "Credits" }
+local TABS = { "Home", "Servers", "Character", "Faction", "Settings", "Credits" }
 local LIST_REFRESH = 15 -- seconds between automatic server list refreshes while you look at it
 
 local MenuController = {}
@@ -540,6 +540,8 @@ local function showTab(name: string)
 	end
 	if name == "Faction" or name == "Settings" then
 		borrow(name)
+	elseif name == "Character" then
+		borrow("Clothes")
 	elseif name == "Servers" then
 		requestList()
 	elseif name == "Home" then

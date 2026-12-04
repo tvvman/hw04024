@@ -26,6 +26,7 @@ local DEFINITIONS: { [string]: string } = {
 	ServerAction = "RemoteEvent", -- ("List") / ("Join", jobId) / ("JoinFriend", userId) server browser
 	ReportPlayer = "RemoteEvent", -- (userId, reason, details)
 	SettingChange = "RemoteEvent", -- (key, value) Settings screen
+	ClothingChange = "RemoteEvent", -- (outfit) Clothes tab
 
 	-- server -> client (results / effects)
 	HitConfirm = "RemoteEvent", -- (damage: number, headshot: boolean, killed: boolean)

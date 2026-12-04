@@ -723,7 +723,9 @@ local function build()
 	})
 	local tabLayout = list(tabs, Enum.FillDirection.Horizontal, 34)
 	tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	for index, name in { "Inventory", "Faction", "Settings", "Friends", "Report Player", "Main Menu" } do
+	for index, name in
+		{ "Inventory", "Clothes", "Faction", "Settings", "Friends", "Report Player", "Main Menu" }
+	do
 		local button = Instance.new("TextButton")
 		button.Name = name
 		button.LayoutOrder = index

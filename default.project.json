@@ -21,6 +21,7 @@
     "StarterPlayer": {
       "$properties": {
         "EnableMouseLockOption": false,
+        "LoadCharacterAppearance": false,
         "CameraMaxZoomDistance": 32
       },
       "StarterPlayerScripts": {
