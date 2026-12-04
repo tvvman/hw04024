@@ -392,7 +392,8 @@ function WeaponService.makeTool(
 	weaponId: string,
 	mag: number?,
 	condition: string?,
-	attachments: { [string]: string }?
+	attachments: { [string]: string }?,
+	skin: string?
 ): Tool
 	local def = Weapons.get(weaponId)
 	assert(def, "Unknown weapon " .. weaponId)
@@ -402,6 +403,7 @@ function WeaponService.makeTool(
 	local state: ToolState = { mag = 0, jammed = false, busy = false, actionToken = 0, magSize = magSize }
 	toolStates[tool] = state
 	tool:SetAttribute("MagSize", magSize)
+	AttachmentVisuals.paint(tool, skin) -- paint first, so attachments keep their own colour
 	AttachmentVisuals.apply(tool, attachments)
 	setMag(tool, state, math.clamp(mag or magSize, 0, magSize))
 	tool:SetAttribute("Condition", condition)
@@ -447,7 +449,14 @@ function WeaponService.start()
 		make = function(player, item)
 			local def = Items.get(item.id)
 			return if def and def.weaponId
-				then WeaponService.makeTool(player, def.weaponId, item.mag, item.condition, item.attachments)
+				then WeaponService.makeTool(
+					player,
+					def.weaponId,
+					item.mag,
+					item.condition,
+					item.attachments,
+					item.skin
+				)
 				else nil
 		end,
 		save = function(tool, item)

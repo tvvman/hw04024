@@ -16,6 +16,7 @@ export type Item = {
 	condition: string?, -- weapons: Pristine / Worn / Damaged / Broken
 	fuel: number?, -- jerry cans: litres inside
 	attachments: { [string]: string }?, -- weapons: slot -> attachment id (Attachments.luau)
+	skin: string?, -- weapons: paint job id (WeaponSkins.luau)
 }
 
 local Container = {}
@@ -38,6 +39,7 @@ function Container.newItem(
 		condition: string?,
 		fuel: number?,
 		attachments: { [string]: string }?,
+		skin: string?,
 	}?
 ): Item
 	return {
@@ -48,6 +50,7 @@ function Container.newItem(
 		condition = extra and extra.condition,
 		fuel = extra and extra.fuel,
 		attachments = extra and extra.attachments,
+		skin = extra and extra.skin,
 	}
 end
 

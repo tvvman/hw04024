@@ -20,6 +20,7 @@ local GameInfo = require(Shared.Config.GameInfo)
 local GameConfig = require(Shared.Config.GameConfig)
 local Items = require(Shared.Config.Items)
 local Attachments = require(Shared.Config.Attachments)
+local WeaponSkins = require(Shared.Config.WeaponSkins)
 local Remotes = require(Shared.Net.Remotes)
 
 local Server = script.Parent.Parent
@@ -621,6 +622,25 @@ local function detachAttachment(player: Player, state: State, weaponUid: string,
 	return true
 end
 
+local function paintItem(player: Player, state: State, weaponUid: string, skinId: string): boolean
+	local location, item = locate(player, state, weaponUid)
+	local def = item and Items.get(item.id)
+	if
+		not (
+			item
+			and def
+			and def.weaponId
+			and (location == "Pockets" or location == "Hotbar")
+			and WeaponSkins.get(skinId)
+		)
+	then
+		return false
+	end
+	item.skin = if skinId == "Factory" then nil else skinId
+	rebuildTool(state, item)
+	return true
+end
+
 local function onAction(player: Player, action: string, uid: string?, target: string?, slot: number?)
 	local state = states[player]
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -655,6 +675,8 @@ local function onAction(player: Player, action: string, uid: string?, target: st
 		changed = useItem(player, state, uid)
 	elseif action == "Attach" and target then
 		changed = attachItem(player, state, uid, target)
+	elseif action == "Skin" and target then
+		changed = paintItem(player, state, uid, target)
 	elseif action == "Detach" and target then
 		changed = detachAttachment(player, state, uid, target)
 	end
@@ -681,6 +703,7 @@ local function serializeItem(item: Item)
 		condition = item.condition,
 		fuel = item.fuel,
 		attachments = item.attachments,
+		skin = item.skin,
 	}
 end
 
@@ -708,6 +731,7 @@ local function deserializeItem(saved: any): Item?
 		condition = if type(saved.condition) == "string" then saved.condition else nil,
 		fuel = if type(saved.fuel) == "number" then saved.fuel else nil,
 		attachments = Attachments.clean(saved.attachments, saved.id),
+		skin = if WeaponSkins.get(saved.skin) then saved.skin else nil,
 	})
 end
 
@@ -852,7 +876,17 @@ function InventoryService.init()
 		rate = 10,
 		burst = 15,
 		args = {
-			Guard.Check.enum({ "Move", "QuickMove", "Drop", "Use", "Refresh", "Close", "Attach", "Detach" }),
+			Guard.Check.enum({
+				"Move",
+				"QuickMove",
+				"Drop",
+				"Use",
+				"Refresh",
+				"Close",
+				"Attach",
+				"Detach",
+				"Skin",
+			}),
 			Guard.Check.optional(Guard.Check.string(64)),
 			Guard.Check.optional(Guard.Check.enum({ "Pockets", "Hotbar", "Looting" })),
 			Guard.Check.optional(Guard.Check.integer(1, HOTBAR_SIZE)),

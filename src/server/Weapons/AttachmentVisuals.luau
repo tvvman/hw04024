@@ -9,6 +9,7 @@
 ]]
 
 local Attachments = require(game:GetService("ReplicatedStorage").Shared.Config.Attachments)
+local WeaponSkins = require(game:GetService("ReplicatedStorage").Shared.Config.WeaponSkins)
 
 local AttachmentVisuals = {}
 
@@ -43,6 +44,29 @@ local function add(
 	weld.Parent = p
 	p.Parent = tool
 	return p
+end
+
+-- Paint job: every visible part except glass/lenses and wood, a little of the old shading kept.
+function AttachmentVisuals.paint(tool: Tool, skinId: string?)
+	local skin = WeaponSkins.get(skinId)
+	if not (skin and skin.color) then
+		return
+	end
+	tool:SetAttribute("Skin", skin.id)
+	for _, part in tool:GetDescendants() do
+		if
+			part:IsA("BasePart")
+			and part.Transparency < 1
+			and part.Material ~= Enum.Material.Glass
+			and part.Material ~= Enum.Material.Neon
+			and part.Material ~= Enum.Material.Wood
+		then
+			part.Color = skin.color:Lerp(part.Color, 0.2)
+			if skin.material then
+				part.Material = skin.material
+			end
+		end
+	end
 end
 
 function AttachmentVisuals.apply(tool: Tool, attachments: { [string]: string }?)
