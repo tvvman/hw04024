@@ -16,6 +16,10 @@ return table.freeze({
 	TracerSpeed = 1200, -- studs per second (visual only; hits are instant)
 	TracerColor = Color3.fromRGB(255, 214, 150),
 
+	-- Falling snow around the camera (turns off under a roof)
+	Snow = true,
+	SnowRate = 320, -- flakes per second around you (lower = lighter snowfall, faster on weak devices)
+
 	CameraShake = true,
 	AimFieldOfView = 52, -- right mouse / L2 zoom (normal is 70)
 

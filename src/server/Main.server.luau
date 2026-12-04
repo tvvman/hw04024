@@ -13,6 +13,7 @@ local Server = script.Parent
 
 local services = {
 	require(Server.Services.WeaponService),
+	require(Server.Services.LightingService),
 }
 
 for _, service in services do

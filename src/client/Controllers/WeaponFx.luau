@@ -39,7 +39,7 @@ anchor.Parent = folder
 
 local bulletHoles: { BasePart } = {}
 
-type SurfaceKind = "Soft" | "Hard" | "Metal" | "Wood" | "Water"
+type SurfaceKind = "Soft" | "Snow" | "Hard" | "Metal" | "Wood" | "Water"
 
 local SURFACES: { [Enum.Material]: SurfaceKind } = {
 	[M.Grass] = "Soft",
@@ -47,7 +47,8 @@ local SURFACES: { [Enum.Material]: SurfaceKind } = {
 	[M.Ground] = "Soft",
 	[M.Mud] = "Soft",
 	[M.Sand] = "Soft",
-	[M.Snow] = "Soft",
+	[M.Snow] = "Snow",
+	[M.Glacier] = "Snow",
 	[M.Fabric] = "Soft",
 	[M.Metal] = "Metal",
 	[M.CorrodedMetal] = "Metal",
@@ -60,6 +61,7 @@ local SURFACES: { [Enum.Material]: SurfaceKind } = {
 
 local DUST_COLORS: { [SurfaceKind]: Color3 } = {
 	Soft = Color3.fromRGB(96, 84, 64),
+	Snow = Color3.fromRGB(232, 235, 238),
 	Hard = Color3.fromRGB(150, 146, 138),
 	Metal = Color3.fromRGB(120, 120, 118),
 	Wood = Color3.fromRGB(122, 96, 66),
@@ -68,6 +70,7 @@ local DUST_COLORS: { [SurfaceKind]: Color3 } = {
 
 local IMPACT_SOUNDS: { [SurfaceKind]: string } = {
 	Soft = Effects.Sounds.ImpactSoft,
+	Snow = Effects.Sounds.ImpactSoft,
 	Hard = Effects.Sounds.ImpactHard,
 	Metal = Effects.Sounds.ImpactMetal,
 	Wood = Effects.Sounds.ImpactWood,
@@ -238,7 +241,7 @@ function WeaponFx.tracer(from: Vector3, to: Vector3)
 	local length = math.min(6, distance)
 	local streak =
 		effectPart(Vector3.new(0.05, 0.05, length), CFrame.lookAt(from, to), Effects.TracerColor, M.Neon)
-	streak.Transparency = 0.15
+	streak.Transparency = 0.45 -- a faint streak, not a laser
 
 	local travelled = 0
 	local connection
@@ -313,7 +316,7 @@ function WeaponFx.impact(result: RaycastResult)
 		Color = ColorSequence.new(dustColor),
 		Size = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0.3),
-			NumberSequenceKeypoint.new(1, if kind == "Soft" then 2.2 else 1.5),
+			NumberSequenceKeypoint.new(1, if kind == "Soft" or kind == "Snow" then 2.2 else 1.5),
 		}),
 		Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0.35),
@@ -326,7 +329,7 @@ function WeaponFx.impact(result: RaycastResult)
 		Acceleration = Vector3.new(0, -6, 0),
 		Drag = 5,
 		Rotation = NumberRange.new(0, 360),
-	}, if kind == "Soft" then 8 else 5)
+	}, if kind == "Soft" or kind == "Snow" then 8 else 5)
 
 	-- small chunks of debris
 	burst(attachment, {
@@ -357,7 +360,7 @@ function WeaponFx.impact(result: RaycastResult)
 	-- Holes only on solid things that won't move away (not on grass/dirt, not on loose parts)
 	local hitPart = result.Instance
 	local isStatic = hitPart:IsA("Terrain") or (hitPart:IsA("BasePart") and hitPart.Anchored)
-	if kind ~= "Soft" and kind ~= "Water" and isStatic then
+	if kind ~= "Soft" and kind ~= "Snow" and kind ~= "Water" and isStatic then
 		addBulletHole(position, normal, kind)
 	end
 

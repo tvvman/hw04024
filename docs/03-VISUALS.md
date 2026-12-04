@@ -15,24 +15,38 @@ every point of damage and every round of ammo. Effects only show what already ha
 
 ---
 
-## 1. Lighting: grim, washed-out, foggy
+## 1. Lighting: cold, grey, hazy, with a day/night cycle
 
-Rojo now sets these **live in Studio** as soon as you connect:
+The look follows [STYLE-GUIDE.md](STYLE-GUIDE.md) section 2. Rojo sets the **day** look live in Studio:
 
-- **Lighting.Technology = Future**: realistic lights and shadows (muzzle flashes light up walls).
-- **Atmosphere**: grey-green haze with fog that thickens with distance (`Density`, `Haze`).
-- **ColorCorrection**: `Saturation -0.38` (washed out), a bit more `Contrast`, slightly warm-grey tint.
-- **Bloom**: only very bright things glow (muzzle flash, tracers), because `Threshold` is high.
-- **SunRays**: a faint hint through the overcast clouds.
-- Late afternoon sun (`ClockTime 16.4`), dim ambient light so shadows are dark.
+- **Lighting.Technology = Future**, shadows on, soft shadows.
+- **Atmosphere**: grey-white haze; far things fade out softly.
+- **ColorCorrection**: `Saturation -0.5` (almost grey-blue), `Contrast +0.1`, a cool blue tint.
+- **Bloom**: light, mostly on bright snow and sky. **SunRays**: off.
+- Overcast grey **clouds** (added by the TerrainBuilder).
 
-**To tweak**: change the numbers in `default.project.json` and save; Studio updates instantly.
-Changing them in Studio's Properties window works too, but Rojo puts them back the next time it syncs,
-so copy the values you like into the JSON file.
+When you press Play, **`Services/LightingService`** runs the clock and blends between four moods:
+
+| Time | Look |
+|---|---|
+| Day (07:30-16:50) | flat overcast grey-white light |
+| Dusk (~18:00) | dark red-brown / maroon sky, very dim |
+| Night (19:20-04:50) | **very dark**: silhouettes only; a flashlight will be needed |
+| Dawn (~06:00) | cold grey-pink |
+
+Speeds are in `GameConfig.DayNight` (default: 20 min day, 8 min night, servers start at 09:00).
+Jump to a time while testing: in Play, switch the Command Bar to **Server** and run
+`require(game.ServerScriptService.Server.Services.LightingService).setTime(19)` (try 18, 21, 6).
+
+**Snow** falls around your camera everywhere outdoors and stops under a roof
+(`Effects.Snow`, `Effects.SnowRate`).
+
+**To tweak the day look**: change the numbers in `default.project.json` (what you see in Studio)
+**and** the `DAY` values in `LightingService.luau` (what you see in game). Dusk/night/dawn are only in
+`LightingService.luau`. Rojo overwrites Lighting changes made in Studio's Properties window.
 
 **Can't see Future lighting in Studio?** *File → Studio Settings → Rendering → Editor Quality Level*
-→ set it to **Automatic** or a high level, and make sure your graphics quality in-game is high
-(Esc → Settings). Weak devices automatically fall back to simpler lighting.
+→ **Automatic** or high, and set in-game graphics high (Esc → Settings).
 
 ## 2. Terrain: replace the Baseplate
 
@@ -45,11 +59,12 @@ Run this **once**, in Studio **edit mode** (not while playing):
    ```
 3. Studio freezes for a few seconds. When Output says `done`, press **Ctrl+S** to save the place.
 
-You get a 1024 × 1024 stud area: grass with patches of bare dirt and leafy grass, mud in the low wet
-spots, a muddy road winding north from the spawn, and a flat dirt lane for the shooting range.
-The Baseplate is deleted, materials are tinted to dull colours, and overcast clouds are added.
+You get a 1024 × 1024 stud winter area: snow-covered ground, patches of frosted tall grass and frozen
+grass, mud in the low wet spots, a dark asphalt road with slushy muddy edges winding north from the
+spawn, and a flat muddy lane for the shooting range. The Baseplate is deleted, materials get cold,
+washed-out colours, and grey overcast clouds are added.
 
-- **Grass blades**: select *Workspace → Terrain* and tick **Decoration** in Properties (if the builder couldn't).
+- **Tall frosted grass**: select *Workspace → Terrain* and tick **Decoration** in Properties (if the builder couldn't).
 - **Hand-edit it**: *Home → Editor* (Terrain Editor) → **Paint** with *Mud* / *Ground* / *Grass*,
   **Grow / Erode / Smooth** to sculpt. Undo with Ctrl+Z.
 - Running the builder again **wipes and rebuilds** the terrain.
@@ -63,10 +78,10 @@ The real island (system #7) will be sculpted by hand later; this is the test gro
 | Muzzle flash | fire + smoke particles at the gun's `Muzzle` attachment, a short burst of light |
 | Tracers | a glowing streak flies from the muzzle to the hit point (`TracerSpeed`, `TracerColor`) |
 | Bullet holes | dark hole + chipped ring on concrete, wood and metal (not grass/dirt). Fade after 25 s, max 80 |
-| Dust on hit | colour depends on the surface: brown dirt, grey concrete, wood chips, **sparks on metal** |
+| Dust on hit | colour depends on the surface: white snow puff, brown dirt, grey concrete, wood chips, **sparks on metal** |
 | Blood | red mist, a wound mark stuck to the body part, and a splat on the ground under it |
 | Camera | kick up + a little sideways on each shot, springs back; shake (strong on the shotgun) |
-| Aim | hold **right mouse / L2**: zoom in, less kick |
+| Aim | hold **right mouse / L2**: camera moves in over the shoulder, crosshair circle appears, less kick. You can only shoot while aiming |
 
 Settings in `src/shared/Config/Effects.luau`. Per-gun recoil in `Weapons.luau` → `recoil = { kick, shake }`.
 
@@ -163,14 +178,15 @@ Each shot sound gets a tiny random pitch change so rapid fire doesn't sound robo
 
 | Do | Expect |
 |---|---|
-| Look around | Hazy, desaturated, foggy distance, dark shadows; terrain instead of baseplate (after step 2) |
+| Look around | Cold, grey-blue, hazy distance, falling snow; snowy terrain instead of baseplate (after step 2) |
+| `setTime(18)`, then `setTime(21)` | Maroon dusk, then near-black night |
+| Hold right mouse | Camera zooms in over the shoulder, small crosshair circle; release = back out |
 | Shoot the concrete wall | Grey dust, dark bullet holes that stay ~25 s |
 | Shoot the wooden fence (left) | Brown wood dust + holes |
 | Shoot the metal sheet / barrels (right) | Orange sparks |
-| Shoot the dirt / grass | Brown puff, no hole |
+| Shoot the snow / dirt | White or brown puff, no hole |
 | Shoot a dummy | Red mist, a wound on that body part, a blood splat on the ground |
 | Shoot fast with the rifle | Camera kicks up and settles; shotgun kicks a lot more |
-| Hold right mouse | Zoom in, smaller kick |
 | Crossbow at the wall | Bolt sticks in, dust puff |
 | 2-player test | You see the other player's muzzle flash, tracers, holes and the blood they cause |
 | Command-bar cheat tests (docs/02) | Still all refused: effects changed nothing on the server |

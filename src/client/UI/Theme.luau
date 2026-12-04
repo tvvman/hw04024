@@ -1,11 +1,10 @@
 --[[
 	Theme
-	One look for every piece of UI in the game: dark, gritty, military.
-	  - sharp corners (no UICorner, ever)
-	  - near-black see-through panels with a thin 1px grey border
-	  - small UPPERCASE condensed text
-	  - dark red for important / primary things
-	  - key prompts drawn as a small bordered box with the key inside: [R] RELOAD
+	One look for every piece of UI in the game (docs/STYLE-GUIDE.md section 7):
+	  - clean and minimal: small, thin white/grey sans-serif text (Builder Sans)
+	  - dark semi-transparent panels with a thin 1px grey border, sharp corners
+	  - no big rounded cartoon buttons; strong colour only for accents (red / green / yellow)
+	  - key prompts drawn as a small bordered box with the key inside: [F] Search crate
 	Build new menus with these helpers so the whole game stays consistent.
 ]]
 
@@ -16,8 +15,8 @@ Theme.Colors = {
 	PanelLight = Color3.fromRGB(28, 28, 28),
 	Stroke = Color3.fromRGB(62, 62, 62),
 	StrokeLight = Color3.fromRGB(150, 150, 145),
-	Text = Color3.fromRGB(222, 220, 214),
-	TextDim = Color3.fromRGB(135, 133, 128),
+	Text = Color3.fromRGB(232, 232, 230),
+	TextDim = Color3.fromRGB(150, 152, 155),
 	Accent = Color3.fromRGB(140, 22, 22),
 	AccentBright = Color3.fromRGB(196, 38, 38),
 	Warn = Color3.fromRGB(214, 140, 52),
@@ -26,9 +25,25 @@ Theme.Colors = {
 
 Theme.PanelTransparency = 0.3
 
+-- Weapon / item condition colours (style guide section 6)
+Theme.ConditionColors = {
+	Pristine = Color3.fromRGB(112, 196, 108),
+	Worn = Color3.fromRGB(222, 198, 82),
+	Damaged = Color3.fromRGB(224, 138, 58),
+	Broken = Color3.fromRGB(210, 62, 58),
+}
+
 Theme.Fonts = {
-	Bold = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold),
-	Regular = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Medium),
+	Bold = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.SemiBold),
+	Medium = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium),
+	Regular = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Regular),
+}
+
+-- Shared screen layout so HUD pieces line up (pixels)
+Theme.Layout = {
+	HotbarSlot = 54, -- square slot size
+	HotbarGap = 6,
+	HotbarBottom = 28, -- space under the hotbar for the key-hint row
 }
 
 local function apply(instance: Instance, props: { [string]: any }?)
@@ -62,10 +77,10 @@ function Theme.label(text: string, size: number, props: { [string]: any }?): Tex
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.BorderSizePixel = 0
-	label.FontFace = Theme.Fonts.Bold
+	label.FontFace = Theme.Fonts.Medium
 	label.TextSize = size
 	label.TextColor3 = Theme.Colors.Text
-	label.Text = string.upper(text)
+	label.Text = text
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.AutomaticSize = Enum.AutomaticSize.XY
 	label.Size = UDim2.new()
@@ -114,7 +129,7 @@ function Theme.button(text: string, primary: boolean?, props: { [string]: any }?
 	button.BorderSizePixel = 0
 	button.FontFace = Theme.Fonts.Bold
 	button.TextSize = 14
-	button.Text = string.upper(text)
+	button.Text = text
 	button.TextColor3 = Theme.Colors.Text
 	button.Size = UDim2.fromOffset(140, 32)
 

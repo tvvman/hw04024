@@ -1,9 +1,10 @@
 --[[
 	TerrainBuilder  (run ONCE in Studio edit mode, NOT during play)
 
-	Replaces the flat Baseplate with rolling terrain: grass, dirt patches, mud in the low spots,
-	a muddy dirt road, and a flat area around the spawn and the shooting range.
-	It also tints the terrain materials to a dull, washed-out palette and adds overcast clouds.
+	Replaces the flat Baseplate with rolling WINTER terrain (docs/STYLE-GUIDE.md section 3):
+	snow-covered ground, patches of frosted tall grass and bare frozen grass, mud in the low spots,
+	a dark asphalt road with muddy, slushy edges, and a flat area around the spawn and the range.
+	It also tints the terrain materials to a cold, washed-out palette and adds grey overcast clouds.
 
 	How to run (Studio, NOT playing):
 	  1. Connect Rojo so this module exists in ServerScriptService > Server > Dev.
@@ -55,12 +56,11 @@ local function sample(x: number, z: number): (number, Enum.Material)
 	local flatness = smoothstep(distanceToFlatZone(x, z) / FLAT_BLEND)
 	local height = hills * flatness
 
-	-- road: flattened a little and muddy
-	local onRoad = false
+	-- road: flattened; asphalt in the middle, mud and slush along the edges
+	local fromRoad = math.huge
 	if z > FLAT_MAX_Z - 10 then
-		local fromRoad = math.abs(x - roadCenterX(z))
-		if fromRoad < 9 then
-			onRoad = true
+		fromRoad = math.abs(x - roadCenterX(z))
+		if fromRoad < 10 then
 			height = height * 0.6 - 0.4
 		end
 	end
@@ -69,19 +69,21 @@ local function sample(x: number, z: number): (number, Enum.Material)
 	local detail = math.noise(x / 13, z / 13, 6.3)
 	local material: Enum.Material
 
-	if onRoad then
-		material = if detail > 0.15 then M.Mud else M.Ground
+	if fromRoad < 6.5 then
+		material = M.Asphalt
+	elseif fromRoad < 10 then
+		material = if detail > 0 then M.Mud else M.Ground -- slush and gravel on the shoulders
 	elseif flatness < 0.05 and math.abs(x) < 18 and z < FLAT_MAX_Z then
-		-- trampled dirt lane down the middle of the range
+		-- trampled, muddy lane down the middle of the range
 		material = if detail > 0.2 then M.Mud else M.Ground
 	elseif height < -5 and patches > -0.15 then
 		material = M.Mud -- wet low ground
-	elseif patches > 0.28 then
-		material = M.Ground
 	elseif patches < -0.3 then
-		material = M.LeafyGrass
+		material = M.LeafyGrass -- tall frosted weeds (white-tipped with Decoration on)
+	elseif patches > 0.32 and detail > -0.1 then
+		material = M.Grass -- frozen grass poking through thin snow
 	else
-		material = M.Grass
+		material = M.Snow
 	end
 
 	return height, material
@@ -135,11 +137,13 @@ function TerrainBuilder.build()
 		end
 	end
 
-	-- washed-out colours for the grim look
-	Terrain:SetMaterialColor(M.Grass, Color3.fromRGB(86, 94, 62))
-	Terrain:SetMaterialColor(M.LeafyGrass, Color3.fromRGB(74, 82, 54))
-	Terrain:SetMaterialColor(M.Ground, Color3.fromRGB(92, 80, 62))
-	Terrain:SetMaterialColor(M.Mud, Color3.fromRGB(60, 50, 40))
+	-- cold, washed-out colours (frost on the grass, grey-blue snow, dark wet mud)
+	Terrain:SetMaterialColor(M.Snow, Color3.fromRGB(214, 219, 224))
+	Terrain:SetMaterialColor(M.Grass, Color3.fromRGB(118, 124, 104))
+	Terrain:SetMaterialColor(M.LeafyGrass, Color3.fromRGB(160, 162, 146))
+	Terrain:SetMaterialColor(M.Ground, Color3.fromRGB(94, 88, 80))
+	Terrain:SetMaterialColor(M.Mud, Color3.fromRGB(56, 51, 46))
+	Terrain:SetMaterialColor(M.Asphalt, Color3.fromRGB(50, 51, 54))
 
 	-- animated grass blades on Grass material (if Studio allows setting it from here)
 	local ok = pcall(function()
@@ -152,9 +156,9 @@ function TerrainBuilder.build()
 	end
 
 	local clouds = Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
-	clouds.Cover = 0.82
-	clouds.Density = 0.6
-	clouds.Color = Color3.fromRGB(150, 150, 148)
+	clouds.Cover = 0.88
+	clouds.Density = 0.65
+	clouds.Color = Color3.fromRGB(175, 178, 182)
 	clouds.Parent = Terrain
 
 	local baseplate = Workspace:FindFirstChild("Baseplate")

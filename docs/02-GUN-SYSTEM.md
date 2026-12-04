@@ -26,7 +26,7 @@
 - **Shotgun** pellet spread is rolled **on the server**, so cheaters can't make every pellet go straight.
 - **Crossbow** fires a real bolt the **server** simulates (speed + gravity). It's almost silent
   (`noiseRadius = 15`), which matters once zombies can hear.
-- **Jamming**: each trigger pull may jam (`jamChance`). A jammed gun shows `JAMMED`; press **R** to
+- **Jamming**: each trigger pull may jam (`jamChance`). A jammed gun shows `Jammed`; press **R** to
   clear it (takes `unjamTime`, ejects one round).
 - **Flags**: anything suspicious goes to `Security/FlagLog`. Things lag can cause now and then are
   "strikes"; a flag is written after 3 strikes in 10 seconds. Flags print as orange `[FLAG]` lines
@@ -44,30 +44,31 @@ and `src/shared/Config/GameConfig.luau` (anti-cheat tolerances, PvP, dev loadout
 
 Start `rojo serve`, connect the plugin, then press **Play**. Open **View → Output** so you can see messages.
 
-You spawn with 4 guns in the hotbar (keys **1-4**) and a **shooting range** in front of you:
-dummies at 25 / 60 / 120 / 250 studs, a concrete wall with a dummy behind it on the right, and a
+You spawn with 4 guns in the hotbar (keys **1-4**) and a **shooting range** in front of you.
+**To shoot, hold right mouse to aim, then click** (gamepad: L2 + R2).
+The range has dummies at 25 / 60 / 120 / 250 studs, a concrete wall with a dummy behind it on the right, and a
 "Runner" dummy walking back and forth on the left.
 
 ### A. Normal gameplay checklist
 
 | # | Do this | You should see |
 |---|---|---|
-| 1 | Press **1** (pistol), click at *Dummy 25* | Tracer, white hitmarker, dummy health bar drops |
+| 1 | Press **1** (pistol), hold **right mouse**, click at *Dummy 25* | Tracer, white hitmarker, dummy health bar drops |
 | 2 | Aim at a dummy's **head** | Red hitmarker, more damage (x2 for pistol) |
 | 3 | Shoot *Dummy 250* with the pistol | Much less damage (falloff). Rifle (**2**) does more out there |
 | 4 | Kill a dummy | Bigger red hitmarker; dummy respawns after 3 s |
-| 5 | Empty the magazine, press **R** | `RELOADING...`, ammo refills, reserve (`/ 60`) goes down |
+| 5 | Empty the magazine, press **R** | `Reloading...`, magazine refills, reserve (`9mm [60x]` in the left panel) goes down |
 | 6 | Switch gun mid-reload | Reload is cancelled (no free ammo) |
-| 7 | Rifle: **hold** the mouse | Full-auto. Pistol/shotgun fire once per click |
+| 7 | Rifle: aim and **hold** left mouse | Full-auto. Pistol/shotgun fire once per click. Clicking without aiming does nothing |
 | 8 | Shotgun (**3**) at *Dummy 25* | 8 pellets; huge damage close, almost nothing far away |
 | 9 | Crossbow (**4**) at *Dummy 120* | A visible bolt that **drops**; aim above to hit; reload after every shot |
 | 10 | Shoot the **concrete wall** at *Behind Wall* | That dummy **never** takes damage |
 | 11 | Shoot the **Runner** | Hits register even while it moves |
-| 12 | Press **V** | Switches first / third person (shoulder camera while holding a gun) |
+| 12 | Press **V**, then **Z** | V switches first / third person; Z toggles shift-lock |
 | 13 | Gamepad (if you have one) | R2 shoots, X reloads, R3 switches camera |
 
 **Testing jams:** jams are rare (under 1%). To see one, in `Weapons.luau` set the pistol's
-`jamChance = 0.5`, save, restart Play, shoot until `JAMMED` appears, press **R** to clear.
+`jamChance = 0.5`, save, restart Play, shoot until `Jammed` appears, press **R** to clear.
 **Set it back to `0.008` afterwards.**
 
 ### B. "Pretend to be a cheater" tests

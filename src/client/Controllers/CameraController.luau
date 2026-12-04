@@ -1,16 +1,14 @@
 --[[
-	CameraController
-	Two camera modes, switched with V (keyboard) or R3 (gamepad):
-	  THIRD PERSON - normal Roblox camera; while holding a gun it becomes an over-the-shoulder
-	                 camera: the character turns with the camera and the mouse is locked to the
-	                 crosshair in the middle of the screen.
-	  FIRST PERSON - camera inside the head.
-	Either way you always aim at the exact center of the screen.
+	CameraController  (docs/STYLE-GUIDE.md section 4)
 
-	Also handles "game feel" that only exists on your screen:
-	  - aim zoom (right mouse / L2) narrows the field of view
-	  - recoil kick: the view jumps up a little on each shot and springs back
-	  - camera shake
+	  Default      third person, behind and above, fairly far back (whole body + surroundings)
+	  Z            shift-lock on/off: mouse locked to the screen centre, character turns with the
+	               camera and is offset slightly to the side (for strafing / aiming)
+	  V            first person / third person ("Perspective")
+	  Right mouse  aim (only with a gun): camera moves in close over the shoulder, field of view
+	  / L2         narrows, the small crosshair circle appears. Shooting needs aim (RMB + LMB).
+
+	Also "game feel" that only exists on your screen: recoil kick that springs back, camera shake.
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -23,20 +21,26 @@ local Effects = require(game:GetService("ReplicatedStorage"):WaitForChild("Share
 
 local player = Players.LocalPlayer
 
-local SHOULDER_OFFSET = Vector3.new(1.8, 0.4, 0)
-local THIRD_PERSON_DISTANCE = 10
+local DEFAULT_DISTANCE = 16 -- studs behind the character at spawn / after aiming
+local AIM_DISTANCE = 8 -- studs while aiming (over the shoulder)
+local SHIFTLOCK_OFFSET = Vector3.new(1.75, 0.3, 0)
+local AIM_OFFSET = Vector3.new(2.1, 0.45, 0)
 local NORMAL_FOV = 70
 
 local CameraController = {}
 
 local firstPerson = false
+local shiftLock = false
+local gunEquipped = false
 local aiming = false
-local wasShoulder = false
-local aimingDownSights = false
+local wasLocked = false
+local defaultMaxZoom = 32
+local savedZoom = DEFAULT_DISTANCE
+local changedCallbacks: { () -> () } = {}
 
 -- recoil spring (degrees) and shake
-local kickPitch, kickYaw = 0, 0 -- where the spring wants the offset to be
-local appliedPitch, appliedYaw = 0, 0 -- what we already added to the camera
+local kickPitch, kickYaw = 0, 0
+local appliedPitch, appliedYaw = 0, 0
 local shake = 0
 
 local function getHumanoidAndRoot(): (Humanoid?, BasePart?)
@@ -48,42 +52,70 @@ local function getHumanoidAndRoot(): (Humanoid?, BasePart?)
 		character:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
-local function applyMode()
+local function currentZoom(): number
+	local camera = Workspace.CurrentCamera
+	return (camera.CFrame.Position - camera.Focus.Position).Magnitude
+end
+
+-- Forces the Roblox camera to a distance, then lets the player scroll freely again.
+local function setZoom(distance: number)
+	player.CameraMaxZoomDistance = math.max(defaultMaxZoom, distance)
+	player.CameraMinZoomDistance = distance
+	task.delay(0.15, function()
+		if not firstPerson and not aiming then
+			player.CameraMinZoomDistance = 0.5
+		end
+	end)
+end
+
+local function notify()
+	for _, callback in changedCallbacks do
+		task.spawn(callback)
+	end
+end
+
+local function applyPerspective()
 	if firstPerson then
 		player.CameraMode = Enum.CameraMode.LockFirstPerson
 	else
 		player.CameraMode = Enum.CameraMode.Classic
-		-- push the camera back out of the head, then allow zooming again
-		player.CameraMinZoomDistance = THIRD_PERSON_DISTANCE
-		task.delay(0.15, function()
-			if not firstPerson then
-				player.CameraMinZoomDistance = 0.5
-			end
-		end)
+		setZoom(DEFAULT_DISTANCE)
 	end
 end
 
-local function onToggle(_, inputState: Enum.UserInputState)
-	if inputState ~= Enum.UserInputState.Begin then
+local function onPerspective(_, state: Enum.UserInputState)
+	if state ~= Enum.UserInputState.Begin then
 		return Enum.ContextActionResult.Pass
 	end
 	firstPerson = not firstPerson
-	applyMode()
+	applyPerspective()
+	notify()
 	return Enum.ContextActionResult.Sink
 end
 
-local function update(dt: number)
+local function onShiftLock(_, state: Enum.UserInputState)
+	if state ~= Enum.UserInputState.Begin then
+		return Enum.ContextActionResult.Pass
+	end
+	shiftLock = not shiftLock
+	notify()
+	return Enum.ContextActionResult.Sink
+end
+
+local function updateCharacter(dt: number)
 	local humanoid, root = getHumanoidAndRoot()
 	if not humanoid or not root then
-		wasShoulder = false
+		wasLocked = false
 		return
 	end
 
-	local shoulder = aiming and not firstPerson and humanoid.Health > 0 and not humanoid.Sit
-	local targetOffset = if shoulder then SHOULDER_OFFSET else Vector3.zero
+	local usable = humanoid.Health > 0 and not humanoid.Sit and not firstPerson
+	local aimLock = usable and aiming
+	local locked = usable and (shiftLock or aiming)
+	local targetOffset = if aimLock then AIM_OFFSET elseif locked then SHIFTLOCK_OFFSET else Vector3.zero
 	humanoid.CameraOffset = humanoid.CameraOffset:Lerp(targetOffset, math.min(1, dt * 12))
 
-	if shoulder then
+	if locked then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 		humanoid.AutoRotate = false
 		local look = Workspace.CurrentCamera.CFrame.LookVector
@@ -91,18 +123,17 @@ local function update(dt: number)
 		if flat.Magnitude > 0.01 then
 			root.CFrame = CFrame.lookAt(root.Position, root.Position + flat)
 		end
-	elseif wasShoulder then
+	elseif wasLocked then
 		humanoid.AutoRotate = true
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	end
-	wasShoulder = shoulder
+	wasLocked = locked
 end
 
 local function updateFeel(dt: number)
 	local camera = Workspace.CurrentCamera
 
-	-- field of view: zoom while aiming
-	local targetFov = if aimingDownSights and aiming then Effects.AimFieldOfView else NORMAL_FOV
+	local targetFov = if aiming then Effects.AimFieldOfView else NORMAL_FOV
 	camera.FieldOfView += (targetFov - camera.FieldOfView) * math.min(1, dt * 14)
 
 	-- recoil: the camera modules read the current camera angle each frame, so we only add the
@@ -127,17 +158,51 @@ local function updateFeel(dt: number)
 	end
 end
 
--- Called by WeaponController when a gun is equipped / put away.
-function CameraController.setAiming(value: boolean)
-	aiming = value
+---------------------------------------------------------------------------------------------------
+-- API for other controllers
+---------------------------------------------------------------------------------------------------
+
+-- WeaponController: a gun was taken out / put away.
+function CameraController.setGunEquipped(value: boolean)
+	gunEquipped = value
 	if not value then
-		aimingDownSights = false
+		CameraController.setAiming(false)
 	end
 end
 
--- Right mouse / L2 held.
-function CameraController.setAimingDownSights(value: boolean)
-	aimingDownSights = value
+-- WeaponController: right mouse / L2 pressed or released (ignored without a gun).
+function CameraController.setAiming(value: boolean)
+	value = value and gunEquipped
+	if value == aiming then
+		return
+	end
+	aiming = value
+	if not firstPerson then
+		if value then
+			savedZoom = currentZoom()
+			player.CameraMaxZoomDistance = AIM_DISTANCE
+		else
+			setZoom(math.max(savedZoom, 4))
+		end
+	end
+	notify()
+end
+
+function CameraController.isAiming(): boolean
+	return aiming
+end
+
+function CameraController.isFirstPerson(): boolean
+	return firstPerson
+end
+
+function CameraController.isShiftLocked(): boolean
+	return shiftLock
+end
+
+-- Called whenever perspective / shift-lock / aim changes (the HUD uses this).
+function CameraController.onChanged(callback: () -> ())
+	table.insert(changedCallbacks, callback)
 end
 
 -- One shot of recoil: `kick` degrees up (+ a little random sideways), `shakeAmount` 0..1.
@@ -145,31 +210,41 @@ function CameraController.recoil(kick: number, shakeAmount: number)
 	if not Effects.CameraShake then
 		return
 	end
-	local scale = if aimingDownSights then 0.6 else 1
+	local scale = if aiming then 0.6 else 1
 	kickPitch += kick * scale
 	kickYaw += (math.random() * 2 - 1) * kick * 0.35 * scale
 	shake = math.min(1.5, shake + shakeAmount)
 end
 
-function CameraController.isFirstPerson(): boolean
-	return firstPerson
-end
-
 function CameraController.init()
+	defaultMaxZoom = player.CameraMaxZoomDistance
+
 	ContextActionService:BindActionAtPriority(
-		"HC_ToggleCamera",
-		onToggle,
+		"HC_Perspective",
+		onPerspective,
 		false,
 		Enum.ContextActionPriority.High.Value,
 		Enum.KeyCode.V,
 		Enum.KeyCode.ButtonR3
 	)
-	RunService:BindToRenderStep("HC_ShoulderCamera", Enum.RenderPriority.Camera.Value + 1, update)
+	ContextActionService:BindActionAtPriority(
+		"HC_ShiftLock",
+		onShiftLock,
+		false,
+		Enum.ContextActionPriority.High.Value,
+		Enum.KeyCode.Z
+	)
+	RunService:BindToRenderStep("HC_CameraCharacter", Enum.RenderPriority.Camera.Value + 1, updateCharacter)
 	RunService:BindToRenderStep("HC_CameraFeel", Enum.RenderPriority.Camera.Value + 2, updateFeel)
+
 	player.CharacterAdded:Connect(function()
-		wasShoulder = false
-		applyMode()
+		wasLocked = false
+		aiming = false
+		applyPerspective()
 	end)
+	if player.Character then
+		applyPerspective()
+	end
 end
 
 return CameraController

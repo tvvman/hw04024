@@ -1,0 +1,248 @@
+--[[
+	Hotbar  (docs/STYLE-GUIDE.md section 7)
+	Replaces Roblox's default backpack bar with 5 square slots at the bottom centre.
+	Keys 1-5 take an item out / put it away; on gamepad L1 / R1 switch item.
+
+	Equipping only moves a Tool you already own into your hands; the server still checks that any
+	gun you shoot with is a real one it gave you. When the inventory system (#3) arrives it will
+	fill these slots from the server inventory instead of the Roblox Backpack.
+	(Radio and map slots from the style guide come with those features.)
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+
+local Theme = require(script.Parent.Parent.UI.Theme)
+
+local player = Players.LocalPlayer
+local Colors = Theme.Colors
+local Layout = Theme.Layout
+
+local SLOT_COUNT = 5
+local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five }
+
+type Slot = { frame: Frame, stroke: UIStroke, name: TextLabel, icon: ImageLabel, tool: Tool? }
+
+local Hotbar = {}
+
+local slots: { Slot } = {}
+local connections: { RBXScriptConnection } = {}
+
+local function equippedTool(): Tool?
+	local character = player.Character
+	return character and character:FindFirstChildOfClass("Tool")
+end
+
+local function refresh()
+	local current = equippedTool()
+	for _, slot in slots do
+		local tool = slot.tool
+		local isEquipped = tool ~= nil and tool == current
+		slot.stroke.Color = if isEquipped then Color3.new(1, 1, 1) else Colors.Stroke
+		slot.stroke.Thickness = if isEquipped then 1.5 else 1
+		slot.frame.BackgroundTransparency = if isEquipped then 0.15 else Theme.PanelTransparency
+		if tool and tool.TextureId ~= "" then
+			slot.icon.Image = tool.TextureId
+			slot.icon.Visible = true
+			slot.name.Visible = false
+		else
+			slot.icon.Visible = false
+			slot.name.Text = if tool then tool.Name else ""
+			slot.name.Visible = tool ~= nil
+		end
+	end
+end
+
+local function isOwned(tool: Tool): boolean
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	return tool.Parent ~= nil and (tool.Parent == backpack or tool.Parent == player.Character)
+end
+
+local function addTool(tool: Tool)
+	for _, slot in slots do
+		if slot.tool == tool then
+			refresh()
+			return
+		end
+	end
+	for _, slot in slots do
+		if slot.tool == nil then
+			slot.tool = tool
+			break
+		end
+	end
+	refresh()
+end
+
+-- A tool left both the backpack and the character (dropped / destroyed): free its slot.
+local function cleanUp()
+	task.defer(function()
+		for _, slot in slots do
+			if slot.tool and not isOwned(slot.tool) then
+				slot.tool = nil
+			end
+		end
+		refresh()
+	end)
+end
+
+local function toggleSlot(index: number)
+	local slot = slots[index]
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not (slot and humanoid and humanoid.Health > 0) then
+		return
+	end
+	if slot.tool and slot.tool == equippedTool() then
+		humanoid:UnequipTools()
+	elseif slot.tool and isOwned(slot.tool) then
+		humanoid:EquipTool(slot.tool)
+	end
+end
+
+local function cycle(step: number)
+	local current = equippedTool()
+	local start = 0
+	for index, slot in slots do
+		if slot.tool and slot.tool == current then
+			start = index
+		end
+	end
+	for offset = 1, SLOT_COUNT do
+		local index = (start + offset * step - 1) % SLOT_COUNT + 1
+		if slots[index].tool then
+			toggleSlot(index)
+			return
+		end
+	end
+end
+
+local function watch(container: Instance)
+	table.insert(
+		connections,
+		container.ChildAdded:Connect(function(child)
+			if child:IsA("Tool") then
+				addTool(child)
+			end
+		end)
+	)
+	table.insert(
+		connections,
+		container.ChildRemoved:Connect(function(child)
+			if child:IsA("Tool") then
+				cleanUp()
+			end
+		end)
+	)
+	for _, child in container:GetChildren() do
+		if child:IsA("Tool") then
+			addTool(child)
+		end
+	end
+end
+
+local function onCharacter(character: Model)
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	for _, slot in slots do
+		slot.tool = nil
+	end
+	watch(player:WaitForChild("Backpack"))
+	watch(character)
+	refresh()
+end
+
+local function build(gui: ScreenGui)
+	local size, gap = Layout.HotbarSlot, Layout.HotbarGap
+	local width = SLOT_COUNT * size + (SLOT_COUNT - 1) * gap
+	local bar = Instance.new("Frame")
+	bar.Name = "Hotbar"
+	bar.AnchorPoint = Vector2.new(0.5, 1)
+	bar.Position = UDim2.new(0.5, 0, 1, -Layout.HotbarBottom)
+	bar.Size = UDim2.fromOffset(width, size)
+	bar.BackgroundTransparency = 1
+	bar.Parent = gui
+
+	for index = 1, SLOT_COUNT do
+		local slotFrame = Theme.panel({
+			Name = "Slot" .. index,
+			Position = UDim2.fromOffset((index - 1) * (size + gap), 0),
+			Size = UDim2.fromOffset(size, size),
+		})
+		slotFrame.Parent = bar
+		local stroke = slotFrame:FindFirstChildOfClass("UIStroke") :: UIStroke
+
+		Theme.label(tostring(index), 10, {
+			Position = UDim2.fromOffset(4, 2),
+			TextColor3 = Colors.TextDim,
+			FontFace = Theme.Fonts.Regular,
+			Parent = slotFrame,
+		})
+
+		local nameLabel = Theme.label("", 10, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.58),
+			AutomaticSize = Enum.AutomaticSize.None,
+			Size = UDim2.new(1, -6, 0, 30),
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			FontFace = Theme.Fonts.Regular,
+			Parent = slotFrame,
+		})
+
+		local icon = Instance.new("ImageLabel")
+		icon.BackgroundTransparency = 1
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.55)
+		icon.Size = UDim2.new(1, -10, 1, -14)
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.Visible = false
+		icon.Parent = slotFrame
+
+		slots[index] = { frame = slotFrame, stroke = stroke, name = nameLabel, icon = icon, tool = nil }
+	end
+end
+
+function Hotbar.init()
+	-- hide Roblox's own backpack bar (retry: it can fail if called too early)
+	task.spawn(function()
+		for _ = 1, 10 do
+			if pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Backpack, false) then
+				break
+			end
+			task.wait(0.5)
+		end
+	end)
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Hotbar"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.Parent = player:WaitForChild("PlayerGui")
+	build(gui)
+
+	for index, key in KEYS do
+		ContextActionService:BindAction("HC_Hotbar" .. index, function(_, state)
+			if state == Enum.UserInputState.Begin then
+				toggleSlot(index)
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, key)
+	end
+	ContextActionService:BindAction("HC_HotbarCycle", function(_, state, input)
+		if state == Enum.UserInputState.Begin then
+			cycle(if input.KeyCode == Enum.KeyCode.ButtonL1 then -1 else 1)
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1)
+
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then
+		task.spawn(onCharacter, player.Character)
+	end
+end
+
+return Hotbar

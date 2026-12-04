@@ -31,7 +31,7 @@ local WOOD = Color3.fromRGB(88, 58, 36)
 local DARK_WOOD = Color3.fromRGB(62, 42, 28)
 
 local METAL = Enum.Material.Metal
-local PLASTIC = Enum.Material.SmoothPlastic
+local PLASTIC = Enum.Material.Plastic
 local WOODMAT = Enum.Material.Wood
 
 -- position + tilt. pitch > 0 lifts the front (-Z) end and swings the bottom forward;

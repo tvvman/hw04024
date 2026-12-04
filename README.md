@@ -16,11 +16,14 @@ Built **server-authoritative**: the client only *asks*, the server *decides*. Th
 
 | Action | Keyboard / mouse | Gamepad |
 |---|---|---|
-| Shoot | Left click | R2 |
-| Aim (zoom) | Right click (hold) | L2 |
+| Aim | Right mouse (hold) | L2 |
+| Shoot (while aiming) | Right + left mouse | L2 + R2 |
 | Reload / clear jam | R | X |
+| Shift-lock | Z | n/a |
 | First / third person | V | R3 |
-| Switch gun | 1-4 | L1 / R1 (hotbar) |
+| Hotbar | 1-5 | L1 / R1 |
+
+The look, HUD and camera follow **[docs/STYLE-GUIDE.md](docs/STYLE-GUIDE.md)**.
 
 ## Project layout
 

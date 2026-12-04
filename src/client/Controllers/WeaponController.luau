@@ -1,9 +1,9 @@
 --[[
 	WeaponController
 	Turns player input into REQUESTS for the server:
-	  - trigger (mouse click / R2)       -> WeaponFire(origin, direction, claimedPart)
+	  - aim (right mouse / L2) + trigger (left mouse / R2)  -> WeaponFire(origin, direction, claimedPart)
+	    You must aim to shoot ("RMB+LMB = Fight", docs/STYLE-GUIDE.md section 4).
 	  - R / X                            -> WeaponAction("Reload") or ("Unjam") if jammed
-	  - right mouse / L2                 -> aim (zoom + aim animation; visual only)
 	Everything shown here (ammo count, tracers, recoil) is a prediction for responsiveness; the
 	server's values (tool attributes) always win and overwrite our guesses.
 ]]
@@ -71,8 +71,10 @@ local function refreshHud()
 	WeaponHud.setState(
 		e.localMag,
 		reserve,
+		Weapons.ammoName(e.def.ammoType),
 		e.tool:GetAttribute("Jammed") == true,
-		e.tool:GetAttribute("Action") or ""
+		e.tool:GetAttribute("Action") or "",
+		e.tool:GetAttribute("Condition") -- set by the item system later
 	)
 end
 
@@ -146,6 +148,9 @@ local function tryFire()
 	end
 	local def, tool = e.def, e.tool
 
+	if not CameraController.isAiming() then
+		return -- hold right mouse / L2 to aim first; keep the trigger state so auto fire starts on aim
+	end
 	local now = os.clock()
 	if now - lastShot < 60 / def.fireRate then
 		return
@@ -228,7 +233,7 @@ local function onAimInput(_, inputState: Enum.UserInputState)
 	if inputState ~= Enum.UserInputState.Begin and inputState ~= Enum.UserInputState.End then
 		aiming = false
 	end
-	CameraController.setAimingDownSights(aiming)
+	CameraController.setAiming(aiming)
 	WeaponAnimator.setAiming(aiming)
 	return Enum.ContextActionResult.Sink
 end
@@ -249,7 +254,7 @@ local function unequip()
 	triggerHeld = false
 	ContextActionService:UnbindAction("HC_Reload")
 	ContextActionService:UnbindAction("HC_Aim")
-	CameraController.setAiming(false)
+	CameraController.setGunEquipped(false)
 	WeaponAnimator.unequip()
 	WeaponHud.hide()
 end
@@ -315,9 +320,9 @@ local function equip(tool: Tool)
 		Enum.UserInputType.MouseButton2,
 		Enum.KeyCode.ButtonL2
 	)
-	CameraController.setAiming(true)
+	CameraController.setGunEquipped(true)
 	WeaponAnimator.equip(tool, def)
-	WeaponHud.show(def.displayName, def.fireMode, Weapons.ammoName(def.ammoType))
+	WeaponHud.show(def.displayName, def.fireMode, def.magSize)
 	refreshHud()
 end
 

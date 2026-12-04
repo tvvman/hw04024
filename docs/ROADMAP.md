@@ -39,6 +39,15 @@ a river and a ring road make natural routes and ambush spots.
 8. **Movement anti-cheat**: speed, teleport and noclip (inside walls) checks, rubber-band + flag
 9. **Admin tools**: report button, flag log panel, kick/ban with Roblox Ban API, whitelisted admin commands
 
+## From the style guide (docs/STYLE-GUIDE.md), not built yet
+
+Flashlight / headlamp (nights are pitch dark) · weapon condition (Pristine → Broken, more jams) ·
+fire-mode switch (X) and unload (U) · attachments (suppressor) · TAB inventory screen (Looting /
+Equipment / Inventory columns, drag & drop, tooltips) · M map with grid and original location names ·
+body-status icon (bleeding, hunger, thirst) · interaction prompts (dark pill) · radio + map hotbar
+slots and "(Walkie)" chat · compass pings · combat-log warning · tactical survivor gear on characters ·
+realistic PBR props/buildings, ladders and walkable roofs · snow-crunch footsteps, wind ambience.
+
 ## Ideas for later (players ask for these)
 
 Bleeding + bandages · private storage boxes · seasons/weather · military supply drops (plane flyover) ·

@@ -19,6 +19,14 @@ local GameConfig = {
 		},
 	},
 
+	-- Day / night cycle (see docs/STYLE-GUIDE.md section 2). Day = 06:00-18:00, night = 18:00-06:00.
+	DayNight = {
+		Enabled = true,
+		DayMinutes = 20, -- real minutes for the whole day
+		NightMinutes = 8, -- real minutes for the whole night (very dark!)
+		StartClockTime = 9, -- the time a new server starts at (0-24)
+	},
+
 	AntiCheat = {
 		-- Extra shots a player may "bank" to absorb network jitter. The long-run fire rate is still exact.
 		FireRateBurstAllowance = 2,
