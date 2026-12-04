@@ -115,12 +115,17 @@ local function updateCharacter(dt: number)
 	local humanoid, root = getHumanoidAndRoot()
 	if not humanoid or not root then
 		wasLocked = false
+		UserInputService.MouseIconEnabled = true
 		return
 	end
 
 	local usable = humanoid.Health > 0 and not humanoid.Sit and not firstPerson and not uiOpen
 	local aimLock = usable and aiming
 	local locked = usable and (shiftLock or aiming)
+	-- the mouse pointer is only shown when you can actually click things (menus); never while the
+	-- mouse is locked to the middle (first person, aiming, shift-lock): the crosshair shows instead
+	local alive = humanoid.Health > 0
+	UserInputService.MouseIconEnabled = uiOpen or not alive or not (locked or firstPerson or aiming)
 	local targetOffset = if aimLock then AIM_OFFSET elseif locked then SHIFTLOCK_OFFSET else Vector3.zero
 	humanoid.CameraOffset = humanoid.CameraOffset:Lerp(targetOffset, math.min(1, dt * 12))
 
