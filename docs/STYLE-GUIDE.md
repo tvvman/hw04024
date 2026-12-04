@@ -130,10 +130,13 @@ Full-screen overlay with the world dimmed and blurred behind it.
 
 ## 11. Seasons
 
-- ✅ The world is not always winter. Support seasons (summer / autumn / winter) by swapping terrain
-  colours, grass, foliage and snow particles. (✅ terrain colours, tall grass, snowfall per season;
+- ✅ The world is not always winter. Support seasons (spring / summer / autumn / winter) by swapping
+  terrain colours, grass, foliage and snow particles. (✅ terrain colours, tall grass, snowfall per season;
   ⏳ foliage/trees.)
 - Summer (night) look: dark green tall grass, no snow, ⏳ fireflies-like specks.
+- ✅ Each server has its own season (shown in the server browser), which changes the map look.
+- Summer servers: dark green grass, ⏳ heavy grey fog in forests, overcast sky, tall dry grass clumps,
+  ⏳ cars abandoned in the grass. (⏳ per-season fog/lighting.)
 - How it works: `Shared/Config/Seasons.luau` (looks), `SeasonService` (server picks the season),
   `SeasonController` / `TallGrassController` / `SnowController` (clients draw it).
 
@@ -166,6 +169,61 @@ Full-screen overlay with the world dimmed and blurred behind it.
 - ✅ When aiming, the crosshair is tiny: four small dots, not a big circle.
 - ⏳ Doors show a small prompt: [F] Open / Close.
 - ⏳ Suppressed weapons exist (e.g. a suppressed DMR with 9x39 ammo, 20-round mag, full-auto).
+
+## 16. Main menu (before spawning) ⏳
+
+- Full-screen menu with a 3D scene in the background: your character standing in a fortified spot
+  (sandbags, ivy, wooden beams), snow falling.
+- Top nav bar, small caps text: Home · Servers · Character · Store · Faction · Settings · Credits.
+- Left side: big game logo (white + red), "Current server: <name>", a big red "PLAY GAME >" button,
+  and a "Featured item" store card under it.
+- Right side: "Latest Update" panel, a scrollable changelog with coloured section headers and bullet points.
+
+## 17. Server browser ⏳
+
+- Tabs: Official / Community. Table columns: server name, PvP on/off, uptime, SEASON
+  (Winter/Autumn/Spring/Summer), region flag, players (e.g. 31/50). Search box on the right, red PLAY button.
+- Each server has its own season, which changes the map look (snow vs green summer). (✅ server-side season exists.)
+- After joining: black screen with "Generating Spawn Location" + small spinner, then a random spawn.
+
+## 18. Death screen ⏳
+
+- The world turns grey/desaturated, the camera stays on your body. Fades in centred: "YOU DIED", a big
+  white skull, then "Life #73" (counts how many lives you've had), "Cause of Death: Human Violence"
+  (or Zombie, Bleeding, Starvation...), "Days Survived: 0".
+- Your body stays in the world as a lootable corpse with all your gear.
+
+## 19. Faction screen (Faction tab) ⏳
+
+- Three panels: "Message Board" (faction chat/notes) on the left; the faction emblem in the middle (a
+  shield icon by default; owner can edit name/emblem with pencil icons) and a "Place Banner" button;
+  "Members (n)" list on the right with Roblox avatars, names and an "Invite" button for nearby/online players.
+
+## 20. Radial menu ⏳
+
+- Hold a key to open a dark semi-transparent circular wheel in the centre of the screen, split into
+  segments (emotes / quick actions).
+
+## 21. Movement & world ⏳
+
+- You can climb wooden power poles and walk along cables between them, plus ladders and rooftops.
+- Horses exist and can be ridden.
+- Big landmarks: a tall water tower on a red-railed metal platform, industrial yards with rusty fuel
+  tanks, forklifts, scrap piles, shipping containers, chain-link fences with barbed wire, an outdoor
+  cafe with umbrellas and plastic chairs.
+
+## 22. Vehicles & fuel ⏳
+
+- Cars need fuel. A Jerry Can item shows its fill % in the weapon/item panel; use it on a car to refuel.
+- In the car: [F] Start/Stop Engine (HOLD), [X] Exit. A small car icon appears next to the body status icon.
+
+## 23. Gear ⏳
+
+- Ghillie suits exist (full camo cover for sneaking in grass).
+- Gear also shown in the item info panel: e.g. revolver ".357 Magnum", pump shotgun "12 Gauge",
+  condition Worn/Pristine. (✅ the weapon panel already shows ammo type and a Condition if set.)
+- A small red "Combat log active (25s)" text appears at the top after fighting: leaving the game during
+  it kills you or leaves your body behind.
 
 ## Assets
 

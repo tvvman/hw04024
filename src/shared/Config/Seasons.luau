@@ -1,7 +1,7 @@
 --[[
 	Seasons  (docs/STYLE-GUIDE.md: Seasons)
-	How the world looks in each season. The server picks the season (SeasonService); every client
-	draws it: terrain colours, tall grass, falling snow.
+	How the world looks in each season (Spring, Summer, Autumn, Winter). The server picks the season
+	(SeasonService, one per server); every client draws it: terrain colours, tall grass, falling snow.
 
 	The terrain is painted once with grass materials (TerrainBuilder). Seasons only RECOLOUR it:
 	white grass = snow-covered ground in winter, dark green in summer, yellow-brown in autumn.
@@ -25,6 +25,25 @@ local M = Enum.Material
 local rgb = Color3.fromRGB
 
 local SEASONS: { [string]: Season } = {
+	Spring = {
+		name = "Spring",
+		terrain = {
+			[M.Grass] = rgb(70, 86, 52),
+			[M.LeafyGrass] = rgb(60, 78, 46),
+			[M.Ground] = rgb(82, 70, 56),
+			[M.Mud] = rgb(50, 44, 38),
+			[M.Asphalt] = rgb(48, 49, 51),
+			[M.Snow] = rgb(214, 219, 224),
+		},
+		grass = {
+			density = 0.6,
+			minHeight = 1.8,
+			maxHeight = 3.2,
+			colors = { rgb(58, 78, 44), rgb(68, 86, 48), rgb(80, 94, 56), rgb(96, 100, 66) },
+		},
+		snowfall = false,
+	},
+
 	Summer = {
 		name = "Summer",
 		terrain = {
@@ -85,7 +104,7 @@ local SEASONS: { [string]: Season } = {
 
 local module = {}
 
-module.Names = { "Summer", "Autumn", "Winter" }
+module.Names = { "Spring", "Summer", "Autumn", "Winter" }
 
 function module.get(name: string?): Season
 	return SEASONS[name or ""] or SEASONS.Winter

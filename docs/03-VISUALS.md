@@ -73,7 +73,7 @@ The real island (system #7) will be sculpted by hand later; this is the test gro
 
 ## 2b. Seasons and tall grass
 
-The server picks the season (`GameConfig.Season.Start`: `"Summer"`, `"Autumn"` or `"Winter"`;
+The server picks the season (`GameConfig.Season.Start`: `"Spring"`, `"Summer"`, `"Autumn"` or `"Winter"`;
 `CycleMinutes` > 0 makes it change by itself). The terrain is painted with grass once; each season
 **recolours** it: white (snow-covered) in winter, dark green in summer, yellow-brown in autumn.
 

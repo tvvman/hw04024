@@ -29,7 +29,7 @@ local GameConfig = {
 
 	-- Seasons (see Shared/Config/Seasons.luau for how each one looks)
 	Season = {
-		Start = "Winter", -- "Summer", "Autumn" or "Winter"
+		Start = "Winter", -- "Spring", "Summer", "Autumn" or "Winter" (each server can have its own)
 		CycleMinutes = 0, -- 0 = the season never changes; e.g. 60 = next season every hour
 	},
 

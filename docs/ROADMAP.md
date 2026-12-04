@@ -52,6 +52,12 @@ Also from the second clip: red damage vignette + hit-direction marks on the comp
 (top-left) · vehicle seat outlines and [F]/[X] prompts · door prompts · suppressed weapons (DMR 9x39) ·
 summer fireflies · seasonal foliage/trees.
 
+And from 8 more clips: main menu with 3D background, PLAY button and changelog · server browser with
+per-server season · "Generating Spawn Location" + random spawn · death screen (Life #, cause of death,
+days survived) + lootable corpse · faction screen (message board, emblem, Place Banner, members,
+Invite) · radial menu · climbable power poles and cables · horses · landmarks (water tower,
+industrial yards, outdoor cafe) · fuel + Jerry Can · ghillie suits · combat-log timer.
+
 ## Ideas for later (players ask for these)
 
 Bleeding + bandages · private storage boxes · seasons/weather · military supply drops (plane flyover) ·
