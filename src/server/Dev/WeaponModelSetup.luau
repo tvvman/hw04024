@@ -209,6 +209,44 @@ local WEAPONS: { [string]: { length: number, parts: { [string]: string } } } = {
 			guard = "steel",
 		},
 	},
+	BullpupRifle = {
+		length = 3.0,
+		parts = {
+			body = "furniture",
+			barrel = "steel",
+			optic = "metal",
+			grip = "polymer",
+			foregrip = "polymer",
+			magazine = "metal",
+			buttpad = "rubber",
+		},
+	},
+	BullpupCarbine = {
+		length = 3.0,
+		parts = {
+			body = "polymer",
+			carryhandle = "polymer",
+			barrel = "steel",
+			grip = "polymer",
+			magazine = "metal",
+			bipod = "metal",
+			buttpad = "rubber",
+		},
+	},
+	Rifle20mm = {
+		length = 6.2,
+		parts = {
+			receiver = "metal",
+			barrel = "steel",
+			brake = "metal",
+			scope = "metal",
+			magazine = "metal",
+			grip = "polymer",
+			stock = "polymer",
+			bipod = "metal",
+			cheek = "polymer",
+		},
+	},
 	Crossbow = {
 		length = 2.5,
 		parts = {

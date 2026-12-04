@@ -1,0 +1,12 @@
+# 20mm Rifle (Anzio-style). Forma: +Y barrel, +Z up.
+receiver = box(0.4, 2.8, 0.6, at=(0, 0.3, 0.25)) | bevel(top_rim, 0.06) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+barrel = cyl(0.11, 3.0, axis=y, at=(0, 3.2, 0.35)) | mat("steel", color=(0.16, 0.16, 0.17), metallic=0.85, roughness=0.35)
+brake = box(0.5, 0.6, 0.32, at=(0, 4.95, 0.35)) | cut(box(0.7, 0.08, 0.18), at=[(0, 4.78 + i*0.16, 0.35) for i in range(3)]) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+scope = cyl(0.16, 1.8, axis=y, at=(0, 0.35, 0.92)) | add(cyl(0.22, 0.3, axis=y, at=(0, 1.25, 0.92))) | add(cyl(0.2, 0.3, axis=y, at=(0, -0.55, 0.92))) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+magazine = box(0.28, 0.8, 0.45, at=(0, 0.5, -0.25)) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+grip = box(0.24, 0.32, 0.62, at=(0, -0.4, -0.22), rot=(-15, 0, 0)) | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+stock = box(0.3, 1.4, 0.55, at=(0, -1.6, 0.2)) | bevel(vertical, 0.07) | add(box(0.34, 0.16, 0.8, at=(0, -2.35, 0.12))) | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+cheek = box(0.26, 0.9, 0.18, at=(0, -1.5, 0.55)) | mat("polymer", color=(0.07, 0.07, 0.075), roughness=0.8)
+bipod = tube([(0.14, 2.3, 0.15), (0.45, 2.7, -0.9)], r=0.05) | add(tube([(-0.14, 2.3, 0.15), (-0.45, 2.7, -0.9)], r=0.05)) | mat("metal", color=(0.1, 0.1, 0.11), metallic=0.8, roughness=0.45)
+GripPoint = box(0.03, 0.03, 0.03, at=(0, -0.35, -0.1))
+MuzzlePoint = box(0.03, 0.03, 0.03, at=(0, 5.28, 0.35))

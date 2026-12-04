@@ -255,6 +255,9 @@ local LOOKALIKE = {
 	AntiMateriel = "Rifle",
 	CombatShotgun = "Shotgun",
 	DoubleBarrel = "Shotgun",
+	BullpupRifle = "Rifle",
+	BullpupCarbine = "Rifle",
+	Rifle20mm = "Rifle",
 }
 
 function PlaceholderModels.build(weaponId: string): Tool

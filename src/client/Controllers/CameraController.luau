@@ -254,15 +254,19 @@ function CameraController.onChanged(callback: () -> ())
 	table.insert(changedCallbacks, callback)
 end
 
--- One shot of recoil: `kick` degrees up (+ a little random sideways), `shakeAmount` 0..1.
-function CameraController.recoil(kick: number, shakeAmount: number)
-	if not Effects.CameraShake or not Settings.get("CameraShake") then
-		return
-	end
+-- One shot of recoil: `kick` degrees up, `side` how much it wobbles sideways (per gun, Weapons.luau),
+-- `shakeAmount` 0..1 (only with Camera shake on in Settings; the kick itself always happens).
+-- Gamepads get softer recoil (aiming with a stick is harder than with a mouse).
+function CameraController.recoil(kick: number, shakeAmount: number, side: number?)
 	local scale = if aiming then 0.6 else 1
+	if UserInputService:GetLastInputType().Name:find("Gamepad") then
+		scale *= 0.7
+	end
 	kickPitch += kick * scale
-	kickYaw += (math.random() * 2 - 1) * kick * 0.35 * scale
-	shake = math.min(1.5, shake + shakeAmount)
+	kickYaw += (math.random() * 2 - 1) * kick * (side or 0.35) * scale
+	if Effects.CameraShake and Settings.get("CameraShake") then
+		shake = math.min(1.5, shake + shakeAmount)
+	end
 end
 
 function CameraController.init()

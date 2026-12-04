@@ -62,7 +62,7 @@ export type WeaponDef = {
 	projectile: ProjectileDef?,
 	sounds: WeaponSounds,
 	animations: WeaponAnimations,
-	recoil: { kick: number, shake: number },
+	recoil: { kick: number, shake: number, side: number?, climb: number? }, -- side = sideways wobble, climb = extra kick per shot in a burst
 }
 
 local Weapons: { [string]: WeaponDef } = {
@@ -86,7 +86,7 @@ local Weapons: { [string]: WeaponDef } = {
 		noiseRadius = 120,
 		sounds = { fire = "", reload = "", empty = "", equip = "" },
 		animations = { idle = "", aim = "", reload = "", fire = "" },
-		recoil = { kick = 1.2, shake = 0.25 },
+		recoil = { kick = 1.2, shake = 0.25, side = 0.3, climb = 0 },
 	},
 
 	Rifle = {
@@ -109,7 +109,7 @@ local Weapons: { [string]: WeaponDef } = {
 		noiseRadius = 220,
 		sounds = { fire = "", reload = "", empty = "", equip = "" },
 		animations = { idle = "", aim = "", reload = "", fire = "" },
-		recoil = { kick = 0.7, shake = 0.2 },
+		recoil = { kick = 0.7, shake = 0.2, side = 0.35, climb = 0.05 },
 	},
 
 	Shotgun = {
@@ -132,7 +132,7 @@ local Weapons: { [string]: WeaponDef } = {
 		noiseRadius = 200,
 		sounds = { fire = "", reload = "", empty = "", equip = "" },
 		animations = { idle = "", aim = "", reload = "", fire = "" },
-		recoil = { kick = 3.5, shake = 0.7 },
+		recoil = { kick = 3.5, shake = 0.7, side = 0.25, climb = 0 },
 	},
 
 	M1911 = {
@@ -178,7 +178,7 @@ local Weapons: { [string]: WeaponDef } = {
 		noiseRadius = 180,
 		sounds = { fire = "", reload = "", empty = "", equip = "" },
 		animations = { idle = "", aim = "", reload = "", fire = "" },
-		recoil = { kick = 3.6, shake = 0.6 },
+		recoil = { kick = 3.6, shake = 0.6, side = 0.55, climb = 0 },
 	},
 
 	Revolver = {
@@ -201,7 +201,7 @@ local Weapons: { [string]: WeaponDef } = {
 		noiseRadius = 150,
 		sounds = { fire = "", reload = "", empty = "", equip = "" },
 		animations = { idle = "", aim = "", reload = "", fire = "" },
-		recoil = { kick = 2.6, shake = 0.45 },
+		recoil = { kick = 2.6, shake = 0.45, side = 0.3, climb = 0 },
 	},
 
 	SMG = {
@@ -224,12 +224,12 @@ local Weapons: { [string]: WeaponDef } = {
 		noiseRadius = 140,
 		sounds = { fire = "", reload = "", empty = "", equip = "" },
 		animations = { idle = "", aim = "", reload = "", fire = "" },
-		recoil = { kick = 0.5, shake = 0.15 },
+		recoil = { kick = 0.5, shake = 0.15, side = 0.55, climb = 0.03 },
 	},
 
 	AssaultRifle = {
 		id = "AssaultRifle",
-		displayName = "Assault Rifle",
+		displayName = "M16 Rifle",
 		ammoType = "556",
 		fireMode = "Auto",
 		fireRate = 700,
@@ -247,7 +247,7 @@ local Weapons: { [string]: WeaponDef } = {
 		noiseRadius = 230,
 		sounds = { fire = "", reload = "", empty = "", equip = "" },
 		animations = { idle = "", aim = "", reload = "", fire = "" },
-		recoil = { kick = 0.65, shake = 0.18 },
+		recoil = { kick = 0.65, shake = 0.18, side = 0.4, climb = 0.05 },
 	},
 
 	BattleRifle = {
@@ -270,7 +270,7 @@ local Weapons: { [string]: WeaponDef } = {
 		noiseRadius = 250,
 		sounds = { fire = "", reload = "", empty = "", equip = "" },
 		animations = { idle = "", aim = "", reload = "", fire = "" },
-		recoil = { kick = 1.2, shake = 0.3 },
+		recoil = { kick = 1.2, shake = 0.3, side = 0.5, climb = 0.08 },
 	},
 
 	HuntingRifle = {
@@ -293,7 +293,7 @@ local Weapons: { [string]: WeaponDef } = {
 		noiseRadius = 300,
 		sounds = { fire = "", reload = "", empty = "", equip = "" },
 		animations = { idle = "", aim = "", reload = "", fire = "" },
-		recoil = { kick = 3.5, shake = 0.5 },
+		recoil = { kick = 3.5, shake = 0.5, side = 0.2, climb = 0 },
 	},
 
 	AntiMateriel = {
@@ -316,7 +316,7 @@ local Weapons: { [string]: WeaponDef } = {
 		noiseRadius = 420,
 		sounds = { fire = "", reload = "", empty = "", equip = "" },
 		animations = { idle = "", aim = "", reload = "", fire = "" },
-		recoil = { kick = 6, shake = 1.0 },
+		recoil = { kick = 6, shake = 1.0, side = 0.3, climb = 0 },
 	},
 
 	CombatShotgun = {
@@ -339,7 +339,7 @@ local Weapons: { [string]: WeaponDef } = {
 		noiseRadius = 210,
 		sounds = { fire = "", reload = "", empty = "", equip = "" },
 		animations = { idle = "", aim = "", reload = "", fire = "" },
-		recoil = { kick = 3.2, shake = 0.65 },
+		recoil = { kick = 3.2, shake = 0.65, side = 0.4, climb = 0.02 },
 	},
 
 	DoubleBarrel = {
@@ -362,7 +362,76 @@ local Weapons: { [string]: WeaponDef } = {
 		noiseRadius = 220,
 		sounds = { fire = "", reload = "", empty = "", equip = "" },
 		animations = { idle = "", aim = "", reload = "", fire = "" },
-		recoil = { kick = 4, shake = 0.8 },
+		recoil = { kick = 4, shake = 0.8, side = 0.35, climb = 0 },
+	},
+
+	BullpupRifle = {
+		id = "BullpupRifle",
+		displayName = "Bullpup Rifle",
+		ammoType = "556",
+		fireMode = "Auto",
+		fireRate = 680,
+		damage = 27,
+		headshotMultiplier = 1.8,
+		magSize = 30,
+		reloadTime = 2.4,
+		range = 650,
+		falloffStart = 170,
+		minDamageMultiplier = 0.6,
+		pellets = 1,
+		pelletSpread = 0,
+		jamChance = 0.009,
+		unjamTime = 1.4,
+		noiseRadius = 230,
+		sounds = { fire = "", reload = "", empty = "", equip = "" },
+		animations = { idle = "", aim = "", reload = "", fire = "" },
+		recoil = { kick = 0.6, shake = 0.18, side = 0.4, climb = 0.05 },
+	},
+
+	BullpupCarbine = {
+		id = "BullpupCarbine",
+		displayName = "Bullpup Carbine",
+		ammoType = "556",
+		fireMode = "Auto",
+		fireRate = 950,
+		damage = 24,
+		headshotMultiplier = 1.8,
+		magSize = 25,
+		reloadTime = 2.3,
+		range = 550,
+		falloffStart = 140,
+		minDamageMultiplier = 0.55,
+		pellets = 1,
+		pelletSpread = 0,
+		jamChance = 0.008,
+		unjamTime = 1.4,
+		noiseRadius = 230,
+		sounds = { fire = "", reload = "", empty = "", equip = "" },
+		animations = { idle = "", aim = "", reload = "", fire = "" },
+		recoil = { kick = 0.55, shake = 0.16, side = 0.5, climb = 0.06 },
+	},
+
+	Rifle20mm = {
+		id = "Rifle20mm",
+		displayName = "20mm Rifle",
+		ammoType = "20mm",
+		fireMode = "Semi",
+		fireRate = 30,
+		damage = 220,
+		headshotMultiplier = 2.5,
+		magSize = 3,
+		reloadTime = 5.5,
+		range = 2000,
+		falloffStart = 900,
+		minDamageMultiplier = 0.85,
+		pellets = 1,
+		pelletSpread = 0,
+		jamChance = 0.004,
+		unjamTime = 2.4,
+		noiseRadius = 600,
+		sounds = { fire = "", reload = "", empty = "", equip = "" },
+		animations = { idle = "", aim = "", reload = "", fire = "" },
+		recoil = { kick = 9, shake = 1.5, side = 0.35, climb = 0 },
 	},
 
 	Crossbow = {
@@ -390,7 +459,7 @@ local Weapons: { [string]: WeaponDef } = {
 		},
 		sounds = { fire = "", reload = "", empty = "", equip = "" },
 		animations = { idle = "", aim = "", reload = "", fire = "" },
-		recoil = { kick = 0.8, shake = 0.1 },
+		recoil = { kick = 0.8, shake = 0.1, side = 0.1, climb = 0 },
 	},
 }
 

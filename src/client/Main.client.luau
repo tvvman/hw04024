@@ -14,6 +14,7 @@ local controllers = {
 	require(Controllers.SnowController),
 	require(Controllers.TallGrassController),
 	require(Controllers.WeaponController),
+	require(Controllers.Viewmodel),
 	require(Controllers.WeaponWatcher),
 	require(Controllers.ThrowController),
 	require(Controllers.PromptController),

@@ -23,6 +23,7 @@ local CameraController = require(script.Parent.CameraController)
 local WeaponHud = require(script.Parent.WeaponHud)
 local WeaponFx = require(script.Parent.WeaponFx)
 local WeaponAnimator = require(script.Parent.WeaponAnimator)
+local Viewmodel = require(script.Parent.Viewmodel)
 
 local player = Players.LocalPlayer
 
@@ -39,6 +40,8 @@ type Equipped = {
 local equipped: Equipped? = nil
 local triggerHeld = false
 local lastShot = 0
+local lastShotAt = 0 -- for recoil climb in bursts
+local streak = 0
 local rng = Random.new()
 
 local WeaponController = {}
@@ -188,7 +191,12 @@ local function tryFire()
 	local muzzle = WeaponFx.muzzlePosition(tool) or origin
 	WeaponFx.muzzleFlash(tool)
 	WeaponFx.playSound(def.sounds.fire, tool:FindFirstChild("Handle") or tool, 1, 0.04)
-	CameraController.recoil(def.recoil.kick, def.recoil.shake)
+	-- each gun has its own recoil; full-auto bursts climb a little more with every shot
+	streak = if now - lastShotAt < 60 / def.fireRate * 1.8 then streak + 1 else 0
+	lastShotAt = now
+	local climb = 1 + math.min(streak, 12) * (def.recoil.climb or 0)
+	CameraController.recoil(def.recoil.kick * climb, def.recoil.shake, def.recoil.side)
+	Viewmodel.kick(def.recoil.kick)
 	WeaponAnimator.fire(math.clamp(def.recoil.kick / 2, 0.4, 1.2))
 
 	local projectile = def.projectile

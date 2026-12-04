@@ -49,6 +49,8 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 2,
 		rollsMax = 4,
 		entries = {
+			{ item = "BullpupRifle", weight = 4 },
+			{ item = "BullpupCarbine", weight = 4 },
 			{ item = "AssaultRifle", weight = 9 },
 			{ item = "SMG", weight = 6 },
 			{ item = "BattleRifle", weight = 4 },
@@ -155,6 +157,10 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 3,
 		rollsMax = 5,
 		entries = {
+			{ item = "BullpupRifle", weight = 7 },
+			{ item = "BullpupCarbine", weight = 7 },
+			{ item = "Rifle20mm", weight = 1 }, -- the rarest gun
+			{ item = "Ammo20mm", weight = 2, countMin = 2, countMax = 4 },
 			{ item = "AntiMateriel", weight = 4 },
 			{ item = "HandCannon", weight = 7 },
 			{ item = "BattleRifle", weight = 10 },
