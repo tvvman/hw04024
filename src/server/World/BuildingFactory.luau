@@ -174,12 +174,27 @@ local function wall(
 		end
 		if o.kind == "window" then
 			local roll = b.rng:NextNumber()
-			if roll < 0.45 then
+			if roll < 0.4 then
 				local glass = slab("Window", a1, a2, o.bottom, o.top, 0.2, rgb(70, 84, 90), M.Glass)
 				if glass then
 					glass.Transparency = 0.5
 				end
-			elseif roll < 0.7 then
+			elseif roll < 0.6 then
+				-- a plywood sheet nailed over it (outside), slightly crooked
+				local sheet = slab(
+					"Plywood",
+					a1 - 0.25,
+					a2 + 0.25,
+					o.bottom - 0.2,
+					o.top + 0.2,
+					T + 0.2,
+					rgb(170, 132, 84),
+					M.Wood
+				)
+				if sheet then
+					sheet.CFrame *= CFrame.Angles(0, 0, math.rad(b.rng:NextNumber(-3, 3)))
+				end
+			elseif roll < 0.75 then
 				-- boarded up
 				for index = 1, 3 do
 					local y = o.bottom + (o.top - o.bottom) * index / 4
@@ -214,15 +229,16 @@ local function wall(
 	slab("Wall", cursor, to, 0, height, T, color, material)
 end
 
--- Floor (top at y = 0) on a concrete foundation that reaches into the ground.
+-- Floor (top at y = 0) on a brick foundation that reaches into the ground (a brick band shows
+-- under the siding, like the owner's reference).
 local function floor(b: Builder, length: number, width: number, color: Color3, material: Enum.Material)
 	part(
 		b,
 		"Foundation",
 		Vector3.new(length + 0.4, 6, width + 0.4),
 		CFrame.new(0, -3.2, 0),
-		rgb(96, 94, 90),
-		M.Concrete
+		rgb(118, 56, 42),
+		M.Brick
 	)
 	part(b, "Floor", Vector3.new(length, 0.2, width), CFrame.new(0, -0.1, 0), color, material)
 end

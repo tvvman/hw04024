@@ -438,7 +438,7 @@ pixel style instead of the realistic look below. Not yet: prison, warehouse, rai
   count "[88x]", "[X] Semi-Auto" fire mode, "[U] Unload". ✅ (WeaponHud panel)
 - **Scope:** full-screen black ring with a duplex reticle, "Sensitivity: 0.04", "[LCTRL / B] Hold Breath". ✅ (ScopeOverlay: 4x Scope + built-in sniper scopes, breathing sway)
 - **Food items:** MRE packs in the inventory. ✅ (CannedBeans, MRE, Chips, Water Bottle, Soda)
-- **World:** snow ground, frosted grass, boarded-up windows, brick foundations. ⏳
+- **World:** snow ground, frosted grass ✅ (winter season), plywood / boarded windows ✅, brick foundations ✅
 
 ## 32. Owner's rules (latest)
 
