@@ -22,6 +22,7 @@
 export type FireMode = "Semi" | "Auto"
 
 export type ProjectileDef = {
+	scopeFov: number?, -- built-in scope zoom (snipers)
 	speed: number,
 	gravity: number,
 	maxLifetime: number,
@@ -299,6 +300,7 @@ local Weapons: { [string]: WeaponDef } = {
 	},
 
 	HuntingRifle = {
+		scopeFov = 14, -- built-in scope: full-screen scope view when aiming
 		id = "HuntingRifle",
 		displayName = "Bolt Hunting Rifle",
 		ammoType = "762",
@@ -327,6 +329,7 @@ local Weapons: { [string]: WeaponDef } = {
 	},
 
 	AntiMateriel = {
+		scopeFov = 14, -- built-in scope: full-screen scope view when aiming
 		id = "AntiMateriel",
 		displayName = ".50 Anti-Materiel Rifle",
 		ammoType = "50BMG",
@@ -467,6 +470,7 @@ local Weapons: { [string]: WeaponDef } = {
 	},
 
 	Rifle20mm = {
+		scopeFov = 14, -- built-in scope: full-screen scope view when aiming
 		id = "Rifle20mm",
 		displayName = "20mm Rifle",
 		ammoType = "20mm",

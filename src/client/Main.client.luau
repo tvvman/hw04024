@@ -16,6 +16,7 @@ local controllers = {
 	require(Controllers.TallGrassController),
 	require(Controllers.WeaponController),
 	require(Controllers.Viewmodel),
+	require(Controllers.ScopeOverlay),
 	require(Controllers.PoseAnimator),
 	require(Controllers.SoundscapeController),
 	require(Controllers.WeaponWatcher),

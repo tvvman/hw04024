@@ -427,7 +427,7 @@ pixel style instead of the realistic look below. Not yet: prison, warehouse, rai
   kit box); "Equipped Items" thumbnails top right; character in the middle on a blurred room. ⏳
 - **Locked items** with a padlock and "0/5" counters. ⏳
 - **Map:** paper-style map with an A–H / 1–8 grid, hand-written place names, a green "YOU" arrow,
-  "STAY ALERT STAY ALIVE" scribbled in a corner, key hints along the bottom. Grid ✅ (exists), paper look ⏳
+  "STAY ALERT STAY ALIVE" scribbled in a corner, key hints along the bottom. Grid ✅, greener paper colours + grey roads ✅
 - **Inventory:** "Vicinity / Ground" on the left, "Equipment" in the middle (character preview, 2 gun
   slots + helmet / vest / backpack slots, "Hands"), "Inventory" on the right with "Direct Storage (40/40)"
   and a bag section ("Military Duffel Bag (64/64)"). Backpacks give space ✅ (Daypack +10, Hiking Pack +20)
@@ -435,7 +435,7 @@ pixel style instead of the realistic look below. Not yet: prison, warehouse, rai
   bottom left ✅, hotbar with T (radio) and M (map) slots ⏳, bottom key line
   "[TAB] Inventory [Z] ShiftLock [V] Perspective [RMB+LMB] Fight [M] Map [ALT] Emotes" ✅ (our key bar)
 - **Gun info** on the left while holding a gun: name, condition ("Pristine" in green), ammo type with
-  count "[88x]", "[X] Semi-Auto" fire mode, "[U] Unload". ⏳
-- **Scope:** full-screen black ring with a duplex reticle, "Sensitivity: 0.04", "[LCTRL / B] Hold Breath". ⏳
+  count "[88x]", "[X] Semi-Auto" fire mode, "[U] Unload". ✅ (WeaponHud panel)
+- **Scope:** full-screen black ring with a duplex reticle, "Sensitivity: 0.04", "[LCTRL / B] Hold Breath". ✅ (ScopeOverlay: 4x Scope + built-in sniper scopes, breathing sway)
 - **Food items:** MRE packs in the inventory. ✅ (CannedBeans, MRE, Chips, Water Bottle, Soda)
 - **World:** snow ground, frosted grass, boarded-up windows, brick foundations. ⏳

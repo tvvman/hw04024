@@ -26,16 +26,16 @@ local SIZE = Island.Half * 2
 local MapController = {}
 
 local KIND_COLORS: { [string]: Color3 } = {
-	sea = Color3.fromRGB(38, 62, 78),
+	sea = Color3.fromRGB(52, 84, 92),
 	water = Color3.fromRGB(54, 90, 110),
-	road = Color3.fromRGB(150, 54, 44),
+	road = Color3.fromRGB(196, 196, 186),
 	track = Color3.fromRGB(176, 150, 86),
 	sand = Color3.fromRGB(176, 164, 122),
 	rock = Color3.fromRGB(118, 114, 106),
 	town = Color3.fromRGB(128, 118, 100),
 	field = Color3.fromRGB(138, 126, 84),
-	forest = Color3.fromRGB(56, 76, 52),
-	grass = Color3.fromRGB(86, 104, 70),
+	forest = Color3.fromRGB(58, 84, 50),
+	grass = Color3.fromRGB(92, 118, 70),
 }
 
 local gui: ScreenGui

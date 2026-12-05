@@ -203,8 +203,11 @@ local function update(dt: number)
 		* bob
 		* CFrame.new(swayX * (1 - aimBlend * 0.7), swayY * (1 - aimBlend * 0.7), kickBack)
 		* CFrame.Angles(kickBack * 0.35, 0, 0)
+	-- looking through a scope (ScopeOverlay): the gun is hidden behind the black ring
+	local scoped = Workspace.CurrentCamera:GetAttribute("Scoped") == true
 	for _, entry in built.parts do
 		entry.part.CFrame = base * entry.offset
+		entry.part.LocalTransparencyModifier = if scoped then 1 else 0
 	end
 end
 

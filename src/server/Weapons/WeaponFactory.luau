@@ -102,6 +102,9 @@ function WeaponFactory.create(weaponId: string, owner: Player): Tool
 
 	-- Attributes are written by the server only; clients read them to draw the HUD.
 	tool:SetAttribute("WeaponId", weaponId)
+	if def.scopeFov then
+		tool:SetAttribute("AimFov", def.scopeFov) -- built-in scope (ScopeOverlay)
+	end
 	tool:SetAttribute("Mag", def.magSize)
 	tool:SetAttribute("Jammed", false)
 	tool:SetAttribute("Action", "") -- "", "Reloading" or "Unjamming"
