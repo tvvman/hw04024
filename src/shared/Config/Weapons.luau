@@ -22,7 +22,6 @@
 export type FireMode = "Semi" | "Auto"
 
 export type ProjectileDef = {
-	scopeFov: number?, -- built-in scope zoom (snipers)
 	speed: number,
 	gravity: number,
 	maxLifetime: number,
@@ -43,6 +42,7 @@ export type WeaponAnimations = {
 }
 
 export type WeaponDef = {
+	scopeFov: number?, -- built-in scope zoom (snipers): full-screen scope view
 	id: string,
 	displayName: string,
 	ammoType: string,
