@@ -348,6 +348,154 @@ local function dress(character: Model, outfit: any)
 		end
 	end
 
+	-- small clothing details everyone has (owner: "better models on everything")
+	local darkTop = topColor:Lerp(Color3.new(0, 0, 0), 0.25)
+	if topStyle ~= "Hoodie" then
+		accessory(
+			folder,
+			upper,
+			"Collar",
+			Vector3.new(ts.X * 0.5, 0.14, ts.Z + 0.05),
+			CFrame.new(0, ts.Y / 2 - 0.04, 0),
+			darkTop
+		)
+	end
+	if topStyle == "Long Sleeve" or topStyle == "Jacket" or topStyle == "Field Coat" then
+		for k = 1, 4 do
+			accessory(
+				folder,
+				upper,
+				"Button",
+				Vector3.new(0.07, 0.07, 0.04),
+				CFrame.new(0, ts.Y / 2 - 0.25 - k * 0.3, -ts.Z / 2 - 0.03),
+				Color3.fromRGB(190, 186, 170),
+				Enum.Material.SmoothPlastic
+			)
+		end
+		for _, side in { "Left", "Right" } do
+			local arm = part(side .. "LowerArm")
+			if arm then
+				accessory(
+					folder,
+					arm,
+					"Cuff",
+					Vector3.new(arm.Size.X + 0.04, 0.16, arm.Size.Z + 0.04),
+					CFrame.new(0, -arm.Size.Y / 2 + 0.1, 0),
+					darkTop
+				)
+			end
+		end
+	elseif topStyle == "T-Shirt" then
+		for _, side in { "Left", "Right" } do
+			local arm = part(side .. "UpperArm")
+			if arm then
+				accessory(
+					folder,
+					arm,
+					"SleeveHem",
+					Vector3.new(arm.Size.X + 0.04, 0.1, arm.Size.Z + 0.04),
+					CFrame.new(0, -arm.Size.Y / 2 + 0.06, 0),
+					darkTop
+				)
+			end
+		end
+	end
+	if lower then
+		local ls = lower.Size
+		accessory(
+			folder,
+			lower,
+			"Belt",
+			Vector3.new(ls.X + 0.04, 0.16, ls.Z + 0.04),
+			CFrame.new(0, ls.Y / 2 - 0.1, 0),
+			Color3.fromRGB(42, 32, 24),
+			Enum.Material.Leather
+		)
+		accessory(
+			folder,
+			lower,
+			"Buckle",
+			Vector3.new(0.2, 0.14, 0.05),
+			CFrame.new(0, ls.Y / 2 - 0.1, -ls.Z / 2 - 0.03),
+			Color3.fromRGB(150, 140, 100),
+			Enum.Material.Metal
+		)
+		for _, x in { -0.3, 0.3 } do
+			accessory(
+				folder,
+				lower,
+				"BackPocket",
+				Vector3.new(0.45, 0.4, 0.04),
+				CFrame.new(x, -0.05, ls.Z / 2 + 0.02),
+				pantsColor:Lerp(Color3.new(0, 0, 0), 0.15)
+			)
+		end
+	end
+	for _, side in { "Left", "Right" } do
+		local leg = part(side .. "UpperLeg")
+		if leg then
+			accessory(
+				folder,
+				leg,
+				"Seam",
+				Vector3.new(0.04, leg.Size.Y, 0.06),
+				CFrame.new((if side == "Left" then -1 else 1) * (leg.Size.X / 2 + 0.01), 0, 0),
+				pantsColor:Lerp(Color3.new(0, 0, 0), 0.2)
+			)
+		end
+		local foot = part(side .. "Foot")
+		if foot then
+			local fs = foot.Size
+			accessory(
+				folder,
+				foot,
+				"Sole",
+				Vector3.new(fs.X + 0.04, 0.1, fs.Z + 0.04),
+				CFrame.new(0, -fs.Y / 2 + 0.04, 0),
+				Color3.fromRGB(24, 22, 20),
+				Enum.Material.Rubber
+			)
+			if shoeStyle == "Boots" then
+				for k = 0, 2 do
+					accessory(
+						folder,
+						foot,
+						"Lace",
+						Vector3.new(fs.X * 0.5, 0.03, 0.05),
+						CFrame.new(0, fs.Y / 2 - 0.02, -fs.Z / 2 + 0.15 + k * 0.12),
+						Color3.fromRGB(150, 130, 100)
+					)
+				end
+			else
+				accessory(
+					folder,
+					foot,
+					"Stripe",
+					Vector3.new(fs.X + 0.03, 0.08, fs.Z * 0.6),
+					CFrame.new(0, -fs.Y / 2 + 0.16, 0),
+					Color3.fromRGB(220, 220, 214),
+					Enum.Material.SmoothPlastic
+				)
+			end
+		end
+	end
+	if gloveStyle == "Gloves" then
+		for _, side in { "Left", "Right" } do
+			local hand = part(side .. "Hand")
+			if hand then
+				accessory(
+					folder,
+					hand,
+					"Knuckles",
+					Vector3.new(hand.Size.X + 0.04, 0.12, hand.Size.Z * 0.7),
+					CFrame.new(0, -hand.Size.Y * 0.2, 0),
+					gloveColor:Lerp(Color3.new(0, 0, 0), 0.3),
+					Enum.Material.Leather
+				)
+			end
+		end
+	end
+
 	-- hair
 	local hairStyle, hairColor = pick(outfit, "Hair")
 	local hatStyle, hatColor = pick(outfit, "Hat")
