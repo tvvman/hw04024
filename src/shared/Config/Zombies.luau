@@ -79,5 +79,5 @@ return table.freeze({
 	-- Studio testing helpers (ignored in the live game)
 	SpawnInStudio = true, -- set false to test guns without zombies
 	TestHordeInStudio = true, -- a small horde waiting behind the shooting range
-	DebugLabelsInStudio = true, -- state text above each zombie (Wander / Investigate / Chase)
+	DebugLabelsInStudio = false, -- state text above each zombie (Wander / Investigate / Chase)
 })

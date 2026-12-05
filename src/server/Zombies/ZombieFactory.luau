@@ -103,9 +103,9 @@ local KINDS = {
 }
 -- how it moves / fights: most are normal "Walkers"; Runners are fast but frail, Brutes big and tough
 local TYPES = {
-	Walker = { speed = 1, health = 1, damage = 1, scale = 1 },
-	Runner = { speed = 1.4, health = 0.7, damage = 0.9, scale = 0.95 },
-	Brute = { speed = 0.8, health = 2.4, damage = 1.6, scale = 1.25 },
+	Walker = { speed = 1, health = 1, damage = 1 },
+	Runner = { speed = 1.4, health = 0.7, damage = 0.9 },
+	Brute = { speed = 0.8, health = 2.4, damage = 1.6 },
 }
 local rgb = Color3.fromRGB
 local ROT =
@@ -553,8 +553,15 @@ local function decorate(model: Model)
 	model:SetAttribute("TypeSpeed", stats.speed)
 	model:SetAttribute("TypeHealth", stats.health)
 	model:SetAttribute("TypeDamage", stats.damage)
-	if stats.scale ~= 1 then
-		model:ScaleTo(stats.scale)
+	-- (no resizing: scaling the prepared rig crumpled the body. Brutes look bulkier instead)
+	if typeName == "Brute" then
+		add(upper, "Bulk", Vector3.new(ts.X + 0.35, ts.Y + 0.1, ts.Z + 0.3), CFrame.new(0, 0, 0), upper.Color)
+		for _, side in { "Left", "Right" } do
+			local arm = bodyPart(side .. "UpperArm")
+			if arm then
+				add(arm, "Bulk", arm.Size + Vector3.new(0.2, 0, 0.2), CFrame.new(), arm.Color, arm.Material)
+			end
+		end
 	end
 end
 
