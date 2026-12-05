@@ -178,20 +178,75 @@ local DEFAULT: { [string]: { number } } = {
 	Beard = { 1, 2 },
 	Scar = { 1, 1 },
 	Hair = { 2, 2 },
-	Top = { 3, 6 },
-	Pants = { 2, 10 },
-	Shoes = { 1, 17 },
+	-- what you wear with nothing found yet: a plain grey t-shirt, jeans, black boots
+	Top = { 1, 2 },
+	Pants = { 1, 10 },
+	Shoes = { 1, 1 },
 	Hat = { 1, 1 },
-	Vest = { 1, 5 },
+	Vest = { 1, 1 },
 	Face = { 1, 1 },
-	Back = { 2, 7 },
+	Back = { 1, 1 },
 	Gloves = { 1, 1 },
 }
 
 local Clothing = {}
 Clothing.Slots = SLOTS
 Clothing.Default = DEFAULT
-Clothing.Sections = { "Head", "Shirt", "Pants", "Gear" }
+-- The Character screen only changes your body (the "Head" section). Clothes and gear are ITEMS
+-- you find on the map (Items.luau makes one per style + colour below) and wear from the inventory.
+Clothing.Sections = { "Head" }
+Clothing.Wearable =
+	{ Top = true, Pants = true, Shoes = true, Hat = true, Vest = true, Face = true, Gloves = true }
+Clothing.ColorNames = {
+	"Black",
+	"Grey",
+	"Light Grey",
+	"Off-White",
+	"Olive",
+	"Khaki",
+	"Tan",
+	"Sand",
+	"Navy",
+	"Denim",
+	"Dark Denim",
+	"Red",
+	"Rust",
+	"Mustard",
+	"Forest",
+	"Brown",
+	"Dark Brown",
+}
+-- which colours each wearable slot comes in as loot (positions in the slot's colour list)
+Clothing.WearColors = {
+	Top = { 1, 5, 10, 12, 16 },
+	Pants = { 10, 1, 7, 5 },
+	Shoes = { 1, 16 },
+	Hat = { 1, 5, 13 },
+	Vest = { 5, 1, 7 },
+	Face = { 1, 12, 5 },
+	Gloves = { 1, 16 },
+}
+
+-- the item id of a wearable: "Wear_Top_3_12" = Top style 3 in colour 12
+function Clothing.itemId(slot: string, style: number, color: number): string
+	return string.format("Wear_%s_%d_%d", slot, style, color)
+end
+
+-- Your look from the Character screen (body only) + what you wear (slot -> { style, colour }).
+function Clothing.compose(appearance: any, worn: { [string]: { number } }?): { [string]: { number } }
+	local outfit = Clothing.clean(appearance)
+	for id in Clothing.Wearable do
+		outfit[id] = table.clone(DEFAULT[id])
+	end
+	outfit.Back = table.clone(DEFAULT.Back)
+	for id, entry in worn or {} do
+		local slot = byId[id]
+		if slot and slot.styles[entry[1]] and slot.colors[entry[2]] then
+			outfit[id] = { entry[1], entry[2] }
+		end
+	end
+	return outfit
+end
 Clothing.LockText = "Finish the starter quests"
 
 function Clothing.isLocked(slot: Slot, style: number, color: number): boolean

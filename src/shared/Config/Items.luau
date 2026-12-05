@@ -20,6 +20,7 @@ export type Category =
 	| "Attachment"
 	| "Food"
 	| "Backpack"
+	| "Clothing"
 
 export type ItemDef = {
 	id: string,
@@ -38,6 +39,9 @@ export type ItemDef = {
 	hunger: number?, -- Food: hunger restored (0-100)
 	thirst: number?, -- Food: thirst restored (0-100)
 	extraSlots: number?, -- Backpack: more pocket space while you wear it
+	wearSlot: string?, -- Clothing: slot in Clothing.luau (Top, Pants, ...)
+	wearStyle: number?,
+	wearColor: number?,
 }
 
 local ITEMS: { [string]: ItemDef } = {
@@ -506,6 +510,33 @@ for _, def in ITEMS do
 end
 
 -- Weapon condition (style guide section 6): worse condition = more jams.
+-- clothes & gear: one item per style + colour (Clothing.WearColors), found as loot, worn from the inventory
+local Clothing = require(script.Parent.Clothing)
+for _, slot in Clothing.Slots do
+	local colors = Clothing.WearColors[slot.id]
+	if colors then
+		for style, styleName in slot.styles do
+			if styleName ~= "None" then
+				for _, color in colors do
+					local id = Clothing.itemId(slot.id, style, color)
+					ITEMS[id] = {
+						id = id,
+						name = Clothing.ColorNames[color] .. " " .. styleName,
+						description = slot.label .. ". Right-click -> Wear.",
+						category = "Clothing",
+						size = if slot.id == "Vest" or slot.id == "Top" then 3 else 2,
+						stack = 1,
+						icon = "",
+						wearSlot = slot.id,
+						wearStyle = style,
+						wearColor = color,
+					}
+				end
+			end
+		end
+	end
+end
+
 local CONDITIONS = { "Pristine", "Worn", "Damaged", "Broken" }
 local JAM_MULTIPLIER = { Pristine = 1, Worn = 2, Damaged = 4, Broken = 10 }
 

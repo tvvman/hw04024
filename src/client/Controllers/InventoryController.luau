@@ -35,7 +35,7 @@ local actionRemote = Remotes.event("InventoryAction")
 local CELL = 56 -- pixels per inventory cell
 local DRAG_THRESHOLD = 6
 
-type Location = "Pockets" | "Hotbar" | "Looting" | "Ground"
+type Location = "Pockets" | "Hotbar" | "Looting" | "Ground" | "Worn"
 type Pressed = { item: any, location: Location, slot: number?, start: Vector2, tile: GuiObject }
 
 local InventoryController = {}
@@ -57,6 +57,7 @@ local pocketsTitle: TextLabel
 local bagTitle: TextLabel
 local bagFlow: Frame
 local handsLabel: TextLabel
+local wornFlow: Frame
 local pocketsFlow: Frame
 local hotbarSlots: { Frame } = {}
 local viewport: ViewportFrame
@@ -276,6 +277,22 @@ local function openMenu(item: any, location: Location, at: Vector2)
 	local def = Items.get(item.id)
 	local own = location == "Pockets" or location == "Hotbar"
 	local options: { { text: string, run: () -> () } } = {}
+	if location == "Worn" then
+		table.insert(options, {
+			text = "Take off",
+			run = function()
+				send("TakeOff", item.uid)
+			end,
+		})
+	end
+	if own and def and def.category == "Clothing" then
+		table.insert(options, {
+			text = "Wear",
+			run = function()
+				send("Use", item.uid)
+			end,
+		})
+	end
 	if own and def and def.category == "Fuel" then
 		table.insert(options, {
 			text = "Refuel nearby vehicle",
@@ -344,12 +361,14 @@ local function openMenu(item: any, location: Location, at: Vector2)
 		elseif location == "Hotbar" then "Move to storage"
 		elseif snapshot and snapshot.looting then "Put in " .. snapshot.looting.name
 		else "Move to hotbar"
-	table.insert(options, {
-		text = moveText,
-		run = function()
-			send("QuickMove", item.uid)
-		end,
-	})
+	if location ~= "Worn" then
+		table.insert(options, {
+			text = moveText,
+			run = function()
+				send("QuickMove", item.uid)
+			end,
+		})
+	end
 	if own then
 		table.insert(options, {
 			text = "Drop",
@@ -392,6 +411,7 @@ local TILE_COLORS = {
 	Throwable = Color3.fromRGB(34, 44, 38),
 	Medical = Color3.fromRGB(92, 26, 26), -- medical items have a red background (style guide)
 	Fuel = Color3.fromRGB(64, 30, 26),
+	Clothing = Color3.fromRGB(44, 46, 52),
 	Food = Color3.fromRGB(48, 44, 30),
 	Backpack = Color3.fromRGB(40, 44, 34),
 }
@@ -488,7 +508,7 @@ local function makeTile(item: any, location: Location, slot: number?, fill: bool
 	-- gamepad A: quick move
 	tile.Activated:Connect(function(input)
 		if input and input.UserInputType.Name:find("Gamepad") then
-			send("QuickMove", item.uid)
+			send(if location == "Worn" then "TakeOff" else "QuickMove", item.uid)
 		end
 	end)
 	tile:SetAttribute("Location", location)
@@ -540,6 +560,14 @@ local function render()
 		local def = Items.get(item.id)
 		filled += def and def.size or 1
 		tile.Parent = if hasBag and filled > base then bagFlow else pocketsFlow
+	end
+
+	-- Wearing
+	clear(wornFlow)
+	for index, item in snapshot.worn or {} do
+		local tile = makeTile(item, "Worn")
+		tile.LayoutOrder = index
+		tile.Parent = wornFlow
 	end
 
 	-- Hands: what you're holding right now
@@ -734,7 +762,7 @@ local function finishDrag(at: Vector2)
 		return
 	end
 	if not wasDragging then
-		send("QuickMove", info.item.uid) -- a simple click
+		send(if info.location == "Worn" then "TakeOff" else "QuickMove", info.item.uid) -- a simple click
 		return
 	end
 
@@ -798,7 +826,16 @@ local function build()
 	local tabLayout = list(tabs, Enum.FillDirection.Horizontal, 34)
 	tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	for index, name in
-		{ "Inventory", "Gunsmith", "Clothes", "Faction", "Settings", "Friends", "Report Player", "Main Menu" }
+		{
+			"Inventory",
+			"Gunsmith",
+			"Character",
+			"Faction",
+			"Settings",
+			"Friends",
+			"Report Player",
+			"Main Menu",
+		}
 	do
 		local button = Instance.new("TextButton")
 		button.Name = name
@@ -894,6 +931,8 @@ local function build()
 		FontFace = Theme.Fonts.Regular,
 		Parent = equipContent,
 	})
+	sectionTitle(equipContent, 7).Text = "Wearing  (clothes & gear you found: right-click -> Wear)"
+	wornFlow = flow(equipContent, 8)
 	sectionTitle(equipContent, 5).Text = "Hands"
 	handsLabel = Theme.label("Empty", 13, {
 		LayoutOrder = 6,

@@ -16,6 +16,7 @@ local Remotes = require(Shared.Net.Remotes)
 local Server = script.Parent.Parent
 local Guard = require(Server.Security.Guard)
 local ProfileService = require(Server.Services.ProfileService)
+local InventoryService = require(Server.Services.InventoryService)
 
 local SAVE_DELAY = 4
 
@@ -660,7 +661,14 @@ local function dress(character: Model, outfit: any)
 	end
 end
 
+local wornBy: { [Player]: { [string]: { number } } } = {}
+
+-- your body from the Character screen + the clothes & gear you wear (InventoryService)
 local function outfitOf(player: Player): any
+	return Clothing.compose(ProfileService.get(player).clothing, wornBy[player])
+end
+
+local function appearanceOf(player: Player): any
 	return Clothing.clean(ProfileService.get(player).clothing)
 end
 
@@ -671,11 +679,16 @@ local function onCharacter(player: Player, character: Model)
 end
 
 local function onChange(player: Player, outfit: any)
+	-- only your body counts here; clothes come from what you wear (found on the map)
 	local clean = Clothing.clean(outfit, player:GetAttribute("StarterDone") == true)
+	for id in Clothing.Wearable do
+		clean[id] = table.clone(Clothing.Default[id])
+	end
+	clean.Back = table.clone(Clothing.Default.Back)
 	local profile = ProfileService.get(player)
 	profile.clothing = clean
 	if player.Character then
-		dress(player.Character, clean)
+		dress(player.Character, outfitOf(player))
 	end
 	if not pending[player] then
 		pending[player] = true
@@ -690,7 +703,7 @@ local function onChange(player: Player, outfit: any)
 end
 
 local function onPlayerAdded(player: Player)
-	Remotes.event("MenuSync"):FireClient(player, "Clothing", outfitOf(player))
+	Remotes.event("MenuSync"):FireClient(player, "Clothing", appearanceOf(player))
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
 	end)
@@ -700,6 +713,15 @@ local function onPlayerAdded(player: Player)
 end
 
 function ClothingService.init()
+	InventoryService.onWornChanged(function(player, worn)
+		wornBy[player] = worn
+		if player.Character and player.Character:FindFirstChild("UpperTorso") then
+			dress(player.Character, outfitOf(player))
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		wornBy[player] = nil
+	end)
 	Guard.connect(Remotes.event("ClothingChange"), {
 		name = "ClothingChange",
 		rate = 2,

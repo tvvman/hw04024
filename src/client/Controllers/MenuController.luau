@@ -541,7 +541,7 @@ local function showTab(name: string)
 	if name == "Faction" or name == "Settings" then
 		borrow(name)
 	elseif name == "Character" then
-		borrow("Clothes")
+		borrow("Character")
 	elseif name == "Servers" then
 		requestList()
 	elseif name == "Home" then

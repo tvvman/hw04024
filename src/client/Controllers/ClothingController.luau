@@ -314,6 +314,7 @@ function ClothingController.init()
 		sectionButtons[section] = button
 	end
 	showSection(Clothing.Sections[1])
+	column.Visible = #Clothing.Sections > 1 -- only your body here now: clothes are found on the map
 
 	-- right: Equipped Items
 	local right = frame({
@@ -375,7 +376,7 @@ function ClothingController.init()
 		end
 	end)
 
-	InventoryController.addPage("Clothes", page)
+	InventoryController.addPage("Character", page)
 
 	Remotes.event("MenuSync").OnClientEvent:Connect(function(kind: string, data: any)
 		if kind == "Clothing" then

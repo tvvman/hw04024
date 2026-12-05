@@ -45,6 +45,7 @@ type ToolKind = {
 type State = {
 	pockets: Container.Container,
 	hotbar: { Item | false },
+	worn: { [string]: Item }, -- clothes & gear you have on (Clothing slot -> item)
 	tools: { [string]: Tool }, -- item uid -> its Tool
 	open: LootService.LootContainer?,
 	loaded: boolean,
@@ -54,6 +55,7 @@ type State = {
 }
 
 local InventoryService = {}
+local wornCallbacks: { (Player, { [string]: { number } }) -> () } = {}
 
 local states: { [Player]: State } = {}
 local toolKinds: { [string]: ToolKind } = {}
@@ -71,6 +73,45 @@ function InventoryService.registerUseHandler(category: string, handler: (Player,
 end
 
 -- Re-send after another system changed an item in place (e.g. fuel poured out of a can).
+-- run(player, worn) whenever what a player wears changes (ClothingService dresses them)
+function InventoryService.onWornChanged(run: (Player, { [string]: { number } }) -> ())
+	table.insert(wornCallbacks, run)
+end
+
+local function wornLook(state: State): { [string]: { number } }
+	local look = {}
+	for slot, item in state.worn do
+		local def = Items.get(item.id)
+		if def and def.wearStyle and def.wearColor then
+			look[slot] = { def.wearStyle, def.wearColor }
+		end
+	end
+	-- the biggest backpack you carry shows on your back
+	local back, slots = nil, 0
+	for _, item in state.pockets.items do
+		local def = Items.get(item.id)
+		if def and def.category == "Backpack" and (def.extraSlots or 0) > slots then
+			back, slots = item.id, def.extraSlots or 0
+		end
+	end
+	if back then
+		look.Back = { if back == "HikingPack" then 3 else 2, 7 }
+	end
+	return look
+end
+
+local function wornChanged(player: Player, state: State)
+	local look = wornLook(state)
+	for _, run in wornCallbacks do
+		task.spawn(run, player, look)
+	end
+end
+
+function InventoryService.wornLook(player: Player): { [string]: { number } }
+	local state = states[player]
+	return if state then wornLook(state) else {}
+end
+
 function InventoryService.changed(player: Player)
 	InventoryService.sync(player)
 end
@@ -87,6 +128,9 @@ function InventoryService.items(player: Player): { Item }
 			end
 		end
 		for _, item in state.pockets.items do
+			table.insert(list, item)
+		end
+		for _, item in state.worn do
 			table.insert(list, item)
 		end
 	end
@@ -188,6 +232,17 @@ local function bagName(state: State): string?
 	return best
 end
 
+local function wornSnapshot(state: State)
+	local list = {}
+	for _, item in state.worn do
+		table.insert(list, table.clone(item))
+	end
+	table.sort(list, function(a, b)
+		return a.id < b.id
+	end)
+	return list
+end
+
 local function buildSnapshot(player: Player, state: State)
 	local hotbar = {}
 	for slot = 1, HOTBAR_SIZE do
@@ -225,6 +280,7 @@ local function buildSnapshot(player: Player, state: State)
 			items = state.pockets:snapshot(),
 		},
 		hotbar = hotbar,
+		worn = wornSnapshot(state),
 		looting = looting,
 		ground = groundItems,
 	}
@@ -259,6 +315,7 @@ function InventoryService.sync(player: Player, openUi: boolean?)
 			return
 		end
 		refreshCapacity(state)
+		wornChanged(player, state) -- a backpack picked up / dropped shows on your back
 		updateAmmoAttributes(player, state)
 		refreshTools(player, state)
 		local open = state.openUiNext
@@ -557,12 +614,38 @@ local function dropItem(player: Player, state: State, uid: string): boolean
 	return true
 end
 
+local function takeOff(player: Player, state: State, uid: string): boolean
+	for slot, item in state.worn do
+		if item.uid == uid then
+			if state.pockets:add(item) > 0 then
+				return false -- pockets full
+			end
+			state.worn[slot] = nil
+			wornChanged(player, state)
+			return true
+		end
+	end
+	return false
+end
+
 local function useItem(player: Player, state: State, uid: string): boolean
 	local location, item, extra = locate(player, state, uid)
 	local def = item and Items.get(item.id)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if not (item and def and humanoid) or (location ~= "Pockets" and location ~= "Hotbar") then
 		return false
+	end
+	if def.category == "Clothing" and def.wearSlot then
+		-- put it on; what you wore in that slot goes back into your pockets (needs the space)
+		detach(state, location :: Location, item, extra)
+		local old = state.worn[def.wearSlot]
+		if old and state.pockets:add(old) > 0 then
+			state.pockets:add(item, true) -- no room for the old one: undo
+			return false
+		end
+		state.worn[def.wearSlot] = item
+		wornChanged(player, state)
+		return true
 	end
 	if def.category ~= "Medical" then
 		local handler = useHandlers[def.category]
@@ -704,6 +787,8 @@ local function onAction(player: Player, action: string, uid: string?, target: st
 		changed = dropItem(player, state, uid)
 	elseif action == "Use" then
 		changed = useItem(player, state, uid)
+	elseif action == "TakeOff" then
+		changed = takeOff(player, state, uid)
 	elseif action == "Attach" and target then
 		changed = attachItem(player, state, uid, target)
 	elseif action == "Skin" and target then
@@ -749,7 +834,11 @@ local function serialize(state: State)
 		local item = state.hotbar[slot]
 		hotbar[slot] = if item then serializeItem(item) else false
 	end
-	return { version = 1, pockets = pockets, hotbar = hotbar }
+	local worn = {}
+	for _, item in state.worn do
+		table.insert(worn, serializeItem(item))
+	end
+	return { version = 1, pockets = pockets, hotbar = hotbar, worn = worn }
 end
 
 local function deserializeItem(saved: any): Item?
@@ -790,7 +879,7 @@ local function isEmpty(state: State): boolean
 			return false
 		end
 	end
-	return true
+	return next(state.worn) == nil
 end
 
 local function save(player: Player, release: boolean)
@@ -820,6 +909,10 @@ local function onDied(player: Player, character: Model)
 			state.hotbar[slot] = false
 		end
 	end
+	for _, item in state.worn do
+		table.insert(carried, item)
+	end
+	table.clear(state.worn)
 	table.clear(state.pockets.items)
 	for uid in state.tools do
 		destroyTool(state, uid)
@@ -857,6 +950,7 @@ local function onPlayerAdded(player: Player)
 	local state: State = {
 		pockets = Container.new("Direct Storage", POCKETS_CAPACITY),
 		hotbar = table.create(HOTBAR_SIZE, false),
+		worn = {},
 		tools = {},
 		open = nil,
 		loaded = false,
@@ -889,7 +983,17 @@ local function onPlayerAdded(player: Player)
 			end
 		end
 	end
+	if type(data) == "table" and type(data.worn) == "table" then
+		for _, saved in data.worn do
+			local item = deserializeItem(saved)
+			local def = item and Items.get(item.id)
+			if item and def and def.wearSlot and not state.worn[def.wearSlot] then
+				state.worn[def.wearSlot] = item
+			end
+		end
+	end
 	state.loaded = true
+	wornChanged(player, state)
 
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
