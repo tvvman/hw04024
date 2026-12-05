@@ -28,6 +28,7 @@ local DEFINITIONS: { [string]: string } = {
 	SettingChange = "RemoteEvent", -- (key, value) Settings screen
 	ClothingChange = "RemoteEvent", -- (outfit) Clothes tab
 	AdminAction = "RemoteEvent", -- (action, userId?, value?) admin panel; the server checks you are an admin
+	MeleeSwing = "RemoteEvent", -- (direction: Vector3) swing the melee weapon in your hands
 	RadioSend = "RemoteEvent", -- (text) talk on the radio (needs a Radio item)
 
 	-- server -> client (results / effects)

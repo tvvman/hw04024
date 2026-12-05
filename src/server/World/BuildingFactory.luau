@@ -1461,7 +1461,8 @@ local function decorate(b: Builder)
 		if not item:IsA("BasePart") then
 			continue
 		end
-		local cf, size = item.CFrame, item.Size
+		-- in the building's own space (part() puts things relative to the building's origin)
+		local cf, size = b.origin:Inverse() * item.CFrame, item.Size
 		local name = item.Name
 		-- the long horizontal axis of the piece (X or Z in its own space)
 		local alongX = size.X >= size.Z
@@ -1567,7 +1568,36 @@ local function decorate(b: Builder)
 				rgb(170, 170, 174),
 				M.Metal
 			)
-		elseif name == "Countertop" and not microwaveDone then
+		end
+		if name == "Countertop" or (name == "Kitchen Cabinet" and size.Y > 3) then
+			-- tiled kitchen floor in front of the counter: a checkerboard of light / dark tiles
+			local long = if alongX then size.X else size.Z
+			local tile = 1.5
+			local tileCount = math.floor(long / tile)
+			-- only on the room side (towards the middle of the building), never through the wall
+			local towardCentre = cf:VectorToObjectSpace(-Vector3.new(cf.Position.X, 0, cf.Position.Z))
+			local roomSide = if (if alongX then towardCentre.Z else towardCentre.X) >= 0 then 1 else -1
+			for i = 0, tileCount - 1 do
+				for j = 1, 4 do
+					for _, sideSign in { roomSide } do
+						local u = -long / 2 + (i + 0.5) * tile
+						local v = sideSign * ((if alongX then size.Z else size.X) / 2 + (j - 0.5) * tile)
+						local offset = if alongX then Vector3.new(u, 0, v) else Vector3.new(v, 0, u)
+						local floorAt = Vector3.new(cf.Position.X, 0.02, cf.Position.Z)
+							+ cf:VectorToWorldSpace(offset)
+						local light = (i + j) % 2 == 0
+						add(
+							"FloorTile",
+							Vector3.new(tile - 0.04, 0.04, tile - 0.04),
+							CFrame.new(floorAt) * (cf - cf.Position),
+							if light then rgb(206, 202, 192) else rgb(70, 70, 72),
+							M.Marble
+						)
+					end
+				end
+			end
+		end
+		if name == "Countertop" and not microwaveDone then
 			microwaveDone = true
 			local long = if alongX then size.X else size.Z
 			local spot = cf

@@ -71,10 +71,32 @@ function PoseAnimator.kick(amount: number)
 	kick = math.min(kick + amount * 2.2, 14)
 end
 
+-- melee: weapon held up by the shoulder; a swing (character "SwingAt") chops it down across
+local SWING_TIME = 0.32
+local function meleePose(tool: Tool): { [string]: CFrame }?
+	if not tool:GetAttribute("MeleeId") then
+		return nil
+	end
+	local character = tool.Parent
+	local swingAt = character and (character:GetAttribute("SwingAt") :: number?)
+	local since = if swingAt then workspace:GetServerTimeNow() - swingAt else math.huge
+	if since >= 0 and since < SWING_TIME then
+		local p = since / SWING_TIME
+		local wind = math.clamp(p / 0.25, 0, 1) -- raise
+		local chop = math.clamp((p - 0.25) / 0.45, 0, 1) -- bring it down
+		local angle = 70 + wind * 80 - chop * 140
+		return {
+			RightShoulder = CFrame.Angles(rad(angle), rad(10 - chop * 30), rad(-20 + chop * 25)),
+			Waist = CFrame.Angles(0, rad(-15 + chop * 30), 0),
+		}
+	end
+	return { RightShoulder = CFrame.Angles(rad(70), rad(10), rad(-20)) }
+end
+
 local function gunPose(tool: Tool, isMe: boolean, t: number): { [string]: CFrame }?
 	local def = Weapons.get(tool:GetAttribute("WeaponId") :: string)
 	if not def then
-		return nil
+		return meleePose(tool)
 	end
 	local up = if isMe then kick else 0
 	local reloading = tool:GetAttribute("Action") == "Reloading"

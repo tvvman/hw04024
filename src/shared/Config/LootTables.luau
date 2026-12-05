@@ -27,6 +27,8 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 3,
 		entries = {
+			{ item = "Knife", weight = 4 },
+			{ item = "BaseballBat", weight = 4 },
 			{ item = "WaterBottle", weight = 10 },
 			{ item = "CannedBeans", weight = 8 },
 			{ item = "Daypack", weight = 3 },
@@ -52,6 +54,8 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 2,
 		rollsMax = 4,
 		entries = {
+			{ item = "Machete", weight = 5 },
+			{ item = "Knife", weight = 8 },
 			{ item = "IFAK", weight = 14 },
 			{ item = "ChestRig", weight = 8 },
 			{ item = "CombatHelmet", weight = 6 },
@@ -96,6 +100,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 0,
 		rollsMax = 2,
 		entries = {
+			{ item = "Knife", weight = 10 },
 			{ item = "CannedBeans", weight = 30, countMin = 1, countMax = 2 },
 			{ item = "Chips", weight = 20 },
 			{ item = "WaterBottle", weight = 30 },
@@ -112,6 +117,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 3,
 		entries = {
+			{ item = "BaseballBat", weight = 5 },
 			{ item = "Radio", weight = 4 },
 			{ item = "Chips", weight = 20, countMin = 1, countMax = 3 },
 			{ item = "Soda", weight = 20, countMin = 1, countMax = 3 },
@@ -133,6 +139,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 3,
 		entries = {
+			{ item = "Knife", weight = 4 },
 			{ item = "IFAK", weight = 8 },
 			{ item = "RiotHelmet", weight = 6 },
 			{ item = "PoliceVest", weight = 8 },
@@ -160,6 +167,9 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 2,
 		entries = {
+			{ item = "FireAxe", weight = 4 },
+			{ item = "Machete", weight = 6 },
+			{ item = "Crowbar", weight = 10 },
 			{ item = "ChestRig", weight = 2 },
 			{ item = "Radio", weight = 3 },
 			{ item = "Daypack", weight = 4 },
@@ -182,6 +192,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 0,
 		rollsMax = 2,
 		entries = {
+			{ item = "Crowbar", weight = 5 },
 			{ item = "RiotHelmet", weight = 5 },
 			{ item = "Rock", weight = 20, countMin = 1, countMax = 2 },
 			{ item = "Bottle", weight = 20, countMin = 1, countMax = 2 },

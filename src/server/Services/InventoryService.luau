@@ -357,7 +357,13 @@ end
 
 local function isEquippable(item: Item): boolean
 	local def = Items.get(item.id)
-	return def ~= nil and (def.category == "Weapon" or def.category == "Throwable")
+	return def ~= nil
+		and (
+			def.category == "Weapon"
+			or def.category == "Throwable"
+			or def.category == "Melee"
+			or def.category == "Medical"
+		)
 end
 
 local function firstFreeHotbarSlot(state: State): number?

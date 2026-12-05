@@ -303,6 +303,29 @@ def item_models():
     out['Bandage']=mk(lambda m:(m.cyl('Roll',0.4,0.35,(0,0,0),(230,226,214),F,'X'),m.cyl('Core',0.12,0.36,(0,0,0),(200,200,200),P,'X')))
     out['FirstAidKit']=mk(lambda m:(m.box('Case',(0.9,0.6,0.3),(0,0,0),(196,40,40),P),m.box('CrossH',(0.4,0.1,0.02),(0,0,-0.16),(240,240,240),P),
         m.box('CrossV',(0.1,0.4,0.02),(0,0,-0.16),(240,240,240),P),m.box('Handle',(0.3,0.06,0.08),(0,0.33,0),(40,40,40),P)))
+    # melee weapons: built upright (+Y = blade / head end), grip = where the hand holds the handle
+    def melee(handle_len, handle_c, handle_m, head):
+        m=Model()
+        m.cyl('Handle',0.16,handle_len,(0,handle_len/2,0),handle_c,handle_m,'Y')
+        m.cyl('Pommel',0.2,0.08,(0,0.04,0),BLUED,M,'Y')
+        head(m)
+        m.grip=(0,0.35,0); m.muzzle=(0,handle_len,0)
+        return m
+    out['Knife']=melee(0.55,POLY,P,lambda m:(m.box('Guard',(0.06,0.06,0.32),(0,0.57,0),BLUED,M),
+        m.box('Blade',(0.04,0.75,0.18),(0,0.97,0.02),CHROME,M),m.box('Spine',(0.05,0.75,0.03),(0,0.97,0.11),STEEL,M),
+        m.box('Tip',(0.04,0.18,0.12),(0,1.38,0.0),CHROME,M,(18,0,0))))
+    out['Machete']=melee(0.6,DWOOD,W,lambda m:(m.box('Guard',(0.06,0.06,0.28),(0,0.62,0),BLUED,M),
+        m.box('Blade',(0.04,1.6,0.3),(0,1.45,0.04),CHROME,M),m.box('Spine',(0.05,1.6,0.03),(0,1.45,0.18),STEEL,M),
+        m.box('Tip',(0.04,0.3,0.24),(0,2.33,0.0),CHROME,M,(30,0,0))))
+    out['Crowbar']=(lambda m:(m.parts.clear(),m.cyl('Bar',0.12,2.4,(0,1.2,0),(150,30,26),M,'Y'),
+        m.cyl('Hook',0.12,0.5,(0,2.45,0.18),(150,30,26),M,rot=(30,0,0)),m.box('Claw',(0.1,0.04,0.2),(0,2.6,0.4),(150,30,26),M),
+        m.box('Chisel',(0.12,0.25,0.06),(0,-0.05,-0.06),(150,30,26),M,(-20,0,0)),setattr(m,'grip',(0,0.35,0)),setattr(m,'muzzle',(0,2.4,0)),m)[-1])(Model())
+    out['BaseballBat']=(lambda m:(m.cyl('Knob',0.24,0.08,(0,0.04,0),(140,100,60),W,'Y'),m.cyl('Handle',0.16,1.0,(0,0.55,0),(150,108,64),W,'Y'),
+        m.cyl('Taper',0.22,0.6,(0,1.3,0),(150,108,64),W,'Y'),m.cyl('Barrel',0.3,1.1,(0,2.1,0),(156,114,68),W,'Y'),
+        m.ball('End',0.3,(0,2.65,0),(156,114,68),W),m.cyl('Tape',0.18,0.5,(0,0.4,0),(20,20,20),F,'Y'),
+        setattr(m,'grip',(0,0.35,0)),setattr(m,'muzzle',(0,2.7,0)),m)[-1])(Model())
+    out['FireAxe']=melee(2.6,(170,40,30),P,lambda m:(m.box('AxeHead',(0.12,0.4,0.5),(0,2.55,0.3),(150,150,154),M),
+        m.box('Edge',(0.06,0.6,0.12),(0,2.55,0.6),CHROME,M),m.box('Pick',(0.1,0.16,0.5),(0,2.55,-0.3),(150,150,154),M,(-12,0,0))))
     out['IFAK']=mk(lambda m:(m.box('Pouch',(0.7,0.5,0.3),(0,0,0),(64,70,50),F),m.box('Flap',(0.72,0.2,0.32),(0,0.17,-0.01),(56,62,44),F),
         m.box('CrossH',(0.24,0.07,0.02),(0,-0.05,-0.16),(170,40,36),P),m.box('CrossV',(0.07,0.24,0.02),(0,-0.05,-0.16),(170,40,36),P)))
     out['CannedBeans']=mk(lambda m:(m.cyl('Can',0.4,0.5,(0,0,0),(170,172,176),M,'Y'),m.cyl('Label',0.41,0.3,(0,0,0),(170,90,40),P,'Y')))

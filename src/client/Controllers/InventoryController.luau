@@ -939,7 +939,7 @@ local function build()
 		frame({ Name = "Item", Size = UDim2.fromScale(1, 1), Parent = slotFrame })
 		hotbarSlots[slot] = slotFrame
 	end
-	Theme.label("Only weapons and throwables go in the hotbar.", 11, {
+	Theme.label("Hotbar: guns, melee, throwables and medical (click to use).", 11, {
 		LayoutOrder = 4,
 		TextColor3 = Colors.TextDim,
 		FontFace = Theme.Fonts.Regular,

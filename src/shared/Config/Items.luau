@@ -22,6 +22,7 @@ export type Category =
 	| "Backpack"
 	| "Armour"
 	| "Radio"
+	| "Melee"
 
 export type ItemDef = {
 	id: string,
@@ -37,6 +38,7 @@ export type ItemDef = {
 	heal: number?, -- Medical: health restored per use
 	fuelCapacity: number?, -- Fuel: litres when full
 	attachmentId: string?, -- Attachment: id in Attachments.luau
+	melee: { damage: number, range: number, cooldown: number, headMultiplier: number }?, -- Melee
 	useTime: number?, -- Medical: seconds the healing takes (health comes in bit by bit)
 	hunger: number?, -- Food: hunger restored (0-100)
 	thirst: number?, -- Food: thirst restored (0-100)
@@ -338,6 +340,57 @@ local ITEMS: { [string]: ItemDef } = {
 		size = 1,
 		stack = 1,
 		icon = "",
+	},
+	-- melee weapons (hotbar, click to swing): quiet, never run out
+	Knife = {
+		id = "Knife",
+		name = "Combat Knife",
+		description = "Fast and quiet. 25 damage.",
+		category = "Melee",
+		size = 1,
+		stack = 1,
+		icon = "",
+		melee = { damage = 25, range = 5, cooldown = 0.45, headMultiplier = 1.5 },
+	},
+	Machete = {
+		id = "Machete",
+		name = "Machete",
+		description = "40 damage, good reach.",
+		category = "Melee",
+		size = 2,
+		stack = 1,
+		icon = "",
+		melee = { damage = 40, range = 6, cooldown = 0.7, headMultiplier = 1.6 },
+	},
+	Crowbar = {
+		id = "Crowbar",
+		name = "Crowbar",
+		description = "35 damage. Heavy steel.",
+		category = "Melee",
+		size = 2,
+		stack = 1,
+		icon = "",
+		melee = { damage = 35, range = 6, cooldown = 0.75, headMultiplier = 1.8 },
+	},
+	BaseballBat = {
+		id = "BaseballBat",
+		name = "Baseball Bat",
+		description = "45 damage, slow swing.",
+		category = "Melee",
+		size = 3,
+		stack = 1,
+		icon = "",
+		melee = { damage = 45, range = 6.5, cooldown = 0.9, headMultiplier = 1.8 },
+	},
+	FireAxe = {
+		id = "FireAxe",
+		name = "Fire Axe",
+		description = "70 damage. Very slow.",
+		category = "Melee",
+		size = 3,
+		stack = 1,
+		icon = "",
+		melee = { damage = 70, range = 7, cooldown = 1.3, headMultiplier = 2 },
 	},
 	-- armour (right-click -> Wear): less damage while worn; dropped on your body when you die
 	CombatHelmet = {
