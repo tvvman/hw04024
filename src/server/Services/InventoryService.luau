@@ -176,6 +176,18 @@ local function updateAmmoAttributes(player: Player, state: State)
 	end
 end
 
+-- the name of the backpack that gives your extra space (the biggest one), or nil
+local function bagName(state: State): string?
+	local best, bestSlots = nil, 0
+	for _, item in state.pockets.items do
+		local def = Items.get(item.id)
+		if def and def.category == "Backpack" and (def.extraSlots or 0) > bestSlots then
+			best, bestSlots = def.name, def.extraSlots or 0
+		end
+	end
+	return best
+end
+
 local function buildSnapshot(player: Player, state: State)
 	local hotbar = {}
 	for slot = 1, HOTBAR_SIZE do
@@ -208,6 +220,8 @@ local function buildSnapshot(player: Player, state: State)
 		pockets = {
 			used = state.pockets:used(),
 			capacity = state.pockets.capacity,
+			base = POCKETS_CAPACITY, -- the rest of the capacity comes from the backpack
+			bag = bagName(state),
 			items = state.pockets:snapshot(),
 		},
 		hotbar = hotbar,

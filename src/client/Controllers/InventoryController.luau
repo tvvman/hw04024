@@ -1,9 +1,9 @@
 --[[
 	InventoryController  (docs/STYLE-GUIDE.md section 8: Inventory screen, TAB)
 	Full-screen overlay, world dimmed and blurred behind it. Three columns:
-	  Looting    the crate / locker / body you're searching + "Ground" (items lying near you)
+	  Vicinity   the crate / locker / body you're searching + "Ground" (items lying near you)
 	  Equipment  a preview of your character and the 5 hotbar slots
-	  Inventory  Direct Storage (used / capacity)
+	  Inventory  Direct Storage (used / capacity) + your backpack as its own section; Hands = held item
 
 	Mouse:   drag a tile onto a column / hotbar slot to move it, drag it outside the panels to drop it
 	         on the ground, click = quick move (take / put / to hotbar), right-click = menu (Use, Drop)
@@ -54,6 +54,9 @@ local groundTitle: TextLabel
 local groundFlow: Frame
 local lootEmpty: TextLabel
 local pocketsTitle: TextLabel
+local bagTitle: TextLabel
+local bagFlow: Frame
+local handsLabel: TextLabel
 local pocketsFlow: Frame
 local hotbarSlots: { Frame } = {}
 local viewport: ViewportFrame
@@ -513,14 +516,35 @@ local function render()
 		and GuiService.SelectedObject.Parent.Name
 
 	-- Inventory column
+	-- Direct Storage first; with a backpack the overflow is shown as the bag's own section
 	clear(pocketsFlow)
+	clear(bagFlow)
 	local pockets = snapshot.pockets
-	pocketsTitle.Text = string.format("Direct Storage (%d/%d)", pockets.used, pockets.capacity)
+	local base = pockets.base or pockets.capacity
+	local hasBag = pockets.bag ~= nil and pockets.capacity > base
+	pocketsTitle.Text = string.format("Direct Storage (%d/%d)", math.min(pockets.used, base), base)
+	bagTitle.Visible = hasBag
+	bagFlow.Visible = hasBag
+	if hasBag then
+		bagTitle.Text = string.format(
+			"%s (%d/%d)",
+			pockets.bag,
+			math.max(0, pockets.used - base),
+			pockets.capacity - base
+		)
+	end
+	local filled = 0
 	for index, item in pockets.items do
 		local tile = makeTile(item, "Pockets")
 		tile.LayoutOrder = index
-		tile.Parent = pocketsFlow
+		local def = Items.get(item.id)
+		filled += def and def.size or 1
+		tile.Parent = if hasBag and filled > base then bagFlow else pocketsFlow
 	end
+
+	-- Hands: what you're holding right now
+	local held = player.Character and player.Character:FindFirstChildOfClass("Tool")
+	handsLabel.Text = if held then held.Name else "Empty"
 
 	-- Looting column
 	clear(lootFlow)
@@ -818,10 +842,10 @@ local function build()
 
 	-- Looting
 	local lootContent
-	lootPanel, lootContent = columnPanel("Looting", 0)
+	lootPanel, lootContent = columnPanel("Vicinity", 0)
 	lootTitle = sectionTitle(lootContent, 1)
 	lootFlow = flow(lootContent, 2)
-	lootEmpty = Theme.label("Nothing open. Search a crate, locker or body with [F].", 12, {
+	lootEmpty = Theme.label("Nothing open. Search a crate, locker or body with [E].", 12, {
 		LayoutOrder = 3,
 		TextColor3 = Colors.TextDim,
 		FontFace = Theme.Fonts.Regular,
@@ -870,12 +894,20 @@ local function build()
 		FontFace = Theme.Fonts.Regular,
 		Parent = equipContent,
 	})
+	sectionTitle(equipContent, 5).Text = "Hands"
+	handsLabel = Theme.label("Empty", 13, {
+		LayoutOrder = 6,
+		TextColor3 = Colors.TextDim,
+		Parent = equipContent,
+	})
 
 	-- Inventory
 	local pocketsContent
 	pocketsPanel, pocketsContent = columnPanel("Inventory", 0.68)
 	pocketsTitle = sectionTitle(pocketsContent, 1)
 	pocketsFlow = flow(pocketsContent, 2)
+	bagTitle = sectionTitle(pocketsContent, 3)
+	bagFlow = flow(pocketsContent, 4)
 
 	-- help line under the columns
 	helpLine = Theme.label(

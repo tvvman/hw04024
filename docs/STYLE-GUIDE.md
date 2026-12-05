@@ -430,7 +430,7 @@ pixel style instead of the realistic look below. Not yet: prison, warehouse, rai
   "STAY ALERT STAY ALIVE" scribbled in a corner, key hints along the bottom. Grid ✅, greener paper colours + grey roads ✅
 - **Inventory:** "Vicinity / Ground" on the left, "Equipment" in the middle (character preview, 2 gun
   slots + helmet / vest / backpack slots, "Hands"), "Inventory" on the right with "Direct Storage (40/40)"
-  and a bag section ("Military Duffel Bag (64/64)"). Backpacks give space ✅ (Daypack +10, Hiking Pack +20)
+  and a bag section ("Military Duffel Bag (64/64)"). Backpacks give space ✅ (Daypack +10, Hiking Pack +20); Vicinity column, "Hands", bag as its own section ✅; helmet/vest slots under the preview ⏳
 - **HUD:** compass strip top middle with degrees ✅, FPS + "Server: 34/50" top right ✅, survival icons
   bottom left ✅, hotbar with T (radio) and M (map) slots ⏳, bottom key line
   "[TAB] Inventory [Z] ShiftLock [V] Perspective [RMB+LMB] Fight [M] Map [ALT] Emotes" ✅ (our key bar)
