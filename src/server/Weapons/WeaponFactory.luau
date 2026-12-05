@@ -50,6 +50,22 @@ local function prepareCustomModel(tool: Tool, weaponId: string): boolean
 		end
 	end
 
+	-- no "Muzzle" attachment: put one at the front tip of the model (flashes + tracers start there)
+	local muzzle = handle:FindFirstChild("Muzzle")
+	if not (muzzle and muzzle:IsA("Attachment")) then
+		local front = 0
+		for _, part in tool:GetDescendants() do
+			if part:IsA("BasePart") then
+				local p = handle.CFrame:PointToObjectSpace(part.Position)
+				front = math.min(front, p.Z - part.Size.Z / 2)
+			end
+		end
+		local attachment = Instance.new("Attachment")
+		attachment.Name = "Muzzle"
+		attachment.Position = Vector3.new(0, 0, front)
+		attachment.Parent = handle
+	end
+
 	-- Throw away the model's own joints and weld every part straight to the Handle, keeping
 	-- each part exactly where it is. Works no matter how (or whether) the model was welded.
 	for _, descendant in tool:GetDescendants() do
@@ -80,8 +96,11 @@ function WeaponFactory.create(weaponId: string, owner: Player): Tool
 	assert(def, "Unknown weapon id: " .. tostring(weaponId))
 
 	local tool: Tool? = nil
+	-- realistic models: ReplicatedStorage > WeaponModels (also used for icons), or the old ServerStorage spot
+	local shared = game:GetService("ReplicatedStorage"):FindFirstChild("WeaponModels")
 	local models = ServerStorage:FindFirstChild("WeaponModels")
-	local template = models and models:FindFirstChild(weaponId)
+	local template = (shared and shared:FindFirstChild(weaponId))
+		or (models and models:FindFirstChild(weaponId))
 	if template and template:IsA("Tool") then
 		local clone = template:Clone()
 		if prepareCustomModel(clone, weaponId) then

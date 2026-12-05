@@ -13,14 +13,70 @@ local ItemModelBuilder = {}
 local rad = math.rad
 
 function ItemModelBuilder.has(id: string): boolean
-	return ItemModels[id] ~= nil
+	return ItemModels[id] ~= nil or ItemModelBuilder.hasImported(id)
 end
 
 function ItemModelBuilder.data(id: string): ItemModels.Model?
 	return ItemModels[id]
 end
 
+-- A real (mesh) model the owner imported: ReplicatedStorage > WeaponModels > <item id> (a Tool or a
+-- Model with a part named "Handle"). Scripts inside are removed. Used before the part-built one, so
+-- icons, the ground and your hands all show the realistic model (docs/16-REALISTIC-WEAPONS.md).
+local function imported(id: string): Model?
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("WeaponModels")
+	local source = folder and folder:FindFirstChild(id)
+	if not (source and (source:IsA("Tool") or source:IsA("Model")) and source:FindFirstChild("Handle")) then
+		return nil
+	end
+	local copy = source:Clone() -- clone it whole so its parts stay together
+	local model = Instance.new("Model")
+	model.Name = id
+	for _, child in copy:GetChildren() do
+		if child:IsA("BasePart") or child:IsA("Model") or child:IsA("Folder") then
+			child.Parent = model
+		end
+	end
+	copy:Destroy()
+	for _, item in model:GetDescendants() do
+		if item:IsA("LuaSourceContainer") or item:IsA("JointInstance") or item:IsA("WeldConstraint") then
+			item:Destroy() -- never run a model's code; re-weld below
+		end
+	end
+	local handle = model:FindFirstChild("Handle") :: BasePart?
+	if not handle then
+		model:Destroy()
+		return nil
+	end
+	-- put the Handle at the origin like the part-built models
+	local offset = handle.CFrame:Inverse()
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CFrame = offset * part.CFrame
+		end
+	end
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part ~= handle then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = handle
+			weld.Part1 = part
+			weld.Parent = part
+		end
+	end
+	model.PrimaryPart = handle
+	return model
+end
+
+function ItemModelBuilder.hasImported(id: string): boolean
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("WeaponModels")
+	return folder ~= nil and folder:FindFirstChild(id) ~= nil
+end
+
 function ItemModelBuilder.build(id: string): Model?
+	local real = imported(id)
+	if real then
+		return real
+	end
 	local data = ItemModels[id]
 	if not data then
 		return nil

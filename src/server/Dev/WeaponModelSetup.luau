@@ -1,7 +1,8 @@
 --[[
 	WeaponModelSetup  (run in Studio edit mode, NOT during play)
 	Turns the imported Forma gun models (assets/forma/*.glb) into ready-to-use weapon Tools in
-	ServerStorage > WeaponModels, which WeaponFactory then uses instead of the placeholders.
+	ReplicatedStorage > WeaponModels, which WeaponFactory (and the inventory icons) then use instead of
+	the part-built models.
 
 	Steps (see docs/08-GUN-MODELS.md):
 	  1. Import Pistol.glb, Rifle.glb, Shotgun.glb, Crossbow.glb (Home > Import 3D). Each arrives in
@@ -14,7 +15,6 @@
 	adds the "Muzzle" attachment at the barrel tip (marker "MuzzlePoint"), and moves it into a Tool.
 ]]
 
-local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local M = Enum.Material
@@ -328,11 +328,12 @@ local function convert(weaponId: string, model: Model): boolean
 	end
 	model:Destroy()
 
-	local folder = ServerStorage:FindFirstChild("WeaponModels")
+	-- ReplicatedStorage so the inventory icons can show the real model too
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("WeaponModels")
 	if not folder then
 		folder = Instance.new("Folder")
 		folder.Name = "WeaponModels"
-		folder.Parent = ServerStorage
+		folder.Parent = game:GetService("ReplicatedStorage")
 	end
 	local old = folder:FindFirstChild(weaponId)
 	if old then
@@ -360,7 +361,7 @@ function WeaponModelSetup.setup()
 	pcall(function()
 		game:GetService("ChangeHistoryService"):SetWaypoint("Weapon models set up")
 	end)
-	print(`[WeaponModelSetup] done: {done} weapon(s) in ServerStorage > WeaponModels. Now File > Save.`)
+	print(`[WeaponModelSetup] done: {done} weapon(s) in ReplicatedStorage > WeaponModels. Now File > Save.`)
 end
 
 return WeaponModelSetup

@@ -52,6 +52,12 @@ local function makeTool(item: any): Tool?
 	end
 	model:Destroy()
 	tool.Grip = CFrame.new(data.grip[1], data.grip[2], data.grip[3])
+	-- an imported realistic model (ReplicatedStorage > WeaponModels) brings its own grip
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("WeaponModels")
+	local source = folder and folder:FindFirstChild(item.id)
+	if source and source:IsA("Tool") then
+		tool.Grip = source.Grip
+	end
 	tool:SetAttribute("ItemId", item.id)
 	if def.category == "Melee" then
 		tool:SetAttribute("MeleeId", item.id)
