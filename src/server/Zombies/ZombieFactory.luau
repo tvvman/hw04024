@@ -201,6 +201,118 @@ local function decorate(model: Model)
 			Enum.Material.SmoothPlastic
 		)
 	end
+	-- pale dead eyes in the sockets, broken teeth, a hanging jaw sometimes
+	for _, x in { -0.22, 0.22 } do
+		add(
+			head,
+			"Eye",
+			Vector3.new(0.09, 0.07, 0.04),
+			CFrame.new(x + rng:NextNumber(-0.03, 0.03), hs.Y * 0.1, -hs.Z / 2 - 0.03),
+			rgb(196, 194, 170),
+			Enum.Material.SmoothPlastic
+		)
+	end
+	add(
+		head,
+		"Teeth",
+		Vector3.new(0.32, 0.05, 0.04),
+		CFrame.new(0, -hs.Y * 0.2, -hs.Z / 2 - 0.03),
+		rgb(190, 180, 140),
+		Enum.Material.SmoothPlastic
+	)
+	if rng:NextNumber() < 0.4 then
+		add(
+			head,
+			"Jaw",
+			Vector3.new(0.42, 0.12, 0.3),
+			CFrame.new(0, -hs.Y * 0.42, -hs.Z / 2 + 0.1) * CFrame.Angles(math.rad(18), 0, 0),
+			skinOf(),
+			Enum.Material.SmoothPlastic
+		)
+	end
+	-- wounds: a bite on the neck / cheek, gashes on the arms
+	add(
+		head,
+		"Bite",
+		Vector3.new(0.3, 0.25, 0.05),
+		CFrame.new(if rng:NextNumber() < 0.5 then -hs.X / 2 - 0.01 else hs.X / 2 + 0.01, -hs.Y * 0.25, 0)
+			* CFrame.Angles(0, math.rad(90), 0),
+		rgb(70, 14, 14),
+		Enum.Material.SmoothPlastic
+	)
+	for _, side in { "Left", "Right" } do
+		local arm = bodyPart(side .. "LowerArm")
+		if arm and rng:NextNumber() < 0.6 then
+			add(
+				arm,
+				"Gash",
+				Vector3.new(arm.Size.X + 0.04, 0.12, 0.25),
+				CFrame.new(0, rng:NextNumber(-0.2, 0.2), 0)
+					* CFrame.Angles(0, 0, math.rad(rng:NextNumber(-25, 25))),
+				rgb(90, 18, 16),
+				Enum.Material.SmoothPlastic
+			)
+		end
+		local hand = bodyPart(side .. "Hand")
+		if hand then
+			add(
+				hand,
+				"BloodyHand",
+				hand.Size + Vector3.new(0.02, -hand.Size.Y * 0.5, 0.02),
+				CFrame.new(0, -hand.Size.Y * 0.25, 0),
+				BLOOD,
+				Enum.Material.SmoothPlastic
+			)
+		end
+	end
+	-- clothes details: collar, buttons, belt with buckle, ripped flaps hanging off
+	add(
+		upper,
+		"Collar",
+		Vector3.new(ts.X * 0.55, 0.16, ts.Z + 0.06),
+		CFrame.new(0, ts.Y / 2 - 0.05, 0),
+		shirt:Lerp(rgb(0, 0, 0), 0.15)
+	)
+	for k = 1, 3 do
+		add(
+			upper,
+			"Button",
+			Vector3.new(0.08, 0.08, 0.04),
+			CFrame.new(0, ts.Y / 2 - 0.3 - k * 0.35, -ts.Z / 2 - 0.02),
+			rgb(200, 196, 180),
+			Enum.Material.SmoothPlastic
+		)
+	end
+	add(
+		lower,
+		"Belt",
+		Vector3.new(lower.Size.X + 0.05, 0.16, lower.Size.Z + 0.05),
+		CFrame.new(0, lower.Size.Y / 2 - 0.1, 0),
+		rgb(40, 30, 22),
+		Enum.Material.Leather
+	)
+	add(
+		lower,
+		"Buckle",
+		Vector3.new(0.22, 0.16, 0.05),
+		CFrame.new(0, lower.Size.Y / 2 - 0.1, -lower.Size.Z / 2 - 0.04),
+		rgb(150, 140, 100),
+		Enum.Material.Metal
+	)
+	for _ = 1, rng:NextInteger(1, 3) do
+		add(
+			upper,
+			"Flap",
+			Vector3.new(rng:NextNumber(0.25, 0.5), rng:NextNumber(0.4, 0.7), 0.05),
+			CFrame.new(
+				rng:NextNumber(-0.6, 0.6),
+				-ts.Y / 2 - 0.2,
+				if rng:NextNumber() < 0.5 then -ts.Z / 2 - 0.02 else ts.Z / 2 + 0.02
+			) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-20, 20))),
+			shirt:Lerp(rgb(20, 18, 16), 0.25)
+		)
+	end
+
 	-- blood and dirt on the clothes
 	for _ = 1, rng:NextInteger(1, 3) do
 		add(

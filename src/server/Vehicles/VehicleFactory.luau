@@ -89,14 +89,47 @@ local function wheel(b: Builder, index: number, position: Vector3, radius: numbe
 	) :: Part
 	w.Shape = Enum.PartType.Cylinder -- round around X = the axle
 	w.CanCollide = false -- only collides while parked (VehicleService)
-	b.part(
+	-- round rim, a darker centre cap, five lug nuts and tyre tread rings
+	local rim = b.part(
 		"Hub" .. index,
-		Vector3.new(width + 0.04, radius * 0.9, radius * 0.9),
+		Vector3.new(width + 0.04, radius * 1.15, radius * 1.15),
 		CFrame.new(position),
-		rgb(80, 80, 80),
+		rgb(120, 122, 126),
 		M.Metal
-	).CanCollide =
-		false
+	) :: Part
+	rim.Shape = Enum.PartType.Cylinder
+	rim.CanCollide = false
+	local cap = b.part(
+		"HubCap",
+		Vector3.new(width + 0.1, radius * 0.35, radius * 0.35),
+		CFrame.new(position),
+		rgb(50, 50, 52),
+		M.Metal
+	) :: Part
+	cap.Shape = Enum.PartType.Cylinder
+	cap.CanCollide = false
+	for k = 0, 4 do
+		local a = k * math.pi * 2 / 5
+		local nut = b.part(
+			"LugNut",
+			Vector3.new(width + 0.12, 0.12, 0.12),
+			CFrame.new(position + Vector3.new(0, math.cos(a) * radius * 0.32, math.sin(a) * radius * 0.32)),
+			rgb(40, 40, 40),
+			M.Metal
+		)
+		nut.CanCollide = false
+	end
+	for _, dx in { -width * 0.3, 0, width * 0.3 } do
+		local groove = b.part(
+			"Tread",
+			Vector3.new(0.05, radius * 2 + 0.03, radius * 2 + 0.03),
+			CFrame.new(position + Vector3.new(dx, 0, 0)),
+			rgb(12, 12, 12),
+			M.Rubber
+		) :: Part
+		groove.Shape = Enum.PartType.Cylinder
+		groove.CanCollide = false
+	end
 end
 
 local function seat(b: Builder, name: string, offset: CFrame, isDriver: boolean, size: Vector3): Seat
@@ -182,6 +215,105 @@ local function buildSedan(def: Vehicles.VehicleDef): Model
 			rgb(110, 20, 18),
 			M.SmoothPlastic
 		)
+	end
+	-- body details: door seams + handles, mirrors, wheel arches, plates, exhaust, wipers, interior
+	for _, x in { -2.91, 2.91 } do
+		for _, z in { -1.2, 1.05, 3.1 } do
+			b.part("DoorSeam", Vector3.new(0.04, 1.2, 0.06), CFrame.new(x, -0.45, z), dark, M.Metal).CanCollide =
+				false
+		end
+		for _, z in { -0.2, 2.0 } do
+			b.part(
+				"DoorHandle",
+				Vector3.new(0.08, 0.12, 0.5),
+				CFrame.new(x + (if x < 0 then -0.04 else 0.04), -0.05, z),
+				rgb(150, 150, 150),
+				M.Metal
+			).CanCollide =
+				false
+		end
+		b.part(
+			"Mirror",
+			Vector3.new(0.5, 0.35, 0.25),
+			CFrame.new(x + (if x < 0 then -0.3 else 0.3), 0.75, -1.3),
+			roof,
+			M.Metal
+		).CanCollide =
+			false
+		for _, z in { -3.6, 3.6 } do
+			b.part(
+				"WheelArch",
+				Vector3.new(0.1, 0.3, 2.4),
+				CFrame.new(x + (if x < 0 then -0.03 else 0.03), 0.1, z),
+				dark,
+				M.Metal
+			).CanCollide =
+				false
+		end
+		b.part(
+			"SideTrim",
+			Vector3.new(0.06, 0.12, 9.6),
+			CFrame.new(x + (if x < 0 then -0.02 else 0.02), -0.7, 0),
+			dark,
+			M.Metal
+		).CanCollide =
+			false
+	end
+	b.part("HoodLine", Vector3.new(4.6, 0.04, 0.06), CFrame.new(0, 0.21, -1.6), dark, M.Metal).CanCollide =
+		false
+	b.part("HoodCrease", Vector3.new(0.06, 0.04, 3.8), CFrame.new(0, 0.21, -3.6), dark, M.Metal).CanCollide =
+		false
+	b.part("TrunkLine", Vector3.new(4.6, 0.04, 0.06), CFrame.new(0, 0.21, 4.0), dark, M.Metal).CanCollide =
+		false
+	for _, z in { -5.8, 5.8 } do
+		b.part(
+			"Plate",
+			Vector3.new(1.4, 0.5, 0.06),
+			CFrame.new(0, -0.95, z + (if z < 0 then -0.02 else 0.02)),
+			rgb(210, 206, 190),
+			M.SmoothPlastic
+		).CanCollide =
+			false
+	end
+	local pipe = b.part(
+		"Exhaust",
+		Vector3.new(0.6, 0.22, 0.22),
+		CFrame.new(1.6, -1.15, 5.7) * CFrame.Angles(0, math.rad(90), 0),
+		rgb(70, 70, 72),
+		M.Metal
+	) :: Part
+	pipe.Shape = Enum.PartType.Cylinder
+	pipe.CanCollide = false
+	for _, x in { -1.1, 0.9 } do
+		b.part(
+			"Wiper",
+			Vector3.new(1.6, 0.06, 0.08),
+			CFrame.new(x, 0.3, -2.75) * CFrame.Angles(0, 0, math.rad(10)),
+			dark,
+			M.Metal
+		).CanCollide =
+			false
+	end
+	b.part(
+		"Dashboard",
+		Vector3.new(4.6, 0.6, 0.8),
+		CFrame.new(0, 0.6, -1.1),
+		rgb(30, 30, 32),
+		M.SmoothPlastic
+	).CanCollide =
+		false
+	local steering = b.part(
+		"SteeringWheel",
+		Vector3.new(0.12, 0.9, 0.9),
+		CFrame.new(-1.25, 0.75, -0.6) * CFrame.Angles(math.rad(-25), math.rad(90), 0),
+		dark,
+		M.SmoothPlastic
+	) :: Part
+	steering.Shape = Enum.PartType.Cylinder
+	steering.CanCollide = false
+	for _, z in { 0.6, 2.8 } do
+		b.part("SeatBack", Vector3.new(4.4, 1.6, 0.35), CFrame.new(0, 0.35, z), rgb(52, 46, 40), M.Fabric).CanCollide =
+			false
 	end
 	b.part(
 		"Rust",
