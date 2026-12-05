@@ -26,6 +26,7 @@ local M = Enum.Material
 local rgb = Color3.fromRGB
 local rad = math.rad
 local T = 0.8 -- wall thickness
+local BUILDING_SCALE = 1.3 -- see BuildingFactory.build
 
 type Builder = { model: Model, origin: CFrame, rng: Random }
 
@@ -1419,6 +1420,11 @@ function BuildingFactory.build(buildingType: string, origin: CFrame, seed: numbe
 	local b = newBuilder(buildingType, origin, Random.new(seed or os.clock() * 1000))
 	builder(b)
 	b.model:SetAttribute("BuildingType", buildingType)
+	-- everything above is drawn at a small scale; real houses tower over a survivor (owner's
+	-- reference screenshot: walls ~2.5x your height), so the finished building is scaled up
+	-- around its floor centre
+	b.model.WorldPivot = origin
+	b.model:ScaleTo(BUILDING_SCALE)
 	return b.model
 end
 

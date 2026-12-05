@@ -128,7 +128,7 @@ Island.Locations = {
 		name = "Cedar Bend",
 		x = -260,
 		z = 470,
-		radius = 60,
+		radius = 75,
 		kind = "town",
 		buildings = { "Farmhouse", "Farmhouse", "TwoStoryHouse", "Garage", "GasStation" },
 		ring = 48,
@@ -517,7 +517,8 @@ function Island.buildingSpots(location: Location): { { type: string, x: number, 
 	end
 	local spots = {}
 	local count = #location.buildings
-	local ring = location.ring or math.max(45, location.radius - 35)
+	-- x1.3: buildings are built 1.3x bigger (BuildingFactory BUILDING_SCALE), so they stand further apart
+	local ring = (location.ring or math.max(45, location.radius - 35)) * 1.3
 	for index, buildingType in location.buildings do
 		local angle = free[math.floor((index - 1) * #free / count) + 1] or (index / count * math.pi * 2)
 		table.insert(spots, {

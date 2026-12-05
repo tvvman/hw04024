@@ -439,3 +439,14 @@ pixel style instead of the realistic look below. Not yet: prison, warehouse, rai
 - **Scope:** full-screen black ring with a duplex reticle, "Sensitivity: 0.04", "[LCTRL / B] Hold Breath". ✅ (ScopeOverlay: 4x Scope + built-in sniper scopes, breathing sway)
 - **Food items:** MRE packs in the inventory. ✅ (CannedBeans, MRE, Chips, Water Bottle, Soda)
 - **World:** snow ground, frosted grass, boarded-up windows, brick foundations. ⏳
+
+## 32. Owner's rules (latest)
+
+- **Character screen = your body only** (skin, body, eyebrows, facial hair, scar, hair). Clothes and gear
+  are ITEMS found on the map (one item per style + colour, in the loot tables), worn from the inventory
+  (right-click -> Wear, "Wearing" row -> Take off), dropped on your body when you die. ✅
+- **Loot zones:** every place is Green / Yellow / Red (Island.lua `zone`). Better loot in Yellow / Red
+  (extra rolls, HighTier chance) comes with more, tougher, faster zombies. Shown on the map (coloured
+  circles), on the HUD ("RED ZONE") and with the place name when you arrive. ✅
+- **Scale:** houses must tower over a survivor (walls ~2.5x your height). Buildings are built 1.3x. ✅
+- **Crouch:** low ready crouch, feet flat, short steps while moving. ✅
