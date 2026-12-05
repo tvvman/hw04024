@@ -37,6 +37,7 @@ export type ItemDef = {
 	heal: number?, -- Medical: health restored per use
 	fuelCapacity: number?, -- Fuel: litres when full
 	attachmentId: string?, -- Attachment: id in Attachments.luau
+	useTime: number?, -- Medical: seconds the healing takes (health comes in bit by bit)
 	hunger: number?, -- Food: hunger restored (0-100)
 	thirst: number?, -- Food: thirst restored (0-100)
 	extraSlots: number?, -- Backpack: more pocket space while you wear it
@@ -565,22 +566,35 @@ local ITEMS: { [string]: ItemDef } = {
 	Bandage = {
 		id = "Bandage",
 		name = "Bandage",
-		description = "Heals a little.",
+		description = "+20 health over 2 s.",
 		category = "Medical",
 		size = 1,
 		stack = 5,
 		icon = "",
-		heal = 15,
+		heal = 20,
+		useTime = 2,
+	},
+	IFAK = {
+		id = "IFAK",
+		name = "IFAK",
+		description = "Individual first aid kit: +50 health over 4 s.",
+		category = "Medical",
+		size = 2,
+		stack = 2,
+		icon = "",
+		heal = 50,
+		useTime = 4,
 	},
 	FirstAidKit = {
 		id = "FirstAidKit",
-		name = "First Aid Kit",
-		description = "Heals a lot.",
+		name = "Medkit",
+		description = "Full medkit: +100 health over 7 s.",
 		category = "Medical",
-		size = 2,
+		size = 4,
 		stack = 1,
 		icon = "",
-		heal = 50,
+		heal = 100,
+		useTime = 7,
 	},
 }
 

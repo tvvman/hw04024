@@ -52,6 +52,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 2,
 		rollsMax = 4,
 		entries = {
+			{ item = "IFAK", weight = 14 },
 			{ item = "ChestRig", weight = 8 },
 			{ item = "CombatHelmet", weight = 6 },
 			{ item = "PlateCarrier", weight = 6 },
@@ -84,6 +85,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 3,
 		entries = {
+			{ item = "IFAK", weight = 30 },
 			{ item = "Bandage", weight = 60, countMin = 1, countMax = 4 },
 			{ item = "FirstAidKit", weight = 25 },
 		},
@@ -131,6 +133,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 3,
 		entries = {
+			{ item = "IFAK", weight = 8 },
 			{ item = "RiotHelmet", weight = 6 },
 			{ item = "PoliceVest", weight = 8 },
 			{ item = "Radio", weight = 10 },
@@ -193,6 +196,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 3,
 		rollsMax = 5,
 		entries = {
+			{ item = "IFAK", weight = 10 },
 			{ item = "CombatHelmet", weight = 8 },
 			{ item = "PlateCarrier", weight = 8 },
 			{ item = "Suppressor", weight = 8 },

@@ -678,7 +678,30 @@ local function useItem(player: Player, state: State, uid: string): boolean
 	if humanoid.Health <= 0 or humanoid.Health >= humanoid.MaxHealth then
 		return false
 	end
-	humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + (def.heal or 0))
+	local now = workspace:GetServerTimeNow()
+	if ((humanoid:GetAttribute("HealingUntil") :: number?) or 0) > now then
+		return false -- already patching yourself up
+	end
+	-- the health comes in bit by bit over useTime (bandage 2 s, IFAK 4 s, medkit 7 s)
+	local duration = def.useTime or 0
+	local total = def.heal or 0
+	if duration <= 0 then
+		humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + total)
+	else
+		humanoid:SetAttribute("HealingUntil", now + duration)
+		humanoid:SetAttribute("HealingItem", def.name)
+		task.spawn(function()
+			local steps = math.ceil(duration / 0.25)
+			for _ = 1, steps do
+				task.wait(duration / steps)
+				if humanoid.Health <= 0 or humanoid.Parent == nil then
+					break
+				end
+				humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + total / steps)
+			end
+			humanoid:SetAttribute("HealingUntil", nil)
+		end)
+	end
 	item.count -= 1
 	if item.count <= 0 then
 		detach(state, location, item, extra)

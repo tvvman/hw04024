@@ -182,6 +182,17 @@ function FeedbackController.init()
 		if left > 0 then
 			protectedLabel.Text = string.format("PROTECTED  %ds", math.ceil(left))
 		end
+		-- healing: "BANDAGE 1.4s" while a bandage / IFAK / medkit works
+		local healingUntil = humanoid and humanoid:GetAttribute("HealingUntil") :: number?
+		local healLeft = if healingUntil then healingUntil - workspace:GetServerTimeNow() else 0
+		if healLeft > 0 and left <= 0 then
+			protectedLabel.Visible = true
+			protectedLabel.Text = string.format(
+				"%s  %.1fs",
+				string.upper(tostring(humanoid and humanoid:GetAttribute("HealingItem") or "Healing")),
+				healLeft
+			)
+		end
 		local target = nearestLoot()
 		outline.Adornee = target
 		outline.Enabled = target ~= nil
