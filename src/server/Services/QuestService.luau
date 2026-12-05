@@ -73,14 +73,30 @@ local function check(player: Player)
 end
 
 function QuestService.start()
+	local saveQueued: { [Player]: boolean } = {}
 	ZombieService.onKilled(function(player)
 		QuestService.complete(player, "Zombie")
+		-- all-time zombie kills (unlock looks on the Character screen), saved a few seconds later
+		local kills = ((player:GetAttribute("ZombieKills") :: number?) or 0) + 1
+		player:SetAttribute("ZombieKills", kills)
+		if not saveQueued[player] then
+			saveQueued[player] = true
+			task.delay(10, function()
+				saveQueued[player] = nil
+				local latest = player:GetAttribute("ZombieKills")
+				ProfileService.update(player.UserId, function(profile)
+					profile.zombieKills = math.max(profile.zombieKills or 0, latest or 0)
+				end)
+			end)
+		end
 	end)
 	local function onPlayer(player: Player)
 		task.spawn(function()
-			if ProfileService.get(player).starterDone then
+			local profile = ProfileService.get(player)
+			if profile.starterDone then
 				player:SetAttribute("StarterDone", true)
 			end
+			player:SetAttribute("ZombieKills", profile.zombieKills or 0)
 		end)
 	end
 	for _, player in Players:GetPlayers() do

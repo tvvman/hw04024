@@ -4,7 +4,7 @@
 	big category buttons (HEAD / SHIRT / PANTS / GEAR) next to it, your survivor turning in the middle
 	and "Equipped Items" on the right.
 	  every slot = a grid of style tiles + a grid of colour squares (skin tones are big squares)
-	  locked tiles show a padlock: they open when you finish the starter quests (the server checks)
+	  locked tiles show "LOCKED 12/25": zombie kills needed (all-time, saved; the server checks)
 	Every change goes to the server (ClothingService), which dresses your character and saves the
 	outfit, so it's the same on every server. Shown in the TAB screen and in the main menu.
 ]]
@@ -100,8 +100,8 @@ local sectionPages: { [string]: ScrollingFrame } = {}
 local sectionButtons: { [string]: TextButton } = {}
 local equippedGrid: Frame
 
-local function unlocked(): boolean
-	return player:GetAttribute("StarterDone") == true
+local function kills(): number
+	return (player:GetAttribute("ZombieKills") :: number?) or 0
 end
 
 local function lockIcon(parent: Instance)
@@ -174,7 +174,7 @@ local function buildSlot(slot: Clothing.Slot, order: number, parent: Instance)
 		local styles = grid(parent, order * 10 + 1, Vector2.new(104, 72))
 		for index, name in slot.styles do
 			local button = tile(styles, index, Vector2.new(104, 72), Colors.PanelLight, name)
-			if slot.lockedStyles and slot.lockedStyles[name] then
+			if (slot.lockedStyles and slot.lockedStyles[name]) or Clothing.ArmourStyles[name] then
 				lockIcon(button)
 			end
 			button.Activated:Connect(function()
@@ -182,8 +182,11 @@ local function buildSlot(slot: Clothing.Slot, order: number, parent: Instance)
 					Toast.show(Clothing.ArmourText)
 					return
 				end
-				if slot.lockedStyles and slot.lockedStyles[name] and not unlocked() then
-					Toast.show(Clothing.LockText .. " to unlock " .. name)
+				local need = slot.lockedStyles and slot.lockedStyles[name] or 0
+				if kills() < need then
+					Toast.show(
+						string.format("Kill %d zombies to unlock %s (%d/%d)", need, name, kills(), need)
+					)
 					return
 				end
 				outfit[slot.id][1] = index
@@ -204,8 +207,11 @@ local function buildSlot(slot: Clothing.Slot, order: number, parent: Instance)
 				lockIcon(button)
 			end
 			button.Activated:Connect(function()
-				if slot.lockedColors and slot.lockedColors[index] and not unlocked() then
-					Toast.show(Clothing.LockText .. " to unlock this colour")
+				local need = slot.lockedColors and slot.lockedColors[index] or 0
+				if kills() < need then
+					Toast.show(
+						string.format("Kill %d zombies to unlock this colour (%d/%d)", need, kills(), need)
+					)
 					return
 				end
 				outfit[slot.id][2] = index
@@ -217,14 +223,19 @@ local function buildSlot(slot: Clothing.Slot, order: number, parent: Instance)
 	end
 	table.insert(refreshers, function()
 		local entry = outfit[slot.id]
-		local open = unlocked()
+		local have = kills()
 		for index, button in styleTiles do
 			highlight(button, index == entry[1])
-			local lock = button:FindFirstChild("Lock")
+			local lock = button:FindFirstChild("Lock") :: TextLabel?
 			if lock then
-				(lock :: TextLabel).Visible = not open or Clothing.ArmourStyles[slot.styles[index]] == true
-				if Clothing.ArmourStyles[slot.styles[index]] then
-					(lock :: TextLabel).Text = "ARMOUR"
+				local name = slot.styles[index]
+				local need = slot.lockedStyles and slot.lockedStyles[name] or 0
+				if Clothing.ArmourStyles[name] then
+					lock.Text = "ARMOUR"
+					lock.Visible = true
+				else
+					lock.Text = string.format("LOCKED %d/%d", math.min(have, need), need)
+					lock.Visible = have < need
 				end
 			end
 			-- the chosen colour tints the style tiles, so you see it before you pick
@@ -234,9 +245,11 @@ local function buildSlot(slot: Clothing.Slot, order: number, parent: Instance)
 		end
 		for index, button in colorTiles do
 			highlight(button, index == entry[2])
-			local lock = button:FindFirstChild("Lock")
+			local lock = button:FindFirstChild("Lock") :: TextLabel?
 			if lock then
-				(lock :: TextLabel).Visible = not open
+				local need = slot.lockedColors and slot.lockedColors[index] or 0
+				lock.Text = string.format("%d/%d", math.min(have, need), need)
+				lock.Visible = have < need
 			end
 		end
 	end)
@@ -344,7 +357,7 @@ function ClothingController.init()
 	equippedLayout.Parent = equippedGrid
 	table.insert(refreshers, refreshEquipped)
 	refreshAll()
-	player:GetAttributeChangedSignal("StarterDone"):Connect(refreshAll)
+	player:GetAttributeChangedSignal("ZombieKills"):Connect(refreshAll)
 
 	-- live 3D preview in the middle
 	viewport = Instance.new("ViewportFrame")

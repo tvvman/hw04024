@@ -425,7 +425,7 @@ pixel style instead of the realistic look below. Not yet: prison, warehouse, rai
 - **Character tab:** left panel with Skin swatches (11 tones), Hair Color swatches (some locked), Face grid,
   Hair grid, Facial Hair grid; a column of big category icons (outfits, head, shirt, pants, hat, cabinet,
   kit box); "Equipped Items" thumbnails top right; character in the middle on a blurred room. ✅ (tile grids, HEAD / SHIRT / PANTS / GEAR column, Equipped Items; text tiles until we have icon images)
-- **Locked items** with a padlock and "0/5" counters. ✅ "LOCKED" tiles (gear + bright hair colours) open after the starter quests; counters ⏳
+- **Locked items** with a padlock and "0/5" counters. ✅ "LOCKED" tiles (gear + bright hair colours) open after the starter quests; counters ✅ (zombie kills: hair colours 25/50/100/200/400, Balaclava 40, Duffel 75, Gas Mask 150)
 - **Map:** paper-style map with an A–H / 1–8 grid, hand-written place names, a green "YOU" arrow,
   "STAY ALERT STAY ALIVE" scribbled in a corner, key hints along the bottom. Grid ✅, greener paper colours + grey roads ✅
 - **Inventory:** "Vicinity / Ground" on the left, "Equipment" in the middle (character preview, 2 gun

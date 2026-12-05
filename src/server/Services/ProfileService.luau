@@ -17,6 +17,7 @@ export type Profile = {
 	settings: { [string]: any },
 	clothing: any,
 	starterDone: boolean?, -- starter quests finished + reward given (once ever)
+	zombieKills: number?, -- all-time, unlocks hair colours / gear looks
 }
 
 local ProfileService = {}
@@ -50,6 +51,7 @@ function ProfileService.get(player: Player): Profile
 			profile.settings = PlayerSettings.clean(data.settings)
 			profile.clothing = if type(data.clothing) == "table" then data.clothing else nil
 			profile.starterDone = data.starterDone == true
+			profile.zombieKills = if type(data.zombieKills) == "number" then data.zombieKills else 0
 		elseif not ok then
 			store = nil -- e.g. Studio without API access: keep profiles in memory only
 		end
@@ -77,6 +79,9 @@ function ProfileService.update(userId: number, change: (Profile) -> ())
 					settings = PlayerSettings.clean(if type(old) == "table" then old.settings else nil),
 					clothing = if type(old) == "table" then old.clothing else nil,
 					starterDone = type(old) == "table" and old.starterDone == true,
+					zombieKills = if type(old) == "table" and type(old.zombieKills) == "number"
+						then old.zombieKills
+						else 0,
 				}
 				change(profile)
 				return {
@@ -84,6 +89,7 @@ function ProfileService.update(userId: number, change: (Profile) -> ())
 					lives = profile.lives,
 					settings = profile.settings,
 					clothing = profile.clothing,
+					zombieKills = profile.zombieKills,
 					starterDone = profile.starterDone,
 				}
 			end)

@@ -14,8 +14,8 @@ export type Slot = {
 	section: string, -- which category button on the Character screen shows it
 	styles: { string },
 	colors: { Color3 },
-	lockedStyles: { [string]: boolean }?, -- unlocked by finishing the starter quests
-	lockedColors: { [number]: boolean }?,
+	lockedStyles: { [string]: number }?, -- zombie kills needed for this style
+	lockedColors: { [number]: number }?, -- zombie kills needed for this colour
 }
 
 local rgb = Color3.fromRGB
@@ -67,14 +67,9 @@ local HAIR = {
 	rgb(40, 150, 170),
 	rgb(60, 150, 60),
 }
-local BRIGHT_HAIR = { [9] = true, [10] = true, [11] = true, [12] = true, [13] = true }
-local GEAR = {
-	["Helmet"] = true,
-	["Plate Carrier"] = true,
-	["Chest Rig"] = true,
-	["Gas Mask"] = true,
-	["Duffel"] = true,
-}
+-- zombie kills needed to unlock (the tile shows "12/25")
+local BRIGHT_HAIR = { [9] = 25, [10] = 50, [11] = 100, [12] = 200, [13] = 400 }
+local GEAR = { ["Balaclava"] = 40, ["Duffel"] = 75, ["Gas Mask"] = 150 }
 
 local SLOTS: { Slot } = {
 	{ id = "Skin", label = "Skin", section = "Head", styles = { "Skin" }, colors = SKIN },
@@ -210,11 +205,11 @@ function Clothing.compose(appearance: any, worn: { [string]: { number } }?): { [
 	end
 	return outfit
 end
-Clothing.LockText = "Finish the starter quests"
-
-function Clothing.isLocked(slot: Slot, style: number, color: number): boolean
-	return (slot.lockedStyles ~= nil and slot.lockedStyles[slot.styles[style]] == true)
-		or (slot.lockedColors ~= nil and slot.lockedColors[color] == true)
+-- zombie kills needed for this style + colour (0 = free)
+function Clothing.killsNeeded(slot: Slot, style: number, color: number): number
+	local forStyle = if slot.lockedStyles then slot.lockedStyles[slot.styles[style]] or 0 else 0
+	local forColor = if slot.lockedColors then slot.lockedColors[color] or 0 else 0
+	return math.max(forStyle, forColor)
 end
 
 function Clothing.slot(id: string): Slot?
@@ -222,8 +217,8 @@ function Clothing.slot(id: string): Slot?
 end
 
 -- A clean outfit: only known slots, numbers in range; anything missing = the default.
--- unlocked = false: locked picks (lockedStyles / lockedColors) go back to the default too.
-function Clothing.clean(outfit: any, unlocked: boolean?): { [string]: { number } }
+-- With `kills`: picks that need more zombie kills than that go back to the default too.
+function Clothing.clean(outfit: any, kills: number?): { [string]: { number } }
 	local result = {}
 	for _, slot in SLOTS do
 		local entry = type(outfit) == "table" and outfit[slot.id]
@@ -238,7 +233,7 @@ function Clothing.clean(outfit: any, unlocked: boolean?): { [string]: { number }
 			and style <= #slot.styles
 			and color >= 1
 			and color <= #slot.colors
-			and (unlocked ~= false or not Clothing.isLocked(slot, style, color))
+			and (kills == nil or Clothing.killsNeeded(slot, style, color) <= kills)
 			and not Clothing.ArmourStyles[slot.styles[style]] -- armour only comes from armour items
 		then
 			result[slot.id] = { style, color }

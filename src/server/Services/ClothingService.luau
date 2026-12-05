@@ -679,7 +679,7 @@ local function onCharacter(player: Player, character: Model)
 end
 
 local function onChange(player: Player, outfit: any)
-	local clean = Clothing.clean(outfit, player:GetAttribute("StarterDone") == true)
+	local clean = Clothing.clean(outfit, (player:GetAttribute("ZombieKills") :: number?) or 0)
 	local profile = ProfileService.get(player)
 	profile.clothing = clean
 	if player.Character then
