@@ -368,6 +368,108 @@ function IslandBuilder.build()
 		end
 	end
 
+	-- wooden power poles with sagging wires along every road (one side), like the owner's reference
+	local poles = Instance.new("Folder")
+	poles.Name = "PowerLines"
+	poles.Parent = props
+	local POLE_GAP, POLE_HEIGHT = 70, 24
+	local wood, wire = Color3.fromRGB(84, 64, 46), Color3.fromRGB(24, 24, 24)
+	local function wireBetween(from: Vector3, to: Vector3)
+		-- three straight pieces that dip in the middle (a sag)
+		local mid = (from + to) / 2 - Vector3.new(0, 2.2, 0)
+		for _, pair in
+			{
+				{ from, (from + mid) / 2 - Vector3.new(0, 0.6, 0) },
+				{ (from + mid) / 2 - Vector3.new(0, 0.6, 0), (mid + to) / 2 - Vector3.new(0, 0.6, 0) },
+				{ (mid + to) / 2 - Vector3.new(0, 0.6, 0), to },
+			}
+		do
+			local a, b = pair[1], pair[2]
+			local w = part(
+				poles,
+				"Wire",
+				Vector3.new(0.08, 0.08, (b - a).Magnitude),
+				CFrame.lookAt((a + b) / 2, b),
+				wire,
+				Enum.Material.SmoothPlastic
+			)
+			w.CanCollide = false
+			w.CastShadow = false
+		end
+	end
+	for _, roads in { Island.MainRoads, Island.SideRoads } do
+		for _, line in roads.lines do
+			local previous: { Vector3 }? = nil
+			for index = 1, #line - 1 do
+				local a, b = line[index], line[index + 1]
+				local length = (b - a).Magnitude
+				local direction = (b - a).Unit
+				local side = Vector2.new(-direction.Y, direction.X) * (roads.width / 2 + 7)
+				for along = 0, length - 1, POLE_GAP do
+					local spot = a + (b - a) * (along / length) - side
+					local y = groundY(spot.X, spot.Y)
+					if y <= 1 then
+						previous = nil -- no poles in the water (bridges)
+						continue
+					end
+					local base = Vector3.new(spot.X, y, spot.Y)
+					local facing = CFrame.lookAt(base, base + Vector3.new(direction.X, 0, direction.Y))
+					part(
+						poles,
+						"PowerPole",
+						Vector3.new(0.9, POLE_HEIGHT + 3, 0.9),
+						facing * CFrame.new(0, (POLE_HEIGHT - 3) / 2, 0),
+						wood,
+						Enum.Material.Wood
+					)
+					part(
+						poles,
+						"CrossArm",
+						Vector3.new(6, 0.5, 0.5),
+						facing * CFrame.new(0, POLE_HEIGHT - 1.5, 0),
+						wood,
+						Enum.Material.Wood
+					)
+					part(
+						poles,
+						"Insulator",
+						Vector3.new(0.35, 0.6, 0.35),
+						facing * CFrame.new(-2.6, POLE_HEIGHT - 0.95, 0),
+						Color3.fromRGB(70, 90, 80),
+						Enum.Material.Glass
+					)
+					part(
+						poles,
+						"Insulator",
+						Vector3.new(0.35, 0.6, 0.35),
+						facing * CFrame.new(2.6, POLE_HEIGHT - 0.95, 0),
+						Color3.fromRGB(70, 90, 80),
+						Enum.Material.Glass
+					)
+					if along % (POLE_GAP * 4) == 0 then
+						part(
+							poles,
+							"Transformer",
+							Vector3.new(1.6, 2.4, 1.6),
+							facing * CFrame.new(0, POLE_HEIGHT - 5, -0.9),
+							Color3.fromRGB(96, 98, 96),
+							Enum.Material.Metal
+						)
+					end
+					local tops = {
+						(facing * CFrame.new(-2.6, POLE_HEIGHT - 0.6, 0)).Position,
+						(facing * CFrame.new(2.6, POLE_HEIGHT - 0.6, 0)).Position,
+					}
+					if previous and (previous[1] - tops[1]).Magnitude < POLE_GAP * 1.6 then
+						wireBetween(previous[1], tops[1])
+						wireBetween(previous[2], tops[2])
+					end
+					previous = tops
+				end
+			end
+		end
+	end
+
 	-- parked vehicles along the main roads (not inside towns)
 	local vehicleIndex = 0
 	for _, line in Island.MainRoads.lines do

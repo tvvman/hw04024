@@ -179,6 +179,11 @@ local function wall(
 				if glass then
 					glass.Transparency = 0.5
 				end
+				-- white crossbars (muntins): one across, one up the middle
+				local trim = rgb(214, 210, 200)
+				local midY = (o.bottom + o.top) / 2
+				slab("Muntin", a1, a2, midY - 0.08, midY + 0.08, 0.3, trim, M.Wood)
+				slab("Muntin", o.at - 0.08, o.at + 0.08, o.bottom, o.top, 0.3, trim, M.Wood)
 			elseif roll < 0.6 then
 				-- a plywood sheet nailed over it (outside), slightly crooked
 				local sheet = slab(
@@ -1428,6 +1433,194 @@ function BuildingFactory.types(): { string }
 end
 
 -- Builds `buildingType` with its floor centre at `origin` (front facing origin's -Z).
+-- Detail pass over the finished building (owner's reference: real-looking kitchens and shelves):
+-- stoves get burners + oven window + knobs, fridges a handle and freezer line, counters doors and
+-- handles, sinks a tap, every bookshelf rows of books, one microwave per kitchen counter top.
+local BOOK_COLORS = {
+	rgb(120, 40, 34),
+	rgb(40, 60, 100),
+	rgb(60, 90, 60),
+	rgb(150, 120, 70),
+	rgb(70, 50, 40),
+	rgb(170, 160, 140),
+}
+local function decorate(b: Builder)
+	local function add(
+		name: string,
+		size: Vector3,
+		cf: CFrame,
+		color: Color3,
+		material: Enum.Material
+	): BasePart
+		local p = part(b, name, size, cf, color, material)
+		p.CanCollide = false
+		return p
+	end
+	local microwaveDone = false
+	for _, item in b.model:GetDescendants() do
+		if not item:IsA("BasePart") then
+			continue
+		end
+		local cf, size = item.CFrame, item.Size
+		local name = item.Name
+		-- the long horizontal axis of the piece (X or Z in its own space)
+		local alongX = size.X >= size.Z
+		local function across(offset: number): CFrame -- a point on the front / back face
+			return if alongX then cf * CFrame.new(0, 0, offset) else cf * CFrame.new(offset, 0, 0)
+		end
+		if name == "Stove" then
+			for _, o in { { -0.55, -0.5 }, { 0.55, -0.5 }, { -0.55, 0.5 }, { 0.55, 0.5 } } do
+				local burner = add(
+					"Burner",
+					Vector3.new(0.08, 0.7, 0.7),
+					cf
+						* CFrame.new(o[1] * size.X / 2, size.Y / 2 + 0.03, o[2] * size.Z / 2)
+						* CFrame.Angles(0, 0, math.rad(90)),
+					rgb(20, 20, 20),
+					M.Metal
+				)
+				burner.Shape = Enum.PartType.Cylinder
+			end
+			for _, sideSign in { -1, 1 } do
+				local face = if alongX then size.Z / 2 else size.X / 2
+				add(
+					"OvenWindow",
+					if alongX
+						then Vector3.new(size.X * 0.6, size.Y * 0.3, 0.05)
+						else Vector3.new(0.05, size.Y * 0.3, size.Z * 0.6),
+					across(sideSign * (face + 0.02)) * CFrame.new(0, -size.Y * 0.1, 0),
+					rgb(10, 10, 12),
+					M.Glass
+				)
+				add(
+					"OvenHandle",
+					if alongX
+						then Vector3.new(size.X * 0.7, 0.12, 0.12)
+						else Vector3.new(0.12, 0.12, size.Z * 0.7),
+					across(sideSign * (face + 0.1)) * CFrame.new(0, size.Y * 0.12, 0),
+					rgb(170, 170, 170),
+					M.Metal
+				)
+			end
+		elseif name == "Fridge" then
+			for _, sideSign in { -1, 1 } do
+				local face = if alongX then size.Z / 2 else size.X / 2
+				add(
+					"FreezerLine",
+					if alongX then Vector3.new(size.X, 0.06, 0.04) else Vector3.new(0.04, 0.06, size.Z),
+					across(sideSign * (face + 0.01)) * CFrame.new(0, size.Y * 0.2, 0),
+					rgb(120, 120, 116),
+					M.SmoothPlastic
+				)
+				add(
+					"FridgeHandle",
+					Vector3.new(0.12, size.Y * 0.35, 0.12),
+					across(sideSign * (face + 0.1))
+						* (
+							if alongX
+								then CFrame.new(size.X * 0.38, -size.Y * 0.1, 0)
+								else CFrame.new(0, -size.Y * 0.1, size.Z * 0.38)
+						),
+					rgb(150, 150, 150),
+					M.Metal
+				)
+			end
+		elseif name == "Counter" or name == "Kitchen Cabinet" then
+			local long = if alongX then size.X else size.Z
+			local doors = math.max(1, math.floor(long / 2))
+			for sideSign = -1, 1, 2 do
+				local face = if alongX then size.Z / 2 else size.X / 2
+				for i = 1, doors do
+					local at = -long / 2 + long * (i - 0.5) / doors
+					local spot = across(sideSign * (face + 0.03))
+						* (if alongX then CFrame.new(at, 0, 0) else CFrame.new(0, 0, at))
+					add(
+						"CabinetDoor",
+						if alongX
+							then Vector3.new(long / doors - 0.2, size.Y * 0.8, 0.06)
+							else Vector3.new(0.06, size.Y * 0.8, long / doors - 0.2),
+						spot,
+						item.Color:Lerp(Color3.new(1, 1, 1), 0.12),
+						item.Material
+					)
+					add(
+						"Knob",
+						Vector3.new(0.14, 0.14, 0.14),
+						spot
+							* CFrame.new(0, size.Y * 0.25, 0)
+							* (
+								if alongX
+									then CFrame.new(0, 0, sideSign * 0.08)
+									else CFrame.new(sideSign * 0.08, 0, 0)
+							),
+						rgb(160, 160, 160),
+						M.Metal
+					)
+				end
+			end
+		elseif name == "Sink" then
+			add("Tap", Vector3.new(0.12, 0.9, 0.12), cf * CFrame.new(0, 0.45, 0), rgb(170, 170, 174), M.Metal)
+			add(
+				"Spout",
+				Vector3.new(0.12, 0.12, 0.6),
+				cf * CFrame.new(0, 0.85, -0.25),
+				rgb(170, 170, 174),
+				M.Metal
+			)
+		elseif name == "Countertop" and not microwaveDone then
+			microwaveDone = true
+			local long = if alongX then size.X else size.Z
+			local spot = cf
+				* (
+					if alongX
+						then CFrame.new(-long / 2 + 1.2, 0.8, 0)
+						else CFrame.new(0, 0.8, -long / 2 + 1.2)
+				)
+			add("Microwave", Vector3.new(1.8, 1.2, 1.3), spot, rgb(210, 208, 202), M.SmoothPlastic)
+			add(
+				"MicrowaveDoor",
+				Vector3.new(1.1, 0.9, 1.34),
+				spot * CFrame.new(-0.25, 0, 0),
+				rgb(16, 16, 18),
+				M.Glass
+			)
+		elseif string.find(name, "Bookshelf") or name == "Shelf" or name == "Back Shelf" then
+			-- 4 shelves of books on both faces
+			local long = if alongX then size.X else size.Z
+			local depth = if alongX then size.Z else size.X
+			for row = 1, 4 do
+				local y = -size.Y / 2 + size.Y * (row - 0.5) / 4.2
+				add(
+					"ShelfBoard",
+					if alongX
+						then Vector3.new(size.X, 0.12, size.Z + 0.1)
+						else Vector3.new(size.X + 0.1, 0.12, size.Z),
+					cf * CFrame.new(0, y - 0.6, 0),
+					item.Color:Lerp(Color3.new(0, 0, 0), 0.15),
+					M.Wood
+				)
+				local x = -long / 2 + 0.2
+				while x < long / 2 - 0.3 do
+					local w = b.rng:NextNumber(0.18, 0.34)
+					local h = b.rng:NextNumber(0.8, 1.15)
+					local color = BOOK_COLORS[b.rng:NextInteger(1, #BOOK_COLORS)]
+					local offset = if alongX
+						then CFrame.new(x + w / 2, y - 0.54 + h / 2, 0)
+						else CFrame.new(0, y - 0.54 + h / 2, x + w / 2)
+					add(
+						"Book",
+						if alongX then Vector3.new(w, h, depth + 0.12) else Vector3.new(depth + 0.12, h, w),
+						cf * offset,
+						color,
+						M.SmoothPlastic
+					)
+					x += w + 0.02
+				end
+			end
+		end
+	end
+end
+
 function BuildingFactory.build(buildingType: string, origin: CFrame, seed: number?): Model?
 	local builder = BUILDERS[buildingType]
 	if not builder then
@@ -1435,6 +1628,7 @@ function BuildingFactory.build(buildingType: string, origin: CFrame, seed: numbe
 	end
 	local b = newBuilder(buildingType, origin, Random.new(seed or os.clock() * 1000))
 	builder(b)
+	decorate(b)
 	b.model:SetAttribute("BuildingType", buildingType)
 	-- everything above is drawn at a small scale; real houses tower over a survivor (owner's
 	-- reference screenshot: walls ~2.5x your height), so the finished building is scaled up
