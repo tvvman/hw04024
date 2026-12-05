@@ -17,6 +17,18 @@ class Model:
     def ball(s,n,d,pos,color,mat=M):
         s.parts.append(dict(n=n,s='S',size=(d,d,d),pos=pos,rot=(0,0,0),c=color,m=mat))
 
+def round_edges(m,w,h,length,center,color,mat,top=True,bottom=False):
+    # small cylinders along the long edges make a block read as rounded
+    x,y,z=center
+    r=min(w,h)*0.32
+    for sx in (-1,1):
+        if top: m.cyl('Edge',r,length,(x+sx*(w/2-r/2+0.005),y+h/2-r/2+0.005,z),color,mat)
+        if bottom: m.cyl('Edge',r,length,(x+sx*(w/2-r/2+0.005),y-h/2+r/2-0.005,z),color,mat)
+
+def pins(m,w,y,zs,color=STEEL):
+    for z in zs:
+        m.cyl('Pin',0.05,w+0.03,(0,y,z),color,M,'X')
+
 def rail(m,z0,z1,y,w=0.12,color=BLUED):
     m.box('Rail',(w,0.05,z1-z0),(0,y,(z0+z1)/2),color,M)
     n=int((z1-z0)/0.12)
@@ -69,6 +81,11 @@ def long_gun(o):
     rl=o.get('recv_len',1.2); rh=o.get('recv_h',0.36); rw=o.get('recv_w',0.24); rc=o.get('recv_c',BLUED); rm=o.get('recv_m',M)
     by=o.get('bore_y',0.04)
     m.box('Receiver',(rw,rh,rl),(0,0,0),rc,rm)
+    round_edges(m,rw,rh,rl,(0,0,0),rc,rm,True,False)
+    pins(m,rw,-rh*0.25,(rl*0.12,rl*0.32))
+    m.box('BoltCarrier',(0.02,rh*0.2,rl*0.18),(rw/2+0.01,by+0.02,-rl*0.08),STEEL,M)
+    m.box('MagRelease',(0.03,0.07,0.07),(rw/2+0.015,-rh/2+0.08,o.get('mag_z',-rl*0.2)-0.2),STEEL,M)
+    m.box('Selector',(0.03,0.06,0.1),(-rw/2-0.015,-rh*0.1,rl*0.22),STEEL,M)
     # ejection port + charging handle + bolt on the right side
     m.box('EjectionPort',(0.02,rh*0.35,rl*0.25),(rw/2+0.005,by+0.02,-rl*0.08),(12,12,12),M)
     if o.get('charging','side')=='side':
@@ -136,6 +153,8 @@ def long_gun(o):
         ml=o.get('mag_len',0.6)
         m.box('Magazine',(0.17,ml,0.3),(0,-rh/2-ml/2+0.03,mz),o.get('mag_c',POLY),o.get('mag_m',P),(o.get('mag_tilt',6),0,0))
         m.box('MagBase',(0.2,0.05,0.34),(0,-rh/2-ml+0.02,mz+ml*0.05),o.get('mag_c',POLY),o.get('mag_m',P),(o.get('mag_tilt',6),0,0))
+        for k in (0.3,0.55,0.8):
+            m.box('MagRib',(0.18,0.03,0.31),(0,-rh/2-ml*k+0.03,mz+ml*k*0.05),tuple(max(0,c-10) for c in o.get('mag_c',POLY)),o.get('mag_m',P),(o.get('mag_tilt',6),0,0))
     elif mag=='box':
         m.box('Magazine',(0.2,0.3,0.44),(0,-rh/2-0.13,mz),BLUED,M)
     elif mag=='tube':
@@ -168,7 +187,10 @@ def long_gun(o):
     elif st=='wood':
         # rifle stock: wrist + body that drops down, comb, butt plate
         m.box('StockWrist',(0.2,0.26,sl*0.35),(0,-0.12,sz+sl*0.15),sc,sm,(-10,0,0))
-        m.box('Stock',(0.22,0.44,sl*0.65),(0,-0.2,sz+sl*0.62),sc,sm,(-6,0,0))
+        # shaped stock: flat comb on top, a lower 'toe' that angles down to the butt, rounded top edge
+        m.box('StockUpper',(0.22,0.22,sl*0.65),(0,-0.08,sz+sl*0.62),sc,sm)
+        m.box('StockLower',(0.2,0.26,sl*0.6),(0,-0.3,sz+sl*0.66),sc,sm,(-12,0,0))
+        m.cyl('StockEdge',0.12,sl*0.65,(0,0.02,sz+sl*0.62),sc,sm)
         m.box('Comb',(0.2,0.08,sl*0.5),(0,0.04,sz+sl*0.6),sc,sm)
         m.box('ButtPad',(0.24,0.5,0.06),(0,-0.22,sz+sl*0.96),RUBBER,P,(-6,0,0))
         if o.get('grip')=='wood':
@@ -184,6 +206,10 @@ def long_gun(o):
         m.box('ButtPlate',(0.24,0.42,0.08),(0,-0.06,sz+sl*0.72),POLY,P)
     if o.get('bipod'):
         bipod(m,front-hl*0.85,by-0.2)
+    m.box('SlingSwivel',(0.04,0.1,0.1),(0,by-0.2,front-max(hl,0.3)*0.7),STEEL,M)
+    if not o.get('scope') and not o.get('carry_handle') and o.get('rear_sight',True):
+        m.box('RearSight',(0.12,0.08,0.08),(0,rh/2+0.06,rl*0.3),BLUED,M)
+        m.box('RearNotch',(0.03,0.05,0.09),(0,rh/2+0.1,rl*0.3),(10,10,10),M)
     for f in o.get('extra',[]): f(m)
     return m
 
@@ -191,6 +217,11 @@ def pistol(o):
     m=Model()
     sl=o.get('slide_len',1.1); sh=o.get('slide_h',0.24); sc=o.get('slide_c',BLUED)
     m.box('Slide',(0.22,sh,sl),(0,0.04,0),sc,M)
+    round_edges(m,0.22,sh,sl,(0,0.04,0),sc,M,True,False)
+    m.box('SlideStop',(0.03,0.04,0.18),(-0.12,-0.06,-0.05),BLUED,M)
+    m.box('Takedown',(0.03,0.05,0.05),(-0.12,-0.1,-0.2),BLUED,M)
+    m.box('DustCover',(0.2,0.06,0.3),(0,-0.2,-sl/2+0.18),o.get('frame_c',POLY),o.get('frame_m',P))
+    m.box('Accessory',(0.16,0.03,0.25),(0,-0.235,-sl/2+0.18),BLUED,M)
     for i in range(6):
         m.box('Serration',(0.23,sh*0.8,0.025),(0,0.04,sl/2-0.05-i*0.05),tuple(max(0,c-12) for c in sc),M)
     m.box('EjectionPort',(0.02,0.08,0.26),(0.115,0.08,-0.05),(10,10,10),M)
@@ -311,12 +342,19 @@ def item_models():
         head(m)
         m.grip=(0,0.35,0); m.muzzle=(0,handle_len,0)
         return m
+    def grip_rings(m,length,count,color=(20,20,20)):
+        for i in range(count):
+            m.cyl('GripRing',0.17,0.03,(0,0.1+i*length/count,0),color,P,'Y')
     out['Knife']=melee(0.55,POLY,P,lambda m:(m.box('Guard',(0.06,0.06,0.32),(0,0.57,0),BLUED,M),
         m.box('Blade',(0.04,0.75,0.18),(0,0.97,0.02),CHROME,M),m.box('Spine',(0.05,0.75,0.03),(0,0.97,0.11),STEEL,M),
-        m.box('Tip',(0.04,0.18,0.12),(0,1.38,0.0),CHROME,M,(18,0,0))))
+        m.box('Tip',(0.04,0.18,0.12),(0,1.38,0.0),CHROME,M,(18,0,0)),
+        m.box('Edge',(0.015,0.75,0.04),(0,0.97,-0.08),(225,226,230),M),grip_rings(m,0.5,5)))
     out['Machete']=melee(0.6,DWOOD,W,lambda m:(m.box('Guard',(0.06,0.06,0.28),(0,0.62,0),BLUED,M),
         m.box('Blade',(0.04,1.6,0.3),(0,1.45,0.04),CHROME,M),m.box('Spine',(0.05,1.6,0.03),(0,1.45,0.18),STEEL,M),
-        m.box('Tip',(0.04,0.3,0.24),(0,2.33,0.0),CHROME,M,(30,0,0))))
+        m.box('Tip',(0.04,0.3,0.24),(0,2.33,0.0),CHROME,M,(30,0,0)),
+        m.box('Edge',(0.015,1.6,0.05),(0,1.45,-0.12),(225,226,230),M),
+        m.cyl('Rivet',0.05,0.18,(0,0.2,0),BRASS,M,'X'),m.cyl('Rivet',0.05,0.18,(0,0.45,0),BRASS,M,'X'),
+        m.box('Lanyard',(0.03,0.12,0.03),(0,-0.04,0),(140,30,26),F)))
     out['Crowbar']=(lambda m:(m.parts.clear(),m.cyl('Bar',0.12,2.4,(0,1.2,0),(150,30,26),M,'Y'),
         m.cyl('Hook',0.12,0.5,(0,2.45,0.18),(150,30,26),M,rot=(30,0,0)),m.box('Claw',(0.1,0.04,0.2),(0,2.6,0.4),(150,30,26),M),
         m.box('Chisel',(0.12,0.25,0.06),(0,-0.05,-0.06),(150,30,26),M,(-20,0,0)),setattr(m,'grip',(0,0.35,0)),setattr(m,'muzzle',(0,2.4,0)),m)[-1])(Model())
@@ -324,8 +362,10 @@ def item_models():
         m.cyl('Taper',0.22,0.6,(0,1.3,0),(150,108,64),W,'Y'),m.cyl('Barrel',0.3,1.1,(0,2.1,0),(156,114,68),W,'Y'),
         m.ball('End',0.3,(0,2.65,0),(156,114,68),W),m.cyl('Tape',0.18,0.5,(0,0.4,0),(20,20,20),F,'Y'),
         setattr(m,'grip',(0,0.35,0)),setattr(m,'muzzle',(0,2.7,0)),m)[-1])(Model())
-    out['FireAxe']=melee(2.6,(170,40,30),P,lambda m:(m.box('AxeHead',(0.12,0.4,0.5),(0,2.55,0.3),(150,150,154),M),
-        m.box('Edge',(0.06,0.6,0.12),(0,2.55,0.6),CHROME,M),m.box('Pick',(0.1,0.16,0.5),(0,2.55,-0.3),(150,150,154),M,(-12,0,0))))
+    out['FireAxe']=melee(2.6,(170,40,30),P,lambda m:(m.box('AxeEye',(0.18,0.45,0.3),(0,2.55,0),(40,40,42),M),
+        m.box('AxeCheek',(0.12,0.4,0.35),(0,2.55,0.3),(150,150,154),M),m.box('AxeBlade',(0.08,0.65,0.25),(0,2.55,0.55),(150,150,154),M),
+        m.box('Edge',(0.03,0.75,0.06),(0,2.55,0.69),CHROME,M),m.box('Pick',(0.12,0.16,0.45),(0,2.6,-0.35),(150,150,154),M,(-15,0,0)),
+        m.box('PickTip',(0.08,0.08,0.2),(0,2.53,-0.62),(150,150,154),M,(-30,0,0)),grip_rings(m,0.9,6,(30,30,30))))
     out['IFAK']=mk(lambda m:(m.box('Pouch',(0.7,0.5,0.3),(0,0,0),(64,70,50),F),m.box('Flap',(0.72,0.2,0.32),(0,0.17,-0.01),(56,62,44),F),
         m.box('CrossH',(0.24,0.07,0.02),(0,-0.05,-0.16),(170,40,36),P),m.box('CrossV',(0.07,0.24,0.02),(0,-0.05,-0.16),(170,40,36),P)))
     out['CannedBeans']=mk(lambda m:(m.cyl('Can',0.4,0.5,(0,0,0),(170,172,176),M,'Y'),m.cyl('Label',0.41,0.3,(0,0,0),(170,90,40),P,'Y')))
