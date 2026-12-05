@@ -20,7 +20,8 @@ export type Category =
 	| "Attachment"
 	| "Food"
 	| "Backpack"
-	| "Clothing"
+	| "Armour"
+	| "Radio"
 
 export type ItemDef = {
 	id: string,
@@ -39,9 +40,11 @@ export type ItemDef = {
 	hunger: number?, -- Food: hunger restored (0-100)
 	thirst: number?, -- Food: thirst restored (0-100)
 	extraSlots: number?, -- Backpack: more pocket space while you wear it
-	wearSlot: string?, -- Clothing: slot in Clothing.luau (Top, Pants, ...)
-	wearStyle: number?,
-	wearColor: number?,
+	wearSlot: string?, -- Armour: the look slot it covers (Hat / Vest)
+	wearStyle: string?, -- Armour: style name in Clothing.luau
+	wearColor: number?, -- Armour: colour position in that slot
+	armorHead: number?, -- Armour: 0..1 less damage to the head
+	armorBody: number?, -- Armour: 0..1 less damage everywhere else (also zombie bites),
 }
 
 local ITEMS: { [string]: ItemDef } = {
@@ -325,6 +328,82 @@ local ITEMS: { [string]: ItemDef } = {
 		thirst = 25,
 		hunger = 5,
 	},
+	-- radio: carry one and press T to talk to your faction (no faction: the open channel)
+	Radio = {
+		id = "Radio",
+		name = "Hand Radio",
+		description = "Press [T] to talk. Your faction hears you; with no faction, every survivor with a radio does.",
+		category = "Radio",
+		size = 1,
+		stack = 1,
+		icon = "",
+	},
+	-- armour (right-click -> Wear): less damage while worn; dropped on your body when you die
+	CombatHelmet = {
+		id = "CombatHelmet",
+		name = "Combat Helmet",
+		description = "-45% damage to the head.",
+		category = "Armour",
+		size = 2,
+		stack = 1,
+		icon = "",
+		wearSlot = "Hat",
+		wearStyle = "Helmet",
+		wearColor = 5,
+		armorHead = 0.45,
+	},
+	RiotHelmet = {
+		id = "RiotHelmet",
+		name = "Riot Helmet",
+		description = "-30% damage to the head.",
+		category = "Armour",
+		size = 2,
+		stack = 1,
+		icon = "",
+		wearSlot = "Hat",
+		wearStyle = "Helmet",
+		wearColor = 1,
+		armorHead = 0.3,
+	},
+	PlateCarrier = {
+		id = "PlateCarrier",
+		name = "Plate Carrier",
+		description = "-40% damage to the body.",
+		category = "Armour",
+		size = 4,
+		stack = 1,
+		icon = "",
+		wearSlot = "Vest",
+		wearStyle = "Plate Carrier",
+		wearColor = 5,
+		armorBody = 0.4,
+	},
+	PoliceVest = {
+		id = "PoliceVest",
+		name = "Police Vest",
+		description = "-25% damage to the body.",
+		category = "Armour",
+		size = 3,
+		stack = 1,
+		icon = "",
+		wearSlot = "Vest",
+		wearStyle = "Plate Carrier",
+		wearColor = 1,
+		armorBody = 0.25,
+	},
+	ChestRig = {
+		id = "ChestRig",
+		name = "Chest Rig",
+		description = "-10% damage to the body. Light.",
+		category = "Armour",
+		size = 2,
+		stack = 1,
+		icon = "",
+		wearSlot = "Vest",
+		wearStyle = "Chest Rig",
+		wearColor = 5,
+		armorBody = 0.1,
+	},
 	-- backpacks (right-click -> Wear): more pocket space
 	Daypack = {
 		id = "Daypack",
@@ -510,33 +589,6 @@ for _, def in ITEMS do
 end
 
 -- Weapon condition (style guide section 6): worse condition = more jams.
--- clothes & gear: one item per style + colour (Clothing.WearColors), found as loot, worn from the inventory
-local Clothing = require(script.Parent.Clothing)
-for _, slot in Clothing.Slots do
-	local colors = Clothing.WearColors[slot.id]
-	if colors then
-		for style, styleName in slot.styles do
-			if styleName ~= "None" then
-				for _, color in colors do
-					local id = Clothing.itemId(slot.id, style, color)
-					ITEMS[id] = {
-						id = id,
-						name = Clothing.ColorNames[color] .. " " .. styleName,
-						description = slot.label .. ". Right-click -> Wear.",
-						category = "Clothing",
-						size = if slot.id == "Vest" or slot.id == "Top" then 3 else 2,
-						stack = 1,
-						icon = "",
-						wearSlot = slot.id,
-						wearStyle = style,
-						wearColor = color,
-					}
-				end
-			end
-		end
-	end
-end
-
 local CONDITIONS = { "Pristine", "Worn", "Damaged", "Broken" }
 local JAM_MULTIPLIER = { Pristine = 1, Worn = 2, Damaged = 4, Broken = 10 }
 

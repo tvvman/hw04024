@@ -442,9 +442,11 @@ pixel style instead of the realistic look below. Not yet: prison, warehouse, rai
 
 ## 32. Owner's rules (latest)
 
-- **Character screen = your body only** (skin, body, eyebrows, facial hair, scar, hair). Clothes and gear
-  are ITEMS found on the map (one item per style + colour, in the loot tables), worn from the inventory
-  (right-click -> Wear, "Wearing" row -> Take off), dropped on your body when you die. ✅
+- **Clothes are chosen on the Character screen** (all four sections) and saved: never found or dropped. ✅
+- **Armour is loot:** Combat / Riot Helmet (head), Plate Carrier / Police Vest / Chest Rig (body). Right-click
+  -> Wear; worn armour shows in the "Armour" row, replaces your hat / vest look, cuts damage (helmets vs
+  headshots, vests vs everything else and half vs zombie bites) and drops on your body when you die. ✅
+- **Radio:** carry a Hand Radio, press T to talk to your faction (no faction: open channel). ✅
 - **Loot zones:** every place is Green / Yellow / Red (Island.lua `zone`). Better loot in Yellow / Red
   (extra rolls, HighTier chance) comes with more, tougher, faster zombies. Shown on the map (coloured
   circles), on the HUD ("RED ZONE") and with the place name when you arrive. ✅

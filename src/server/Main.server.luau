@@ -35,6 +35,7 @@ local services = {
 	require(Server.Services.AdminService),
 	require(Server.Services.QuestService),
 	require(Server.Services.SurvivalService),
+	require(Server.Services.RadioService),
 }
 
 for _, service in services do

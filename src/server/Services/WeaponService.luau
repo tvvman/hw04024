@@ -194,7 +194,7 @@ local function fireHitscan(
 
 	local totalDealt, killedAny = 0, false
 	for humanoid, amount in damageByHumanoid do
-		local dealt, killed = Damage.apply(player, humanoid, amount, def.id)
+		local dealt, killed = Damage.apply(player, humanoid, amount, def.id, headshot)
 		totalDealt += dealt
 		killedAny = killedAny or killed
 	end
@@ -233,7 +233,7 @@ local function fireProjectile(
 			end
 			local isHead = HitResolver.isHead(part)
 			local amount = def.damage * (if isHead then def.headshotMultiplier else 1)
-			local dealt, killed = Damage.apply(player, humanoid, amount, def.id)
+			local dealt, killed = Damage.apply(player, humanoid, amount, def.id, isHead)
 			if dealt > 0 then
 				bloodFx:FireAllClients({ result.Position })
 			end

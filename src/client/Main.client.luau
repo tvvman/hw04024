@@ -9,6 +9,7 @@ local controllers = {
 	require(Controllers.CameraController),
 	require(Controllers.HudController),
 	require(Controllers.SurvivalHud),
+	require(Controllers.RadioController),
 	require(Controllers.Hotbar),
 	require(Controllers.WeaponHud),
 	require(Controllers.SeasonController),

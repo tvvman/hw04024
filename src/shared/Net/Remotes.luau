@@ -28,8 +28,10 @@ local DEFINITIONS: { [string]: string } = {
 	SettingChange = "RemoteEvent", -- (key, value) Settings screen
 	ClothingChange = "RemoteEvent", -- (outfit) Clothes tab
 	AdminAction = "RemoteEvent", -- (action, userId?, value?) admin panel; the server checks you are an admin
+	RadioSend = "RemoteEvent", -- (text) talk on the radio (needs a Radio item)
 
 	-- server -> client (results / effects)
+	RadioMessage = "RemoteEvent", -- (fromName, text, channel) a radio message you can hear
 	HitConfirm = "RemoteEvent", -- (damage: number, headshot: boolean, killed: boolean)
 	InventorySync = "RemoteEvent", -- (snapshot, openScreen) your inventory, the open container, ground items
 	FactionSync = "RemoteEvent", -- (view) your faction (or invites if you have none)

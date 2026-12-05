@@ -192,53 +192,16 @@ local DEFAULT: { [string]: { number } } = {
 local Clothing = {}
 Clothing.Slots = SLOTS
 Clothing.Default = DEFAULT
--- The Character screen only changes your body (the "Head" section). Clothes and gear are ITEMS
--- you find on the map (Items.luau makes one per style + colour below) and wear from the inventory.
-Clothing.Sections = { "Head" }
-Clothing.Wearable =
-	{ Top = true, Pants = true, Shoes = true, Hat = true, Vest = true, Face = true, Gloves = true }
-Clothing.ColorNames = {
-	"Black",
-	"Grey",
-	"Light Grey",
-	"Off-White",
-	"Olive",
-	"Khaki",
-	"Tan",
-	"Sand",
-	"Navy",
-	"Denim",
-	"Dark Denim",
-	"Red",
-	"Rust",
-	"Mustard",
-	"Forest",
-	"Brown",
-	"Dark Brown",
-}
--- which colours each wearable slot comes in as loot (positions in the slot's colour list)
-Clothing.WearColors = {
-	Top = { 1, 5, 10, 12, 16 },
-	Pants = { 10, 1, 7, 5 },
-	Shoes = { 1, 16 },
-	Hat = { 1, 5, 13 },
-	Vest = { 5, 1, 7 },
-	Face = { 1, 12, 5 },
-	Gloves = { 1, 16 },
-}
+-- Clothes are chosen here (Character screen) and saved with your profile: never dropped or found.
+-- ARMOUR is different: helmets / plate carriers / chest rigs are loot items (Items.luau, category
+-- "Armour") that protect you; while worn they replace your Hat / Vest look.
+Clothing.Sections = { "Head", "Shirt", "Pants", "Gear" }
+Clothing.ArmourStyles = { ["Helmet"] = true, ["Plate Carrier"] = true, ["Chest Rig"] = true }
+Clothing.ArmourText = "Armour: find it on the map and wear it from your inventory"
 
--- the item id of a wearable: "Wear_Top_3_12" = Top style 3 in colour 12
-function Clothing.itemId(slot: string, style: number, color: number): string
-	return string.format("Wear_%s_%d_%d", slot, style, color)
-end
-
--- Your look from the Character screen (body only) + what you wear (slot -> { style, colour }).
+-- Your look from the Character screen + the armour you wear (slot -> { style, colour }).
 function Clothing.compose(appearance: any, worn: { [string]: { number } }?): { [string]: { number } }
 	local outfit = Clothing.clean(appearance)
-	for id in Clothing.Wearable do
-		outfit[id] = table.clone(DEFAULT[id])
-	end
-	outfit.Back = table.clone(DEFAULT.Back)
 	for id, entry in worn or {} do
 		local slot = byId[id]
 		if slot and slot.styles[entry[1]] and slot.colors[entry[2]] then
@@ -276,6 +239,7 @@ function Clothing.clean(outfit: any, unlocked: boolean?): { [string]: { number }
 			and color >= 1
 			and color <= #slot.colors
 			and (unlocked ~= false or not Clothing.isLocked(slot, style, color))
+			and not Clothing.ArmourStyles[slot.styles[style]] -- armour only comes from armour items
 		then
 			result[slot.id] = { style, color }
 		else

@@ -52,6 +52,10 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 2,
 		rollsMax = 4,
 		entries = {
+			{ item = "ChestRig", weight = 8 },
+			{ item = "CombatHelmet", weight = 6 },
+			{ item = "PlateCarrier", weight = 6 },
+			{ item = "Radio", weight = 8 },
 			{ item = "MRE", weight = 12 },
 			{ item = "HikingPack", weight = 3 },
 			{ item = "Suppressor", weight = 4 },
@@ -106,6 +110,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 3,
 		entries = {
+			{ item = "Radio", weight = 4 },
 			{ item = "Chips", weight = 20, countMin = 1, countMax = 3 },
 			{ item = "Soda", weight = 20, countMin = 1, countMax = 3 },
 			{ item = "WaterBottle", weight = 18, countMin = 1, countMax = 2 },
@@ -126,6 +131,9 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 3,
 		entries = {
+			{ item = "RiotHelmet", weight = 6 },
+			{ item = "PoliceVest", weight = 8 },
+			{ item = "Radio", weight = 10 },
 			{ item = "RedDot", weight = 4 },
 			{ item = "ExtendedMag", weight = 3 },
 			{ item = "Foregrip", weight = 3 },
@@ -149,6 +157,8 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 2,
 		entries = {
+			{ item = "ChestRig", weight = 2 },
+			{ item = "Radio", weight = 3 },
 			{ item = "Daypack", weight = 4 },
 			{ item = "HikingPack", weight = 2 },
 			{ item = "WaterBottle", weight = 8 },
@@ -169,6 +179,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 0,
 		rollsMax = 2,
 		entries = {
+			{ item = "RiotHelmet", weight = 5 },
 			{ item = "Rock", weight = 20, countMin = 1, countMax = 2 },
 			{ item = "Bottle", weight = 20, countMin = 1, countMax = 2 },
 			{ item = "Bandage", weight = 25, countMin = 1, countMax = 3 },
@@ -182,6 +193,8 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 3,
 		rollsMax = 5,
 		entries = {
+			{ item = "CombatHelmet", weight = 8 },
+			{ item = "PlateCarrier", weight = 8 },
 			{ item = "Suppressor", weight = 8 },
 			{ item = "Scope4x", weight = 8 },
 			{ item = "ExtendedMag", weight = 6 },
@@ -220,81 +233,6 @@ local TABLES: { [string]: LootTable } = {
 		},
 	},
 }
-
--- clothes & gear as loot: { slot, style, weight } (the weight is shared by its colours)
-local Clothing = require(script.Parent.Clothing)
-local CLOTHES: { [string]: { { any } } } = {
-	Residential = {
-		{ "Top", "T-Shirt", 10 },
-		{ "Top", "Long Sleeve", 8 },
-		{ "Top", "Hoodie", 8 },
-		{ "Pants", "Jeans", 10 },
-		{ "Shoes", "Sneakers", 6 },
-		{ "Hat", "Cap", 6 },
-		{ "Hat", "Beanie", 6 },
-		{ "Face", "Bandana", 4 },
-	},
-	Store = {
-		{ "Top", "T-Shirt", 8 },
-		{ "Top", "Hoodie", 6 },
-		{ "Hat", "Cap", 6 },
-		{ "Shoes", "Sneakers", 5 },
-		{ "Gloves", "Gloves", 4 },
-	},
-	Garage = {
-		{ "Pants", "Work Pants", 10 },
-		{ "Top", "Jacket", 6 },
-		{ "Gloves", "Gloves", 8 },
-		{ "Shoes", "Boots", 6 },
-	},
-	Police = {
-		{ "Vest", "Hunting Vest", 6 },
-		{ "Vest", "Plate Carrier", 3 },
-		{ "Hat", "Helmet", 3 },
-		{ "Top", "Jacket", 6 },
-	},
-	Prison = {
-		{ "Top", "Long Sleeve", 8 },
-		{ "Face", "Balaclava", 4 },
-	},
-	Military = {
-		{ "Vest", "Plate Carrier", 8 },
-		{ "Vest", "Chest Rig", 8 },
-		{ "Hat", "Helmet", 8 },
-		{ "Hat", "Boonie Hat", 6 },
-		{ "Top", "Field Coat", 8 },
-		{ "Pants", "Cargo Pants", 8 },
-		{ "Face", "Gas Mask", 4 },
-		{ "Face", "Balaclava", 4 },
-	},
-	HighTier = {
-		{ "Vest", "Plate Carrier", 6 },
-		{ "Hat", "Helmet", 6 },
-		{ "Face", "Gas Mask", 4 },
-	},
-	Zombie = {
-		{ "Top", "T-Shirt", 4 },
-		{ "Hat", "Cap", 3 },
-	},
-}
-for tableName, list in CLOTHES do
-	local lootTable = TABLES[tableName]
-	if lootTable then
-		for _, entry in list do
-			local slot = Clothing.slot(entry[1])
-			local style = slot and table.find(slot.styles, entry[2])
-			local colors = Clothing.WearColors[entry[1]]
-			if slot and style and colors then
-				for _, color in colors do
-					table.insert(lootTable.entries, {
-						item = Clothing.itemId(entry[1], style, color),
-						weight = entry[3] / #colors,
-					})
-				end
-			end
-		end
-	end
-end
 
 -- Chances (%) of each weapon condition when a gun spawns as loot.
 local CONDITION_WEIGHTS = { Pristine = 15, Worn = 45, Damaged = 30, Broken = 10 }

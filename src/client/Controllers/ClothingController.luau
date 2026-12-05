@@ -178,6 +178,10 @@ local function buildSlot(slot: Clothing.Slot, order: number, parent: Instance)
 				lockIcon(button)
 			end
 			button.Activated:Connect(function()
+				if Clothing.ArmourStyles[name] then
+					Toast.show(Clothing.ArmourText)
+					return
+				end
 				if slot.lockedStyles and slot.lockedStyles[name] and not unlocked() then
 					Toast.show(Clothing.LockText .. " to unlock " .. name)
 					return
@@ -218,7 +222,10 @@ local function buildSlot(slot: Clothing.Slot, order: number, parent: Instance)
 			highlight(button, index == entry[1])
 			local lock = button:FindFirstChild("Lock")
 			if lock then
-				(lock :: TextLabel).Visible = not open
+				(lock :: TextLabel).Visible = not open or Clothing.ArmourStyles[slot.styles[index]] == true
+				if Clothing.ArmourStyles[slot.styles[index]] then
+					(lock :: TextLabel).Text = "ARMOUR"
+				end
 			end
 			-- the chosen colour tints the style tiles, so you see it before you pick
 			button.BackgroundColor3 = if slot.id == "Skin" or slot.id == "Build"
@@ -314,7 +321,6 @@ function ClothingController.init()
 		sectionButtons[section] = button
 	end
 	showSection(Clothing.Sections[1])
-	column.Visible = #Clothing.Sections > 1 -- only your body here now: clothes are found on the map
 
 	-- right: Equipped Items
 	local right = frame({

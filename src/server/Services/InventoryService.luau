@@ -19,6 +19,7 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local GameInfo = require(Shared.Config.GameInfo)
 local GameConfig = require(Shared.Config.GameConfig)
 local Items = require(Shared.Config.Items)
+local Clothing = require(Shared.Config.Clothing)
 local Attachments = require(Shared.Config.Attachments)
 local WeaponSkins = require(Shared.Config.WeaponSkins)
 local Remotes = require(Shared.Net.Remotes)
@@ -82,8 +83,10 @@ local function wornLook(state: State): { [string]: { number } }
 	local look = {}
 	for slot, item in state.worn do
 		local def = Items.get(item.id)
-		if def and def.wearStyle and def.wearColor then
-			look[slot] = { def.wearStyle, def.wearColor }
+		local slotDef = def and def.wearSlot and Clothing.slot(def.wearSlot)
+		local style = slotDef and def and table.find(slotDef.styles, def.wearStyle)
+		if def and style and def.wearColor then
+			look[slot] = { style, def.wearColor }
 		end
 	end
 	-- the biggest backpack you carry shows on your back
@@ -100,7 +103,24 @@ local function wornLook(state: State): { [string]: { number } }
 	return look
 end
 
+-- armour: the humanoid's ArmorHead / ArmorBody (0..1) are read by Damage
+local function applyArmour(player: Player, state: State)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	local head, body = 0, 0
+	for _, item in state.worn do
+		local def = Items.get(item.id)
+		head = math.max(head, def and def.armorHead or 0)
+		body = math.max(body, def and def.armorBody or 0)
+	end
+	humanoid:SetAttribute("ArmorHead", head)
+	humanoid:SetAttribute("ArmorBody", body)
+end
+
 local function wornChanged(player: Player, state: State)
+	applyArmour(player, state)
 	local look = wornLook(state)
 	for _, run in wornCallbacks do
 		task.spawn(run, player, look)
@@ -635,7 +655,7 @@ local function useItem(player: Player, state: State, uid: string): boolean
 	if not (item and def and humanoid) or (location ~= "Pockets" and location ~= "Hotbar") then
 		return false
 	end
-	if def.category == "Clothing" and def.wearSlot then
+	if def.category == "Armour" and def.wearSlot then
 		-- put it on; what you wore in that slot goes back into your pockets (needs the space)
 		detach(state, location :: Location, item, extra)
 		local old = state.worn[def.wearSlot]
@@ -942,6 +962,7 @@ local function onCharacter(player: Player, character: Model)
 		giveStudioKit(state)
 	end
 	table.clear(state.tools) -- the old Backpack (and its tools) is gone after respawning
+	wornChanged(player, state) -- armour + look on the new body
 	player:WaitForChild("Backpack")
 	InventoryService.sync(player)
 end

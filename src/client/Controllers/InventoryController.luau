@@ -285,7 +285,7 @@ local function openMenu(item: any, location: Location, at: Vector2)
 			end,
 		})
 	end
-	if own and def and def.category == "Clothing" then
+	if own and def and def.category == "Armour" then
 		table.insert(options, {
 			text = "Wear",
 			run = function()
@@ -411,7 +411,7 @@ local TILE_COLORS = {
 	Throwable = Color3.fromRGB(34, 44, 38),
 	Medical = Color3.fromRGB(92, 26, 26), -- medical items have a red background (style guide)
 	Fuel = Color3.fromRGB(64, 30, 26),
-	Clothing = Color3.fromRGB(44, 46, 52),
+	Armour = Color3.fromRGB(44, 48, 40),
 	Food = Color3.fromRGB(48, 44, 30),
 	Backpack = Color3.fromRGB(40, 44, 34),
 }
@@ -931,7 +931,7 @@ local function build()
 		FontFace = Theme.Fonts.Regular,
 		Parent = equipContent,
 	})
-	sectionTitle(equipContent, 7).Text = "Wearing  (clothes & gear you found: right-click -> Wear)"
+	sectionTitle(equipContent, 7).Text = "Armour  (right-click armour -> Wear)"
 	wornFlow = flow(equipContent, 8)
 	sectionTitle(equipContent, 5).Text = "Hands"
 	handsLabel = Theme.label("Empty", 13, {

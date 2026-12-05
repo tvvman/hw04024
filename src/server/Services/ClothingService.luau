@@ -679,12 +679,7 @@ local function onCharacter(player: Player, character: Model)
 end
 
 local function onChange(player: Player, outfit: any)
-	-- only your body counts here; clothes come from what you wear (found on the map)
 	local clean = Clothing.clean(outfit, player:GetAttribute("StarterDone") == true)
-	for id in Clothing.Wearable do
-		clean[id] = table.clone(Clothing.Default[id])
-	end
-	clean.Back = table.clone(Clothing.Default.Back)
 	local profile = ProfileService.get(player)
 	profile.clothing = clean
 	if player.Character then

@@ -39,11 +39,15 @@ function Damage.apply(
 	attacker: Player,
 	humanoid: Humanoid,
 	amount: number,
-	weaponId: string
+	weaponId: string,
+	isHead: boolean?
 ): (number, boolean)
 	if humanoid.Health <= 0 or amount <= 0 then
 		return 0, false
 	end
+	-- armour (InventoryService sets these while you wear a helmet / vest)
+	local armour = humanoid:GetAttribute(if isHead then "ArmorHead" else "ArmorBody") :: number?
+	amount *= 1 - math.clamp(armour or 0, 0, 0.9)
 	local protectedUntil = humanoid:GetAttribute("ProtectedUntil") :: number?
 	if protectedUntil and workspace:GetServerTimeNow() < protectedUntil then
 		return 0, false -- spawn protection
@@ -83,6 +87,7 @@ function Damage.applyEnvironment(humanoid: Humanoid, amount: number, cause: stri
 	if protectedUntil and workspace:GetServerTimeNow() < protectedUntil then
 		return 0, false -- spawn protection
 	end
+	amount *= 1 - math.clamp((humanoid:GetAttribute("ArmorBody") :: number?) or 0, 0, 0.9) * 0.5 -- vests help a bit vs bites
 	humanoid:SetAttribute("LastDamageCause", cause)
 	humanoid:SetAttribute("CombatAt", os.clock())
 	local before = humanoid.Health
