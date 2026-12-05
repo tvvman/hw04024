@@ -23,6 +23,7 @@ local InventoryService = require(Server.Services.InventoryService)
 local NoiseService = require(Server.Services.NoiseService)
 
 local SWEEP_RADIUS = 1.4
+local FISTS = { id = "Fists", melee = { damage = 10, range = 4.5, cooldown = 0.5, headMultiplier = 1.5 } }
 
 local MeleeService = {}
 
@@ -67,6 +68,9 @@ local function onSwing(player: Player, direction: Vector3)
 	local tool = character and character:FindFirstChildOfClass("Tool")
 	local def = tool and Items.get(tool:GetAttribute("MeleeId") :: string)
 	local melee = def and def.melee
+	if not tool then
+		def, melee = FISTS, FISTS.melee -- empty hands: punch
+	end
 	if not (character and humanoid and humanoid.Health > 0 and head and melee) then
 		return
 	end
@@ -92,7 +96,7 @@ local function onSwing(player: Player, direction: Vector3)
 	end
 	local isHead = HitResolver.isHead(hit)
 	local amount = melee.damage * (if isHead then melee.headMultiplier else 1)
-	local dealt, killed = Damage.apply(player, victim, amount, def.id, isHead)
+	local dealt, killed = Damage.apply(player, victim, amount, (def :: any).id, isHead)
 	if dealt > 0 then
 		Remotes.event("HitConfirm"):FireClient(player, math.floor(dealt + 0.5), isHead, killed)
 	end

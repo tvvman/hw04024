@@ -392,6 +392,17 @@ local ITEMS: { [string]: ItemDef } = {
 		icon = "",
 		melee = { damage = 70, range = 7, cooldown = 1.3, headMultiplier = 2 },
 	},
+	-- night vision: wear it (NVG slot), press Y to switch it on / off
+	NVG = {
+		id = "NVG",
+		name = "Night Vision Goggles",
+		description = "Wear it, then [Y] to see in the dark.",
+		category = "Armour",
+		size = 2,
+		stack = 1,
+		icon = "",
+		wearSlot = "Eyes",
+	},
 	-- armour (right-click -> Wear): less damage while worn; dropped on your body when you die
 	CombatHelmet = {
 		id = "CombatHelmet",

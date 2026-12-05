@@ -989,7 +989,7 @@ local function build()
 	end
 	local gearRow = frame({ LayoutOrder = 4, Size = UDim2.new(1, 0, 0, CELL + 16), Parent = equipContent })
 	list(gearRow, Enum.FillDirection.Horizontal, 6).HorizontalAlignment = Enum.HorizontalAlignment.Center
-	for index, gear in { { "Hat", "Helmet" }, { "Vest", "Vest" }, { "Back", "Backpack" } } do
+	for index, gear in { { "Hat", "Helmet" }, { "Eyes", "NVG" }, { "Vest", "Vest" }, { "Back", "Backpack" } } do
 		local box = slotBox(gearRow, index, UDim2.fromOffset(CELL + 16, CELL + 16))
 		Theme.label(gear[2], 9, {
 			AnchorPoint = Vector2.new(0.5, 1),

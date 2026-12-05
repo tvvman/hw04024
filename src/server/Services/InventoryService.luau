@@ -106,6 +106,7 @@ local function applyArmour(player: Player, state: State)
 	end
 	humanoid:SetAttribute("ArmorHead", head)
 	humanoid:SetAttribute("ArmorBody", body)
+	player:SetAttribute("HasNVG", state.worn.Eyes ~= nil) -- NightVisionController (Y)
 end
 
 local function wornChanged(player: Player, state: State)

@@ -179,6 +179,18 @@ local function step(dt: number)
 		end
 		local tool = character:FindFirstChildOfClass("Tool")
 		local targets = if tool and not humanoid.Sit then gunPose(tool, other == player, t) else nil
+		if not tool and not humanoid.Sit then
+			-- fists: a quick jab with the right arm when "SwingAt" is fresh
+			local swingAt = character:GetAttribute("SwingAt") :: number?
+			local since = if swingAt then workspace:GetServerTimeNow() - swingAt else math.huge
+			if since >= 0 and since < 0.25 then
+				local reach = math.sin(since / 0.25 * math.pi)
+				targets = {
+					RightShoulder = CFrame.Angles(rad(40 + reach * 50), rad(-10), 0),
+					RightElbow = CFrame.Angles(rad(60 - reach * 60), 0, 0),
+				}
+			end
+		end
 		local w = blend(character, targets ~= nil, dt)
 		if targets and w > 0.01 then
 			pose(joints, targets, w)

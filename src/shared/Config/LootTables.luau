@@ -54,6 +54,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 2,
 		rollsMax = 4,
 		entries = {
+			{ item = "NVG", weight = 3 },
 			{ item = "Machete", weight = 5 },
 			{ item = "Knife", weight = 8 },
 			{ item = "IFAK", weight = 14 },
@@ -207,6 +208,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 3,
 		rollsMax = 5,
 		entries = {
+			{ item = "NVG", weight = 5 },
 			{ item = "IFAK", weight = 10 },
 			{ item = "CombatHelmet", weight = 8 },
 			{ item = "PlateCarrier", weight = 8 },

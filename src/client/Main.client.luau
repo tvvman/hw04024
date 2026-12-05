@@ -11,6 +11,7 @@ local controllers = {
 	require(Controllers.SurvivalHud),
 	require(Controllers.RadioController),
 	require(Controllers.MeleeController),
+	require(Controllers.NightVisionController),
 	require(Controllers.Hotbar),
 	require(Controllers.WeaponHud),
 	require(Controllers.SeasonController),
