@@ -25,6 +25,8 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config.Zombies)
+local GameConfig = require(game:GetService("ReplicatedStorage").Shared.Config.GameConfig)
+local Island = require(game:GetService("ReplicatedStorage").Shared.World.Island)
 
 local Server = script.Parent.Parent
 local NoiseService = require(Server.Services.NoiseService)
@@ -180,7 +182,7 @@ end
 -- Walks towards `goal`. Straight line when it's close or visible, a computed path otherwise.
 local function moveTo(zombie: Zombie, goal: Vector3, speed: number, direct: boolean, now: number)
 	local body = zombie.body
-	body.humanoid.WalkSpeed = speed
+	body.humanoid.WalkSpeed = speed * ((body.model:GetAttribute("SpeedMult") :: number?) or 1)
 
 	if direct or (flat(goal) - flat(body.root.Position)).Magnitude < 12 then
 		zombie.path = nil
@@ -313,7 +315,11 @@ local function tryAttack(zombie: Zombie, entry, distance: number, now: number)
 	end
 	ZombieFactory.playSound(zombie.body, Config.Sounds.Attack)
 	zombie.body.humanoid:SetAttribute("AttackAt", workspace:GetServerTimeNow()) -- clients swing the arms
-	Damage.applyEnvironment(humanoid, Config.AttackDamage, "Zombie")
+	Damage.applyEnvironment(
+		humanoid,
+		Config.AttackDamage * ((zombie.body.model:GetAttribute("DamageMult") :: number?) or 1),
+		"Zombie"
+	)
 end
 
 local function think(zombie: Zombie, now: number, characters)
@@ -461,6 +467,14 @@ function ZombieService.spawn(position: Vector3): Zombie?
 	if not body then
 		return nil
 	end
+	-- tougher in Yellow / Red zones (GameConfig.Zones); the zone is remembered on the model
+	local zoneName = Island.zoneAt(position.X, position.Z)
+	local zone = GameConfig.Zones[zoneName]
+	body.model:SetAttribute("Zone", zoneName)
+	body.model:SetAttribute("SpeedMult", zone.speed)
+	body.model:SetAttribute("DamageMult", zone.damage)
+	body.humanoid.MaxHealth *= zone.health
+	body.humanoid.Health = body.humanoid.MaxHealth
 	local now = os.clock()
 	local zombie: Zombie = {
 		body = body,
@@ -559,7 +573,8 @@ local function spawnTick(characters)
 			around += 1
 		end
 	end
-	if around >= Config.MaxPerPlayer then
+	local here = GameConfig.Zones[Island.zoneAt(entry.root.Position.X, entry.root.Position.Z)]
+	if around >= math.round(Config.MaxPerPlayer * here.zombies) then
 		return
 	end
 
@@ -577,8 +592,11 @@ local function spawnTick(characters)
 	if not ground then
 		return
 	end
-	local size =
-		math.min(rng:NextInteger(Config.HordeSizeMin, Config.HordeSizeMax), Config.MaxZombies - #zombies)
+	local zone = GameConfig.Zones[Island.zoneAt(x, z)]
+	local size = math.min(
+		math.round(rng:NextInteger(Config.HordeSizeMin, Config.HordeSizeMax) * zone.zombies),
+		Config.MaxZombies - #zombies
+	)
 	ZombieService.spawnHorde(ground, size)
 end
 

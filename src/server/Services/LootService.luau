@@ -18,6 +18,8 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
+local GameConfig = require(Shared.Config.GameConfig)
+local Island = require(Shared.World.Island)
 local Items = require(Shared.Config.Items)
 local LootTables = require(Shared.Config.LootTables)
 
@@ -92,16 +94,27 @@ local function rollCondition(): string
 	end) or "Worn"
 end
 
--- New items from a loot table (not placed anywhere yet).
-function LootService.roll(tableName: string): { Container.Item }
+-- New items from a loot table (not placed anywhere yet). With a position, the zone there counts:
+-- Yellow / Red zones give extra rolls and a chance at the HighTier table (GameConfig.Zones).
+function LootService.roll(tableName: string, position: Vector3?): { Container.Item }
 	local lootTable = LootTables.get(tableName)
 	local results = {}
 	if not lootTable then
 		warn("[LootService] unknown loot table", tableName)
 		return results
 	end
-	for _ = 1, rng:NextInteger(lootTable.rollsMin, lootTable.rollsMax) do
-		local entry = pickWeighted(lootTable.entries, function(e)
+	local zone = if position then GameConfig.Zones[Island.zoneAt(position.X, position.Z)] else nil
+	local rolls = rng:NextInteger(lootTable.rollsMin, lootTable.rollsMax)
+	if zone and tableName ~= "Zombie" then
+		rolls += zone.extraRolls
+	end
+	local highTier = LootTables.get("HighTier")
+	for _ = 1, rolls do
+		local from = lootTable
+		if zone and highTier and rng:NextNumber() < zone.highTierChance then
+			from = highTier
+		end
+		local entry = pickWeighted(from.entries, function(e)
 			return e.weight
 		end)
 		local def = entry and Items.get(entry.item)
@@ -203,7 +216,7 @@ end
 local function fill(container: LootContainer)
 	table.clear(container.container.items)
 	if container.lootTable then
-		for _, item in LootService.roll(container.lootTable) do
+		for _, item in LootService.roll(container.lootTable, container.anchor.Position) do
 			container.container:add(item)
 		end
 	end
@@ -373,7 +386,7 @@ function LootService.refreshGround(entry: GroundItem)
 end
 
 local function spawnAtMarker(marker: BasePart)
-	local items = LootService.roll(marker:GetAttribute("LootTable") or "Residential")
+	local items = LootService.roll(marker:GetAttribute("LootTable") or "Residential", marker.Position)
 	local item = items[1]
 	if item then
 		spawnMarkers[marker].current = LootService.dropItem(marker.Position, item, nil, marker)

@@ -39,12 +39,15 @@ local POSES: { [string]: { [string]: CFrame } } = {
 		LeftHip = CFrame.Angles(rad(-6), 0, rad(6)),
 		RightHip = CFrame.Angles(rad(-6), 0, rad(-6)),
 	},
+	-- a low ready crouch: hips back, back bent forward, knees bent, feet flat on the ground
 	Crouch = {
-		Waist = CFrame.Angles(rad(-15), 0, 0), -- lean forward a little
-		LeftHip = CFrame.Angles(rad(70), 0, 0), -- thighs forward
-		RightHip = CFrame.Angles(rad(70), 0, 0),
-		LeftKnee = CFrame.Angles(rad(-110), 0, 0), -- shins back
-		RightKnee = CFrame.Angles(rad(-110), 0, 0),
+		Waist = CFrame.Angles(rad(-20), 0, 0), -- lean over the knees
+		LeftHip = CFrame.Angles(rad(62), 0, rad(-4)), -- thighs forward, knees slightly apart
+		RightHip = CFrame.Angles(rad(48), 0, rad(4)),
+		LeftKnee = CFrame.Angles(rad(-95), 0, 0), -- shins back
+		RightKnee = CFrame.Angles(rad(-82), 0, 0),
+		LeftAnkle = CFrame.Angles(rad(33), 0, 0), -- feet flat again (thigh + knee + ankle = 0)
+		RightAnkle = CFrame.Angles(rad(34), 0, 0),
 	},
 	Slide = {
 		Root = CFrame.Angles(rad(35), 0, 0), -- whole body leans back
@@ -62,6 +65,8 @@ local JOINTS = {
 	RightHip = "RightUpperLeg",
 	LeftKnee = "LeftLowerLeg",
 	RightKnee = "RightLowerLeg",
+	LeftAnkle = "LeftFoot",
+	RightAnkle = "RightFoot",
 }
 
 type Slide = {
@@ -347,9 +352,23 @@ local function updatePoses(dt: number)
 		pose.weight += (target - pose.weight) * math.min(1, dt * 12)
 		local motors = pose.motors
 		if motors and pose.weight > 0.01 then
+			-- crouch-walking: the legs take short steps instead of sliding along frozen
+			local step = 0
+			if pose.stance == "Crouch" and humanoid.MoveDirection.Magnitude > 0.1 then
+				step = math.sin(os.clock() * 7) * 18
+			end
 			for joint, angle in POSES[pose.stance] do
 				local motor = motors[joint]
 				if motor then
+					if step ~= 0 then
+						local swing = if joint == "LeftHip"
+							then step
+							elseif joint == "RightHip" then -step
+							elseif joint == "LeftKnee" then -math.max(0, step)
+							elseif joint == "RightKnee" then -math.max(0, -step)
+							else 0
+						angle *= CFrame.Angles(rad(swing), 0, 0)
+					end
 					motor.Transform = motor.Transform:Lerp(angle, pose.weight)
 				end
 			end

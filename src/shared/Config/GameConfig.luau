@@ -41,6 +41,21 @@ local GameConfig = {
 		ProtectionSeconds = 30, -- "PROTECTED" after spawning (ends early when you shoot)
 	},
 
+	-- Loot / danger zones (Island.zoneAt): Green = countryside and small towns, Yellow = bigger places,
+	-- Red = prison, fort, radio tower. Better loot comes with more and tougher zombies.
+	Zones = {
+		Green = { extraRolls = 0, highTierChance = 0, zombies = 1, health = 1, speed = 1, damage = 1 },
+		Yellow = {
+			extraRolls = 1,
+			highTierChance = 0.08,
+			zombies = 1.5,
+			health = 1.4,
+			speed = 1.1,
+			damage = 1.25,
+		},
+		Red = { extraRolls = 2, highTierChance = 0.3, zombies = 2.2, health = 2, speed = 1.2, damage = 1.6 },
+	},
+
 	-- Hunger & thirst (SurvivalService): minutes from full to empty, x faster when sprinting
 	Survival = {
 		HungerMinutes = 45,
@@ -73,7 +88,7 @@ local GameConfig = {
 		SlideCooldown = 1.2, -- seconds from the start of one slide to the next
 		SlideMinSpeed = 18, -- you must already be running at least this fast
 		-- How low your hips go (part of the normal height). Only R15 characters bend their legs.
-		CrouchHipHeight = 0.6,
+		CrouchHipHeight = 0.66, -- matches the crouch pose: the feet stay on the ground
 		SlideHipHeight = 0.35,
 	},
 

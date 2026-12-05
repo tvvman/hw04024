@@ -36,6 +36,7 @@ local questPanel: Frame
 local nearestLabel: TextLabel
 local waypoint: BillboardGui
 local waypointText: TextLabel
+local zoneLabel: TextLabel
 
 local function meter(parent: Instance, name: string, order: number)
 	local holder = Instance.new("Frame")
@@ -98,6 +99,14 @@ local function refresh()
 	setMeter("FOOD", (player:GetAttribute("Hunger") :: number?) or 100)
 	setMeter("WATER", (player:GetAttribute("Thirst") :: number?) or 100)
 
+	-- which loot zone you're in (green / yellow / red)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		local zone = Island.zoneAt(root.Position.X, root.Position.Z)
+		zoneLabel.Text = string.upper(zone) .. " ZONE"
+		zoneLabel.TextColor3 = Island.ZoneColors[zone]
+	end
+
 	local done = player:GetAttribute("StarterDone") == true
 	questPanel.Visible = not done
 	for _, quest in QUESTS do
@@ -140,6 +149,13 @@ function SurvivalHud.init()
 	meter(stack, "HEALTH", 1)
 	meter(stack, "FOOD", 2)
 	meter(stack, "WATER", 3)
+	zoneLabel = Theme.label("", 11, {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 14, 1, -88),
+		FontFace = Theme.Fonts.Bold,
+		TextStrokeTransparency = 0.5,
+		Parent = gui,
+	})
 
 	questPanel = Instance.new("Frame")
 	questPanel.BackgroundTransparency = 1

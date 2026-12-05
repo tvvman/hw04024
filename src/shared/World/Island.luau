@@ -27,11 +27,13 @@ export type Location = {
 	kind: string, -- "town" | "farm" | "prison" | "quarry" | "military" | "fort" | "coast" | "lake"
 	buildings: { string },
 	ring: number?, -- how far from the centre the buildings stand
+	zone: string, -- "Green" (safe-ish, basic loot) | "Yellow" | "Red" (best loot, most + toughest zombies)
 }
 
 Island.Locations = {
 	{
 		id = "Ashford",
+		zone = "Green",
 		name = "Ashford",
 		x = 0,
 		z = -260,
@@ -49,15 +51,17 @@ Island.Locations = {
 	},
 	{
 		id = "StAvery",
+		zone = "Yellow",
 		name = "St. Avery Medical Center",
 		x = 650,
 		z = 150,
 		radius = 90,
 		kind = "town",
-		buildings = { "Clinic", "Clinic", "Clinic", "GasStation", "Farmhouse" },
+		buildings = { "Clinic", "Clinic", "Clinic", "GasStation", "Farmhouse", "TwoStoryHouse" },
 	},
 	{
 		id = "FortHaven",
+		zone = "Red",
 		name = "Fort Haven",
 		x = 420,
 		z = 700,
@@ -67,6 +71,7 @@ Island.Locations = {
 	},
 	{
 		id = "Greystone",
+		zone = "Red",
 		name = "Greystone Correctional",
 		x = 720,
 		z = -520,
@@ -77,6 +82,7 @@ Island.Locations = {
 	},
 	{
 		id = "Copperhead",
+		zone = "Yellow",
 		name = "Copperhead Quarry",
 		x = 150,
 		z = -820,
@@ -87,16 +93,18 @@ Island.Locations = {
 	},
 	{
 		id = "Ridgeback",
+		zone = "Red",
 		name = "Ridgeback Radio Tower",
 		x = -620,
 		z = -640,
 		radius = 70,
 		kind = "military",
-		buildings = { "MilitaryCheckpoint", "MilitaryCheckpoint", "Garage" },
+		buildings = { "MilitaryCheckpoint", "MilitaryCheckpoint", "MilitaryCheckpoint", "Garage" },
 		ring = 40,
 	},
 	{
 		id = "LuckyPines",
+		zone = "Green",
 		name = "Lucky Pines Motel",
 		x = -800,
 		z = -120,
@@ -106,6 +114,7 @@ Island.Locations = {
 	},
 	{
 		id = "Millbrook",
+		zone = "Green",
 		name = "Millbrook Farms",
 		x = -700,
 		z = 420,
@@ -115,16 +124,18 @@ Island.Locations = {
 	},
 	{
 		id = "CedarBend",
+		zone = "Yellow",
 		name = "Cedar Bend",
 		x = -260,
 		z = 470,
 		radius = 60,
 		kind = "town",
-		buildings = { "Farmhouse", "Farmhouse", "Garage" },
-		ring = 40,
+		buildings = { "Farmhouse", "Farmhouse", "TwoStoryHouse", "Garage", "GasStation" },
+		ring = 48,
 	},
 	{
 		id = "Saltmarsh",
+		zone = "Green",
 		name = "Saltmarsh Landing",
 		x = -100,
 		z = 860,
@@ -135,6 +146,7 @@ Island.Locations = {
 	},
 	{
 		id = "Whitlow",
+		zone = "Green",
 		name = "Lake Whitlow",
 		x = 110,
 		z = 40,
@@ -439,6 +451,27 @@ function Island.roadDistance(x: number, z: number): number
 end
 
 -- "C4" for a position (columns A-H west -> east, rows 1-8 north -> south)
+-- Which loot / danger zone a spot is in: the zone of the place you're in or near
+-- (ZONE_REACH x its size around it), else "Green" (the open countryside).
+local ZONE_REACH = 2.2
+function Island.zoneAt(x: number, z: number): string
+	local best, bestScore = "Green", math.huge
+	for _, location in Island.Locations do
+		local reach = math.max(location.radius, 80) * ZONE_REACH
+		local distance = math.sqrt((x - location.x) ^ 2 + (z - location.z) ^ 2)
+		if distance < reach and distance / reach < bestScore then
+			best, bestScore = location.zone, distance / reach
+		end
+	end
+	return best
+end
+
+Island.ZoneColors = {
+	Green = Color3.fromRGB(70, 150, 70),
+	Yellow = Color3.fromRGB(214, 180, 52),
+	Red = Color3.fromRGB(170, 40, 36),
+}
+
 function Island.gridLabel(x: number, z: number): string
 	local column = math.clamp(math.floor((x + Island.Half) / Island.Cell), 0, 7)
 	local row = math.clamp(math.floor((z + Island.Half) / Island.Cell), 0, 7)

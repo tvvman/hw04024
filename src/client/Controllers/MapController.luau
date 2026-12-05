@@ -148,9 +148,27 @@ local function build()
 		end
 	end
 
-	-- places
+	-- places, each on a coloured zone circle (green / yellow / red loot + danger, Island.zoneAt)
 	for _, location in Island.Locations do
 		local u, v = toMap(location.x, location.z)
+		local reach = math.max(location.radius, 80) * 2.2 / (Island.Half * 2)
+		local zone = frame({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(u, v),
+			Size = UDim2.fromScale(reach * 2, reach * 2),
+			BackgroundTransparency = 0.72,
+			BackgroundColor3 = Island.ZoneColors[location.zone],
+			ZIndex = 4,
+			Parent = mapFrame,
+		})
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = zone
+		local ring = Instance.new("UIStroke")
+		ring.Color = Island.ZoneColors[location.zone]
+		ring.Thickness = 2
+		ring.Transparency = 0.2
+		ring.Parent = zone
 		frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(u, v),
@@ -269,6 +287,7 @@ local function checkPlace()
 		return -- only on the island, not on the old test ground
 	end
 	local found: string? = nil
+	local zone = Island.zoneAt(root.Position.X, root.Position.Z)
 	for _, location in Island.Locations do
 		local reach = math.max(location.radius, if location.kind == "lake" then 140 else 120) + 30
 		if
@@ -279,12 +298,12 @@ local function checkPlace()
 		end
 	end
 	if found and found ~= currentPlace then
-		titleLabel.Text = string.upper(found)
+		titleLabel.Text = string.upper(found) .. "\n" .. string.upper(zone) .. " ZONE"
 		titleLabel.TextTransparency = 1
 		titleLabel.Visible = true
 		TweenService:Create(titleLabel, TweenInfo.new(0.8), { TextTransparency = 0 }):Play()
 		task.delay(3.5, function()
-			if titleLabel.Text == string.upper(found) then
+			if string.find(titleLabel.Text, string.upper(found), 1, true) == 1 then
 				TweenService:Create(titleLabel, TweenInfo.new(1.2), { TextTransparency = 1 }):Play()
 			end
 		end)
