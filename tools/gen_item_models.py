@@ -298,8 +298,19 @@ GUNS={
         carry_handle=0.7,mag='straight',mag_len=0.62,mag_tilt=4,stock='fixed',stock_len=1.05,grip_z=0.3)),
  'BattleRifle': lambda: long_gun(dict(recv_len=1.2,recv_c=FDE,recv_m=P,hg_len=0.9,hg_c=FDE,barrel=0.6,muzzle='flash',mag='straight',mag_len=0.5,
         mag_c=BLUED,mag_m=M,stock='folding',stock_c=FDE,stock_len=1.0,grip_c=POLY,grip_z=0.3)),
- 'Rifle': lambda: long_gun(dict(recv_len=1.2,recv_c=BLUED,hg_len=0.8,hg_c=WOOD,hg_m=W,hg_rails=False,barrel=0.7,muzzle='flash',front_sight='post',
-        top_rail=False,mag='curved',mag_len=0.75,mag_z=-0.25,stock='wood',stock_c=WOOD,stock_m=W,stock_len=1.1,grip_c=DWOOD,grip_m=W,grip_z=0.3)),
+ 'Rifle': lambda: long_gun(dict(recv_len=1.2,recv_c=BLUED,hg_len=0.75,hg_c=WOOD,hg_m=W,hg_rails=False,hg_h=0.3,barrel=0.75,muzzle='brake',
+        top_rail=False,rear_sight=False,mag='curved',mag_len=0.8,mag_z=-0.25,mag_c=(90,52,30),stock='wood',stock_c=WOOD,stock_m=W,stock_len=1.1,
+        grip_c=DWOOD,grip_m=W,grip_z=0.3,charging='side',
+        # AK-47: gas tube with wood cover over the barrel, ribbed dust cover, leaf rear sight, hooded front post
+        extra=[lambda m: m.cyl('GasTube',0.12,0.8,(0,0.19,-1.0),BLUED,M),
+               lambda m: m.box('UpperGuard',(0.16,0.1,0.55),(0,0.22,-0.85),WOOD,W),
+               lambda m: [m.box('DustRib',(0.25,0.03,0.04),(0,0.19,-0.3+k*0.14),(20,20,22),M) for k in range(5)],
+               lambda m: m.box('RearLeaf',(0.12,0.08,0.22),(0,0.24,-0.45),BLUED,M),
+               lambda m: m.box('FrontPost',(0.12,0.3,0.08),(0,0.17,-2.1),BLUED,M),
+               lambda m: m.box('FrontHood',(0.14,0.05,0.08),(0,0.33,-2.1),BLUED,M),
+               lambda m: m.box('Bayonet',(0.08,0.06,0.3),(0,-0.08,-1.75),BLUED,M),
+               lambda m: m.box('CleaningRod',(0.03,0.03,0.9),(0,-0.06,-1.55),STEEL,M)])),
+
  'HuntingRifle': lambda: long_gun(dict(recv_len=1.0,recv_h=0.28,recv_c=BLUED,hg_len=1.1,hg_c=WOOD,hg_m=W,hg_rails=False,hg_h=0.26,barrel=0.9,
         muzzle='none',top_rail=False,mag='box',mag_z=-0.1,charging='bolt',grip='wood',stock='wood',stock_c=WOOD,stock_m=W,stock_len=1.3,
         gas_block=False,scope=dict(z=-0.05,len=1.1),grip_z=0.25)),
@@ -369,6 +380,11 @@ def item_models():
     out['NVG']=mk(lambda m:(m.box('Mount',(0.5,0.25,0.25),(0,0.15,0.1),BLUED,M),
         [m.cyl('Tube',0.22,0.5,(x,0,-0.2),BLUED,M) for x in (-0.15,0.15)],
         [m.cyl('Lens',0.2,0.02,(x,0,-0.46),(40,90,60),G) for x in (-0.15,0.15)]))
+    out['WeaponRepairKit']=mk(lambda m:(m.box('Case',(0.9,0.35,0.55),(0,0,0),(60,64,54),P),m.box('Lid',(0.92,0.08,0.57),(0,0.2,0),(50,54,46),P),
+        m.box('Latch',(0.1,0.1,0.04),(-0.25,0.08,-0.29),STEEL,M),m.box('Latch',(0.1,0.1,0.04),(0.25,0.08,-0.29),STEEL,M),
+        m.cyl('Brush',0.06,0.6,(0,0.28,0),(180,150,90),W,'X'),m.box('Oil',(0.12,0.3,0.12),(0.35,0.35,0.1),(170,140,40),P)))
+    out['ArmorRepairKit']=mk(lambda m:(m.box('Pouch',(0.8,0.45,0.3),(0,0,0),(150,128,96),F),m.box('Plate',(0.5,0.6,0.06),(0,0.15,-0.18),(70,74,60),P),
+        m.box('Velcro',(0.5,0.12,0.02),(0,-0.1,-0.16),(40,40,40),F),m.box('Tape',(0.3,0.3,0.12),(0.3,0.3,0.05),(160,160,160),F)))
     out['IFAK']=mk(lambda m:(m.box('Pouch',(0.7,0.5,0.3),(0,0,0),(64,70,50),F),m.box('Flap',(0.72,0.2,0.32),(0,0.17,-0.01),(56,62,44),F),
         m.box('CrossH',(0.24,0.07,0.02),(0,-0.05,-0.16),(170,40,36),P),m.box('CrossV',(0.07,0.24,0.02),(0,-0.05,-0.16),(170,40,36),P)))
     out['CannedBeans']=mk(lambda m:(m.cyl('Can',0.4,0.5,(0,0,0),(170,172,176),M,'Y'),m.cyl('Label',0.41,0.3,(0,0,0),(170,90,40),P,'Y')))

@@ -124,6 +124,8 @@ function LootService.roll(tableName: string, position: Vector3?): { Container.It
 			local extra = nil
 			if def.category == "Weapon" then
 				extra = { condition = rollCondition(), mag = 0 }
+			elseif def.category == "Armour" then
+				extra = { condition = rollCondition() }
 			elseif def.category == "Fuel" then
 				extra = { fuel = math.floor(rng:NextNumber(0.15, 1) * (def.fuelCapacity or 20)) } -- partly full
 			end

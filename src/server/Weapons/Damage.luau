@@ -48,6 +48,11 @@ function Damage.apply(
 	-- armour (InventoryService sets these while you wear a helmet / vest)
 	local armour = humanoid:GetAttribute(if isHead then "ArmorHead" else "ArmorBody") :: number?
 	amount *= 1 - math.clamp(armour or 0, 0, 0.9)
+	if armour and armour > 0 then
+		-- the armour took the hit: InventoryService may wear it down a step
+		local key = if isHead then "ArmorHitHead" else "ArmorHitBody"
+		humanoid:SetAttribute(key, ((humanoid:GetAttribute(key) :: number?) or 0) + 1)
+	end
 	local protectedUntil = humanoid:GetAttribute("ProtectedUntil") :: number?
 	if protectedUntil and workspace:GetServerTimeNow() < protectedUntil then
 		return 0, false -- spawn protection

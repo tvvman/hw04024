@@ -54,6 +54,8 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 2,
 		rollsMax = 4,
 		entries = {
+			{ item = "ArmorRepairKit", weight = 5 },
+			{ item = "WeaponRepairKit", weight = 6 },
 			{ item = "NVG", weight = 3 },
 			{ item = "Machete", weight = 5 },
 			{ item = "Knife", weight = 8 },
@@ -140,6 +142,8 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 3,
 		entries = {
+			{ item = "WeaponRepairKit", weight = 4 },
+			{ item = "ArmorRepairKit", weight = 5 },
 			{ item = "Knife", weight = 4 },
 			{ item = "IFAK", weight = 8 },
 			{ item = "RiotHelmet", weight = 6 },
@@ -168,6 +172,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 2,
 		entries = {
+			{ item = "WeaponRepairKit", weight = 6 },
 			{ item = "FireAxe", weight = 4 },
 			{ item = "Machete", weight = 6 },
 			{ item = "Crowbar", weight = 10 },
@@ -208,6 +213,7 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 3,
 		rollsMax = 5,
 		entries = {
+			{ item = "ArmorRepairKit", weight = 6 },
 			{ item = "NVG", weight = 5 },
 			{ item = "IFAK", weight = 10 },
 			{ item = "CombatHelmet", weight = 8 },

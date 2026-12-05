@@ -23,6 +23,7 @@ export type Category =
 	| "Armour"
 	| "Radio"
 	| "Melee"
+	| "Repair"
 
 export type ItemDef = {
 	id: string,
@@ -39,6 +40,7 @@ export type ItemDef = {
 	fuelCapacity: number?, -- Fuel: litres when full
 	attachmentId: string?, -- Attachment: id in Attachments.luau
 	melee: { damage: number, range: number, cooldown: number, headMultiplier: number }?, -- Melee
+	repairs: string?, -- Repair: "Weapon" or "Armour"
 	useTime: number?, -- Medical: seconds the healing takes (health comes in bit by bit)
 	hunger: number?, -- Food: hunger restored (0-100)
 	thirst: number?, -- Food: thirst restored (0-100)
@@ -54,7 +56,7 @@ local ITEMS: { [string]: ItemDef } = {
 	-- weapons (item id = weapon id)
 	Pistol = {
 		id = "Pistol",
-		name = "Service Pistol",
+		name = "Glock 17",
 		description = "Reliable semi-auto sidearm. Takes 9mm.",
 		category = "Weapon",
 		size = 2,
@@ -64,7 +66,7 @@ local ITEMS: { [string]: ItemDef } = {
 	},
 	Rifle = {
 		id = "Rifle",
-		name = "Patrol Rifle",
+		name = "AK-47",
 		description = "Full-auto rifle. Loud. Takes 5.56mm.",
 		category = "Weapon",
 		size = 4,
@@ -74,7 +76,7 @@ local ITEMS: { [string]: ItemDef } = {
 	},
 	Shotgun = {
 		id = "Shotgun",
-		name = "Pump Shotgun",
+		name = "Remington 870",
 		description = "Devastating up close, useless far away. Takes 12 gauge shells.",
 		category = "Weapon",
 		size = 4,
@@ -96,7 +98,7 @@ local ITEMS: { [string]: ItemDef } = {
 	-- more guns (stand-in models until the Forma models are imported: docs/08-GUN-MODELS.md)
 	M1911 = {
 		id = "M1911",
-		name = "M1911 .45",
+		name = "M1911",
 		description = "Old steel sidearm. Hits hard, holds 7. Takes .45 ACP.",
 		category = "Weapon",
 		size = 2,
@@ -106,7 +108,7 @@ local ITEMS: { [string]: ItemDef } = {
 	},
 	HandCannon = {
 		id = "HandCannon",
-		name = ".50 Hand Cannon",
+		name = "Desert Eagle .50",
 		description = "Huge semi-auto pistol. Brutal recoil. Takes .50 AE.",
 		category = "Weapon",
 		size = 2,
@@ -116,7 +118,7 @@ local ITEMS: { [string]: ItemDef } = {
 	},
 	Revolver = {
 		id = "Revolver",
-		name = ".357 Revolver",
+		name = "Colt Python .357",
 		description = "Six shots, never jams. Slow to reload. Takes .357.",
 		category = "Weapon",
 		size = 2,
@@ -126,7 +128,7 @@ local ITEMS: { [string]: ItemDef } = {
 	},
 	SMG = {
 		id = "SMG",
-		name = "Compact SMG",
+		name = "MP5",
 		description = "Fast-firing 9mm submachine gun. Great up close.",
 		category = "Weapon",
 		size = 2,
@@ -136,7 +138,7 @@ local ITEMS: { [string]: ItemDef } = {
 	},
 	AssaultRifle = {
 		id = "AssaultRifle",
-		name = "M16 Rifle",
+		name = "M16A2",
 		description = "Military rifle, full auto. Takes 5.56mm.",
 		category = "Weapon",
 		size = 4,
@@ -146,7 +148,7 @@ local ITEMS: { [string]: ItemDef } = {
 	},
 	BattleRifle = {
 		id = "BattleRifle",
-		name = "Battle Rifle",
+		name = "SCAR-H",
 		description = "Heavy 7.62mm rifle. Hits like a truck. Takes 7.62mm.",
 		category = "Weapon",
 		size = 4,
@@ -156,7 +158,7 @@ local ITEMS: { [string]: ItemDef } = {
 	},
 	HuntingRifle = {
 		id = "HuntingRifle",
-		name = "Bolt Hunting Rifle",
+		name = "M40",
 		description = "Bolt-action rifle with a scope. One shot, one kill. Takes 7.62mm.",
 		category = "Weapon",
 		size = 4,
@@ -166,7 +168,7 @@ local ITEMS: { [string]: ItemDef } = {
 	},
 	AntiMateriel = {
 		id = "AntiMateriel",
-		name = ".50 Anti-Materiel Rifle",
+		name = "Barrett M82A1",
 		description = "Enormous .50 rifle. Deafening. The rarest gun on the island.",
 		category = "Weapon",
 		size = 4,
@@ -176,7 +178,7 @@ local ITEMS: { [string]: ItemDef } = {
 	},
 	CombatShotgun = {
 		id = "CombatShotgun",
-		name = "Combat Shotgun",
+		name = "SPAS-12",
 		description = "Semi-auto shotgun with a folding stock. Takes 12 gauge.",
 		category = "Weapon",
 		size = 4,
@@ -186,7 +188,7 @@ local ITEMS: { [string]: ItemDef } = {
 	},
 	DoubleBarrel = {
 		id = "DoubleBarrel",
-		name = "Double-Barrel Shotgun",
+		name = "Double-Barrel",
 		description = "Two barrels, two shots, very loud. Takes 12 gauge.",
 		category = "Weapon",
 		size = 4,
@@ -197,7 +199,7 @@ local ITEMS: { [string]: ItemDef } = {
 	-- more guns 2
 	BullpupRifle = {
 		id = "BullpupRifle",
-		name = "Bullpup Rifle",
+		name = "Steyr AUG",
 		description = "Compact bullpup rifle with a built-in scope. Takes 5.56mm.",
 		category = "Weapon",
 		size = 4,
@@ -207,7 +209,7 @@ local ITEMS: { [string]: ItemDef } = {
 	},
 	BullpupCarbine = {
 		id = "BullpupCarbine",
-		name = "Bullpup Carbine",
+		name = "FAMAS F1",
 		description = "Very fast-firing bullpup carbine. Takes 5.56mm.",
 		category = "Weapon",
 		size = 4,
@@ -217,7 +219,7 @@ local ITEMS: { [string]: ItemDef } = {
 	},
 	Rifle20mm = {
 		id = "Rifle20mm",
-		name = "20mm Rifle",
+		name = "Anzio 20mm",
 		description = "A monster of a rifle. One shot stops anything. The rarest gun on the island.",
 		category = "Weapon",
 		size = 4,
@@ -391,6 +393,27 @@ local ITEMS: { [string]: ItemDef } = {
 		stack = 1,
 		icon = "",
 		melee = { damage = 70, range = 7, cooldown = 1.3, headMultiplier = 2 },
+	},
+	-- repair kits (right-click -> Use): +2 condition steps (Broken -> Worn, Damaged -> Pristine)
+	WeaponRepairKit = {
+		id = "WeaponRepairKit",
+		name = "Weapon Repair Kit",
+		description = "Fixes the most worn gun you carry by 2 steps (fewer jams).",
+		category = "Repair",
+		size = 2,
+		stack = 1,
+		icon = "",
+		repairs = "Weapon",
+	},
+	ArmorRepairKit = {
+		id = "ArmorRepairKit",
+		name = "Armor Repair Kit",
+		description = "Fixes the most worn armour you wear by 2 steps (more protection).",
+		category = "Repair",
+		size = 2,
+		stack = 1,
+		icon = "",
+		repairs = "Armour",
 	},
 	-- night vision: wear it (NVG slot), press Y to switch it on / off
 	NVG = {

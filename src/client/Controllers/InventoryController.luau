@@ -302,6 +302,14 @@ local function openMenu(item: any, location: Location, at: Vector2)
 			end,
 		})
 	end
+	if own and def and def.category == "Repair" then
+		table.insert(options, {
+			text = if def.repairs == "Weapon" then "Repair worst gun" else "Repair worn armour",
+			run = function()
+				send("Use", item.uid)
+			end,
+		})
+	end
 	if own and def and def.wearSlot then
 		table.insert(options, {
 			text = "Wear",
@@ -429,6 +437,7 @@ local TILE_COLORS = {
 	Medical = Color3.fromRGB(92, 26, 26), -- medical items have a red background (style guide)
 	Fuel = Color3.fromRGB(64, 30, 26),
 	Armour = Color3.fromRGB(44, 48, 40),
+	Repair = Color3.fromRGB(48, 44, 36),
 	Food = Color3.fromRGB(48, 44, 30),
 	Backpack = Color3.fromRGB(40, 44, 34),
 }

@@ -57,6 +57,16 @@ type State = {
 }
 
 local InventoryService = {}
+
+-- worn armour protects less the more beaten up it is
+local ARMOUR_QUALITY = { Pristine = 1, Worn = 0.8, Damaged = 0.55, Broken = 0.25 }
+local WEAR_CHANCE = 0.15 -- each hit the armour takes
+local CONDITIONS = Items.Conditions -- best first
+
+local function shiftCondition(condition: string?, steps: number): string
+	local index = table.find(CONDITIONS, condition or "Pristine") or 1
+	return CONDITIONS[math.clamp(index + steps, 1, #CONDITIONS)]
+end
 local wornCallbacks: { (Player, { [string]: { number } }) -> () } = {}
 
 local states: { [Player]: State } = {}
@@ -102,8 +112,9 @@ local function applyArmour(player: Player, state: State)
 	local head, body = 0, 0
 	for _, item in state.worn do
 		local def = Items.get(item.id)
-		head = math.max(head, def and def.armorHead or 0)
-		body = math.max(body, def and def.armorBody or 0)
+		local quality = ARMOUR_QUALITY[item.condition or "Pristine"] or 1
+		head = math.max(head, (def and def.armorHead or 0) * quality)
+		body = math.max(body, (def and def.armorBody or 0) * quality)
 	end
 	humanoid:SetAttribute("ArmorHead", head)
 	humanoid:SetAttribute("ArmorBody", body)
@@ -683,6 +694,43 @@ local function useItem(player: Player, state: State, uid: string): boolean
 	if not (item and def and humanoid) or (location ~= "Pockets" and location ~= "Hotbar") then
 		return false
 	end
+	if def.category == "Repair" then
+		-- fix the most worn gun you carry / armour you wear by two steps
+		local worst, worstIndex = nil, 1
+		local pool = {}
+		if def.repairs == "Weapon" then
+			for _, other in InventoryService.items(player) do
+				local otherDef = Items.get(other.id)
+				if otherDef and otherDef.category == "Weapon" then
+					table.insert(pool, other)
+				end
+			end
+		else
+			for _, other in state.worn do
+				local otherDef = Items.get(other.id)
+				if otherDef and otherDef.category == "Armour" then
+					table.insert(pool, other)
+				end
+			end
+		end
+		for _, other in pool do
+			local index = table.find(CONDITIONS, other.condition or "Pristine") or 1
+			if index > worstIndex then
+				worst, worstIndex = other, index
+			end
+		end
+		if not worst then
+			return false -- nothing to repair
+		end
+		worst.condition = shiftCondition(worst.condition, -2)
+		local tool = state.tools[worst.uid]
+		if tool then
+			tool:SetAttribute("Condition", worst.condition)
+		end
+		detach(state, location :: Location, item, extra)
+		wornChanged(player, state)
+		return true
+	end
 	if (def.category == "Armour" or def.category == "Backpack") and def.wearSlot then
 		-- put it on; what you wore in that slot goes back into your pockets (needs the space)
 		detach(state, location :: Location, item, extra)
@@ -1010,6 +1058,17 @@ local function onCharacter(player: Player, character: Model)
 	humanoid.Died:Connect(function()
 		onDied(player, character)
 	end)
+	-- armour wears down from hits (Damage counts them on the humanoid)
+	for _, pair in { { "ArmorHitHead", "Hat" }, { "ArmorHitBody", "Vest" } } do
+		humanoid:GetAttributeChangedSignal(pair[1]):Connect(function()
+			local piece = state.worn[pair[2]]
+			if piece and math.random() < WEAR_CHANCE and piece.condition ~= "Broken" then
+				piece.condition = shiftCondition(piece.condition, 1)
+				applyArmour(player, state)
+				InventoryService.sync(player)
+			end
+		end)
+	end
 	if RunService:IsStudio() and GameConfig.Dev.GiveAllWeaponsInStudio and isEmpty(state) then
 		giveStudioKit(state)
 	end
