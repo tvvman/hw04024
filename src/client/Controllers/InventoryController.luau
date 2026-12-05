@@ -692,13 +692,22 @@ local function refreshPreview()
 		return
 	end
 	for _, item in copy:GetDescendants() do
-		if item:IsA("LuaSourceContainer") then
+		if item:IsA("LuaSourceContainer") or item:IsA("Tool") or item:IsA("Sound") then
 			item:Destroy()
+		elseif item:IsA("Motor6D") then
+			item.Transform = CFrame.identity -- standing straight, not frozen mid-animation
+		elseif item:IsA("BasePart") then
+			item.LocalTransparencyModifier = 0 -- first person hides your own body; show it here
 		end
+	end
+	local humanoid = copy:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	end
 	local world = Instance.new("WorldModel")
 	world.Parent = viewport
-	copy:PivotTo(CFrame.new(0, 3, 0) * CFrame.Angles(0, math.rad(200), 0))
+	-- facing the camera, turned a little so it doesn't look flat
+	copy:PivotTo(CFrame.new(0, 3, 0) * CFrame.Angles(0, math.rad(-18), 0))
 	copy.Parent = world
 	local camera = viewport:FindFirstChildOfClass("Camera") or Instance.new("Camera")
 	camera.FieldOfView = 30

@@ -25,7 +25,10 @@ function EmoteService.init()
 	}, function(player: Player, name: string)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if character and humanoid and humanoid.Health > 0 and not character:FindFirstChildOfClass("Tool") then
+		if character and humanoid and humanoid.Health > 0 then
+			if name ~= "" then
+				humanoid:UnequipTools() -- put the weapon away so the hands are free for the emote
+			end
 			character:SetAttribute("Emote", if name == "" then nil else name)
 			if name == "Sit" then
 				humanoid.Sit = true -- sit on the ground (Roblox's own sitting pose)

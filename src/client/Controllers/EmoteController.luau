@@ -28,6 +28,7 @@ local EmoteController = {}
 
 local panel: Frame
 local open = false
+local startedAt = 0
 
 local function setOpen(value: boolean)
 	open = value
@@ -36,6 +37,11 @@ local function setOpen(value: boolean)
 end
 
 local function play(name: string)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid:UnequipTools() -- hands free (the server does it too)
+	end
+	startedAt = os.clock()
 	Remotes.event("Emote"):FireServer(name)
 	setOpen(false)
 end
@@ -89,6 +95,9 @@ function EmoteController.init()
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if not (character and humanoid and character:GetAttribute("Emote")) then
 			return
+		end
+		if os.clock() - startedAt < 0.6 then
+			return -- give the server a moment (it puts the weapon away first)
 		end
 		if
 			humanoid.MoveDirection.Magnitude > 0.1
