@@ -18,6 +18,7 @@ local Remotes = require(Shared.Net.Remotes)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local InventoryController = require(script.Parent.InventoryController)
 local Toast = require(script.Parent.Parent.UI.Toast)
+local OutfitBuilder = require(Shared.World.OutfitBuilder)
 
 local Colors = Theme.Colors
 
@@ -78,6 +79,8 @@ local function frame(props: { [string]: any }): Frame
 	return f
 end
 
+local refreshTilesLater: () -> () = function() end -- set once the tiles exist (below)
+
 local function send()
 	sendToken += 1
 	local mine = sendToken
@@ -85,6 +88,7 @@ local function send()
 		if mine == sendToken then
 			Remotes.event("ClothingChange"):FireServer(outfit)
 			refreshPreview()
+			refreshTilesLater() -- the tiles show the new colour too
 		end
 	end)
 end
@@ -96,6 +100,97 @@ local function refreshAll()
 end
 
 local player = Players.LocalPlayer
+
+-- little 3D pictures on the style tiles: YOUR character wearing that style, close up on the
+-- body part it changes (OutfitBuilder draws exactly what the server will)
+type TilePreview = { slot: Clothing.Slot, style: number, viewport: ViewportFrame, section: string }
+local tilePreviews: { TilePreview } = {}
+local currentSection = "Head"
+local previewsToken = 0
+local FOCUS: { [string]: { part: string, distance: number, back: boolean? } } = {
+	Build = { part = "UpperTorso", distance = 9 },
+	Brows = { part = "Head", distance = 2.6 },
+	Beard = { part = "Head", distance = 2.8 },
+	Scar = { part = "Head", distance = 2.6 },
+	Hair = { part = "Head", distance = 3.2 },
+	Hat = { part = "Head", distance = 3.6 },
+	Face = { part = "Head", distance = 3.0 },
+	Top = { part = "UpperTorso", distance = 5 },
+	Vest = { part = "UpperTorso", distance = 5 },
+	Back = { part = "UpperTorso", distance = 5.5, back = true },
+	Gloves = { part = "RightHand", distance = 2.4 },
+	Pants = { part = "LowerTorso", distance = 6 },
+	Shoes = { part = "LeftFoot", distance = 3 },
+}
+
+local function cleanCopy(character: Model): Model?
+	local was = character.Archivable
+	character.Archivable = true
+	local copy = character:Clone()
+	character.Archivable = was
+	if not copy then
+		return nil
+	end
+	for _, item in copy:GetDescendants() do
+		if item:IsA("LuaSourceContainer") or item:IsA("Tool") or item:IsA("Sound") then
+			item:Destroy()
+		elseif item:IsA("Motor6D") then
+			item.Transform = CFrame.identity
+		elseif item:IsA("BasePart") then
+			item.LocalTransparencyModifier = 0
+		end
+	end
+	return copy
+end
+
+local function refreshTilePreviews()
+	previewsToken += 1
+	local mine = previewsToken
+	task.delay(0.3, function()
+		if mine ~= previewsToken then
+			return
+		end
+		local character = player.Character
+		local template = character and cleanCopy(character)
+		if not template then
+			return
+		end
+		template:PivotTo(CFrame.new())
+		for _, tilePreview in tilePreviews do
+			if tilePreview.section ~= currentSection then
+				continue
+			end
+			tilePreview.viewport:ClearAllChildren()
+			local copy = template:Clone()
+			local look = table.clone(outfit)
+			look[tilePreview.slot.id] = { tilePreview.style, outfit[tilePreview.slot.id][2] }
+			OutfitBuilder.dress(copy, look)
+			for _, part in copy:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.Anchored = true
+				end
+			end
+			local tileWorld = Instance.new("WorldModel")
+			copy.Parent = tileWorld
+			tileWorld.Parent = tilePreview.viewport
+			local focus = FOCUS[tilePreview.slot.id] or FOCUS.Build
+			local target = copy:FindFirstChild(focus.part) :: BasePart?
+			local at = if target then target.Position else Vector3.new(0, 2, 0)
+			local camera = Instance.new("Camera")
+			camera.FieldOfView = 30
+			local side = if focus.back then 1 else -1
+			camera.CFrame = CFrame.lookAt(
+				at + Vector3.new(focus.distance * 0.3, focus.distance * 0.15, side * focus.distance),
+				at
+			)
+			camera.Parent = tilePreview.viewport
+			tilePreview.viewport.CurrentCamera = camera
+		end
+		template:Destroy()
+	end)
+end
+refreshTilesLater = refreshTilePreviews
+
 local sectionPages: { [string]: ScrollingFrame } = {}
 local sectionButtons: { [string]: TextButton } = {}
 local equippedGrid: Frame
@@ -174,6 +269,18 @@ local function buildSlot(slot: Clothing.Slot, order: number, parent: Instance)
 		local styles = grid(parent, order * 10 + 1, Vector2.new(104, 72))
 		for index, name in slot.styles do
 			local button = tile(styles, index, Vector2.new(104, 72), Colors.PanelLight, name)
+			local picture = Instance.new("ViewportFrame")
+			picture.Name = "Picture"
+			picture.BackgroundTransparency = 1
+			picture.Size = UDim2.new(1, 0, 1, -14)
+			picture.Ambient = Color3.fromRGB(170, 170, 170)
+			picture.LightDirection = Vector3.new(-0.5, -1, -1)
+			picture.ZIndex = 0
+			picture.Parent = button
+			table.insert(
+				tilePreviews,
+				{ slot = slot, style = index, viewport = picture, section = slot.section }
+			)
 			if (slot.lockedStyles and slot.lockedStyles[name]) or Clothing.ArmourStyles[name] then
 				lockIcon(button)
 			end
@@ -256,6 +363,8 @@ local function buildSlot(slot: Clothing.Slot, order: number, parent: Instance)
 end
 
 local function showSection(name: string)
+	currentSection = name
+	refreshTilePreviews()
 	for section, page in sectionPages do
 		page.Visible = section == name
 		Theme.setSelected(sectionButtons[section], section == name)
@@ -392,6 +501,7 @@ function ClothingController.init()
 	page:GetPropertyChangedSignal("Visible"):Connect(function()
 		if page.Visible then
 			refreshPreview()
+			refreshTilePreviews()
 		end
 	end)
 

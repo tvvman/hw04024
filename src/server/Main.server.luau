@@ -37,7 +37,6 @@ local services = {
 	require(Server.Services.SurvivalService),
 	require(Server.Services.RadioService),
 	require(Server.Services.MeleeService),
-	require(Server.Services.EmoteService),
 }
 
 for _, service in services do

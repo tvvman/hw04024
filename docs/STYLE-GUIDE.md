@@ -457,5 +457,6 @@ pixel style instead of the realistic look below. Not yet: prison, warehouse, rai
   stocks, scopes, bipods. Used in your hands, on the ground and as 3D pictures on inventory / hotbar tiles.
   Imported meshes (WeaponModelSetup) still win when present. ✅
 - **Suppressor:** round can with rings on the muzzle; quieter shot, almost no flash, zombies hear less. ✅
+- **Emotes:** removed for now (owner).
 - **Melee:** Combat Knife, Machete, Crowbar, Baseball Bat, Fire Axe (hotbar, click to swing, quiet). ✅
 - **Medical in the hotbar:** bandage / IFAK / medkit, click to use. ✅  No classes (owner's call).
