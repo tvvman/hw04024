@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage").Shared
 local GameConfig = require(Shared.Config.GameConfig)
 local Island = require(Shared.World.Island)
+local ItemModelBuilder = require(Shared.World.ItemModelBuilder)
 local Items = require(Shared.Config.Items)
 local LootTables = require(Shared.Config.LootTables)
 
@@ -320,6 +321,39 @@ function LootService.dropItem(
 	part.CanQuery = true
 	part.CFrame = CFrame.new(position + Vector3.new(rng:NextNumber(-1, 1), 1.5, rng:NextNumber(-1, 1)))
 		* CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	-- the item's 3D model (Config/ItemModels) on top of an invisible box that does the physics;
+	-- guns lie on their side
+	local model = ItemModelBuilder.build(item.id)
+	if model then
+		local lying = if def and def.category == "Weapon"
+			then CFrame.Angles(0, 0, math.rad(90))
+			else CFrame.identity
+		model:PivotTo(lying)
+		local box, size = model:GetBoundingBox()
+		part.Size = Vector3.new(math.max(size.X, 0.4), math.max(size.Y, 0.4), math.max(size.Z, 0.4))
+		part.Transparency = 1
+		local offset = box:Inverse()
+		for _, piece in model:GetChildren() do
+			if piece:IsA("BasePart") and piece.Name ~= "Handle" then
+				piece.CFrame = part.CFrame * offset * piece.CFrame
+				piece.CanCollide = false
+				piece.CanQuery = false
+				piece.CanTouch = false
+				piece.Massless = true
+				for _, weld in piece:GetChildren() do
+					if weld:IsA("WeldConstraint") then
+						weld:Destroy()
+					end
+				end
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = part
+				weld.Part1 = piece
+				weld.Parent = piece
+				piece.Parent = part
+			end
+		end
+		model:Destroy()
+	end
 	part.Parent = groundFolder
 	part:SetNetworkOwner(nil)
 

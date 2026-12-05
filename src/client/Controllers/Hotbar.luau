@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
 
 local Theme = require(script.Parent.Parent.UI.Theme)
+local ItemIcon = require(script.Parent.Parent.UI.ItemIcon)
 
 local player = Players.LocalPlayer
 local Colors = Theme.Colors
@@ -32,7 +33,7 @@ local KEYS = {
 	Enum.KeyCode.Seven,
 }
 
-type Slot = { frame: Frame, stroke: UIStroke, name: TextLabel, icon: ImageLabel, tool: Tool? }
+type Slot = { frame: Frame, stroke: UIStroke, name: TextLabel, icon: ImageLabel, tool: Tool?, shown: string? }
 
 local Hotbar = {}
 
@@ -58,8 +59,20 @@ local function refresh()
 			slot.name.Visible = false
 		else
 			slot.icon.Visible = false
+			-- 3D picture of the gun / item (ItemIcon); text when there's no model
+			local id = tool and (tool:GetAttribute("WeaponId") or tool:GetAttribute("ItemId")) :: string?
+			if id ~= slot.shown then
+				local old = slot.frame:FindFirstChild("Icon")
+				if old then
+					old:Destroy()
+				end
+				slot.shown = id
+				if id then
+					ItemIcon.attach(slot.frame, id)
+				end
+			end
 			slot.name.Text = if tool then tool.Name else ""
-			slot.name.Visible = tool ~= nil
+			slot.name.Visible = tool ~= nil and slot.frame:FindFirstChild("Icon") == nil
 		end
 	end
 end

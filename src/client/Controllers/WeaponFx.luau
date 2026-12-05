@@ -188,6 +188,13 @@ function WeaponFx.playSound(
 	Debris:AddItem(sound, 6)
 end
 
+-- the gunshot: quieter and lower with a suppressor on
+function WeaponFx.fireSound(soundId: string, tool: Instance)
+	local quiet = tool:GetAttribute("Att_Muzzle") == "Suppressor"
+	local where = tool:FindFirstChild("Handle") or tool
+	WeaponFx.playSound(soundId, where, if quiet then 0.3 else 1, 0.04)
+end
+
 ---------------------------------------------------------------------------------------------------
 -- muzzle flash + tracer
 ---------------------------------------------------------------------------------------------------
@@ -201,15 +208,17 @@ function WeaponFx.muzzleFlash(tool: Instance)
 	end
 
 	-- a big, bright white-yellow flash that lights up a dark room for a moment
+	-- (with a suppressor: only a faint glow and no fireball)
+	local quiet = tool:GetAttribute("Att_Muzzle") == "Suppressor"
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 226, 180)
-	light.Range = 22
-	light.Brightness = 9
+	light.Range = if quiet then 6 else 22
+	light.Brightness = if quiet then 2 else 9
 	light.Shadows = true
 	light.Parent = parent
 	Debris:AddItem(light, 0.07)
 
-	if muzzle then
+	if muzzle and not quiet then
 		-- soft glare around the muzzle (the "lens flare")
 		burst(muzzle, {
 			Texture = SMOKE_TEXTURE,

@@ -452,3 +452,8 @@ pixel style instead of the realistic look below. Not yet: prison, warehouse, rai
   circles), on the HUD ("RED ZONE") and with the place name when you arrive. ✅
 - **Scale:** houses must tower over a survivor (walls ~2.5x your height). Buildings are built 1.3x. ✅
 - **Crouch:** low ready crouch, feet flat, short steps while moving. ✅
+- **Weapons & items in 3D:** every gun and common item has a detailed part-built model
+  (`tools/gen_item_models.py` -> `Config/ItemModels.luau`): round barrels, rails, sights, curved mags,
+  stocks, scopes, bipods. Used in your hands, on the ground and as 3D pictures on inventory / hotbar tiles.
+  Imported meshes (WeaponModelSetup) still win when present. ✅
+- **Suppressor:** round can with rings on the muzzle; quieter shot, almost no flash, zombies hear less. ✅

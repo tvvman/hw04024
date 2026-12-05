@@ -241,6 +241,8 @@ local function noPhysics(part: BasePart)
 	part.CastShadow = true
 end
 
+local ItemModelBuilder = require(game:GetService("ReplicatedStorage").Shared.World.ItemModelBuilder)
+
 local PlaceholderModels = {}
 
 -- new guns borrow the closest stand-in until their Forma model is imported
@@ -260,7 +262,35 @@ local LOOKALIKE = {
 	Rifle20mm = "Rifle",
 }
 
+-- The detailed part-built model from Config/ItemModels (every gun has one), as a Tool.
+local function fromItemModel(weaponId: string): Tool?
+	local data = ItemModelBuilder.data(weaponId)
+	local model = ItemModelBuilder.build(weaponId)
+	if not (data and model) then
+		return nil
+	end
+	local tool = Instance.new("Tool")
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") then
+			noPhysics(part)
+			part.Parent = tool
+		end
+	end
+	model:Destroy()
+	local handle = tool:FindFirstChild("Handle") :: BasePart
+	local muzzle = Instance.new("Attachment")
+	muzzle.Name = "Muzzle"
+	muzzle.Position = Vector3.new(data.muzzle[1], data.muzzle[2], data.muzzle[3])
+	muzzle.Parent = handle
+	tool.Grip = CFrame.new(data.grip[1], data.grip[2], data.grip[3])
+	return tool
+end
+
 function PlaceholderModels.build(weaponId: string): Tool
+	local detailed = fromItemModel(weaponId)
+	if detailed then
+		return detailed
+	end
 	local spec = SPECS[weaponId] or SPECS[LOOKALIKE[weaponId] or ""]
 	assert(spec, "No placeholder model for " .. weaponId)
 

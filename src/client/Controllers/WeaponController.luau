@@ -191,7 +191,7 @@ local function tryFire()
 	-- local feedback (instant, cosmetic)
 	local muzzle = WeaponFx.muzzlePosition(tool) or origin
 	WeaponFx.muzzleFlash(tool)
-	WeaponFx.playSound(def.sounds.fire, tool:FindFirstChild("Handle") or tool, 1, 0.04)
+	WeaponFx.fireSound(def.sounds.fire, tool)
 	-- each gun has its own recoil; full-auto bursts climb a little more with every shot
 	streak = if now - lastShotAt < 60 / def.fireRate * 1.8 then streak + 1 else 0
 	lastShotAt = now
@@ -400,7 +400,7 @@ local function listenToServer()
 			local muzzle = if tool then WeaponFx.muzzlePosition(tool) or origin else origin
 			if tool and def then
 				WeaponFx.muzzleFlash(tool)
-				WeaponFx.playSound(def.sounds.fire, tool:FindFirstChild("Handle") or tool, 1, 0.04)
+				WeaponFx.fireSound(def.sounds.fire, tool)
 			end
 
 			local params = RaycastParams.new()
@@ -429,7 +429,7 @@ local function listenToServer()
 			end
 			local tool = equippedToolOf(shooter)
 			if tool then
-				WeaponFx.playSound(def.sounds.fire, tool:FindFirstChild("Handle") or tool, 1, 0.04)
+				WeaponFx.fireSound(def.sounds.fire, tool)
 			end
 			local ignore: { Instance } = {}
 			if shooter and shooter.Character then

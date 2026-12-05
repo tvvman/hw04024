@@ -25,6 +25,7 @@ local Attachments = require(Shared.Config.Attachments)
 local Items = require(Shared.Config.Items)
 local Weapons = require(Shared.Config.Weapons)
 local Remotes = require(Shared.Net.Remotes)
+local ItemIcon = require(script.Parent.Parent.UI.ItemIcon)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local CameraController = require(script.Parent.CameraController)
 
@@ -444,6 +445,19 @@ local function makeTile(item: any, location: Location, slot: number?, fill: bool
 		icon.Size = UDim2.new(1, -8, 1, -14)
 		icon.Position = UDim2.fromOffset(4, 4)
 		icon.Parent = tile
+	elseif ItemIcon.attach(tile, item.id) then
+		-- 3D picture + the name small in the corner
+		Theme.label(itemTitle(item), 9, {
+			Position = UDim2.fromOffset(4, 2),
+			Size = UDim2.new(1, -8, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			TextWrapped = true,
+			TextColor3 = Colors.TextDim,
+			TextStrokeTransparency = 0.6,
+			FontFace = Theme.Fonts.Regular,
+			ZIndex = 2,
+			Parent = tile,
+		})
 	else
 		Theme.label(itemTitle(item), 10, {
 			Position = UDim2.fromOffset(4, 3),

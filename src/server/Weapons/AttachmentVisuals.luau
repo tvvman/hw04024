@@ -93,16 +93,38 @@ function AttachmentVisuals.apply(tool: Tool, attachments: { [string]: string }?)
 			recoil *= def.recoil
 		end
 		if id == "Suppressor" then
-			add(
+			-- a fat round can on the muzzle with grip rings and a darker end cap
+			local can = add(
 				tool,
 				handle,
 				"Suppressor",
-				Vector3.new(0.16, 0.16, 0.8),
-				CFrame.new(muzzlePos + Vector3.new(0, 0, -0.4)),
+				Vector3.new(0.2, 0.2, 1.0),
+				CFrame.new(muzzlePos + Vector3.new(0, 0, -0.5)),
 				true
 			)
+			can.Color = Color3.fromRGB(30, 30, 32)
+			for _, dz in { -0.15, -0.45, -0.75 } do
+				add(
+					tool,
+					handle,
+					"SuppressorRing",
+					Vector3.new(0.21, 0.21, 0.04),
+					CFrame.new(muzzlePos + Vector3.new(0, 0, dz)),
+					true
+				).Color =
+					Color3.fromRGB(56, 56, 60)
+			end
+			add(
+				tool,
+				handle,
+				"SuppressorCap",
+				Vector3.new(0.17, 0.17, 0.05),
+				CFrame.new(muzzlePos + Vector3.new(0, 0, -1.02)),
+				true
+			).Color =
+				Color3.fromRGB(14, 14, 14)
 			if muzzle and muzzle:IsA("Attachment") then
-				muzzle.Position = muzzlePos + Vector3.new(0, 0, -0.8) -- the flash comes out of the end
+				muzzle.Position = muzzlePos + Vector3.new(0, 0, -1.05) -- the flash comes out of the end
 			end
 		elseif id == "RedDot" then
 			add(
