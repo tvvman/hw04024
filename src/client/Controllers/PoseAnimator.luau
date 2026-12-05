@@ -179,7 +179,40 @@ local function step(dt: number)
 		end
 		local tool = character:FindFirstChildOfClass("Tool")
 		local targets = if tool and not humanoid.Sit then gunPose(tool, other == player, t) else nil
-		if not tool and not humanoid.Sit then
+		local emote = character:GetAttribute("Emote") :: string?
+		if emote and not tool then
+			local wave = math.sin(t * 8)
+			local poses: { [string]: { [string]: CFrame } } = {
+				Wave = {
+					RightShoulder = CFrame.Angles(rad(160), 0, rad(wave * 20)),
+					RightElbow = CFrame.Angles(rad(20), 0, 0),
+				},
+				Salute = {
+					RightShoulder = CFrame.Angles(rad(100), rad(-40), rad(-20)),
+					RightElbow = CFrame.Angles(rad(120), 0, 0),
+				},
+				Point = { RightShoulder = CFrame.Angles(rad(90), rad(5), 0) },
+				HandsUp = {
+					RightShoulder = CFrame.Angles(rad(170), 0, rad(-10)),
+					LeftShoulder = CFrame.Angles(rad(170), 0, rad(10)),
+					RightElbow = CFrame.Angles(rad(15), 0, 0),
+					LeftElbow = CFrame.Angles(rad(15), 0, 0),
+				},
+				Shrug = {
+					RightShoulder = CFrame.Angles(rad(20), 0, rad(-25)),
+					LeftShoulder = CFrame.Angles(rad(20), 0, rad(25)),
+					RightElbow = CFrame.Angles(rad(70), 0, 0),
+					LeftElbow = CFrame.Angles(rad(70), 0, 0),
+					Neck = CFrame.Angles(0, 0, rad(10)),
+				},
+				Sit = {
+					RightShoulder = CFrame.Angles(rad(15), 0, 0),
+					LeftShoulder = CFrame.Angles(rad(15), 0, 0),
+				},
+			}
+			targets = poses[emote]
+		end
+		if not tool and not humanoid.Sit and not emote then
 			-- fists: a quick jab with the right arm when "SwingAt" is fresh
 			local swingAt = character:GetAttribute("SwingAt") :: number?
 			local since = if swingAt then workspace:GetServerTimeNow() - swingAt else math.huge

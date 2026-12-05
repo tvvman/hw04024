@@ -20,6 +20,7 @@ local GameInfo = require(Shared.Config.GameInfo)
 local GameConfig = require(Shared.Config.GameConfig)
 local Items = require(Shared.Config.Items)
 local Clothing = require(Shared.Config.Clothing)
+local ItemModelBuilder = require(Shared.World.ItemModelBuilder)
 local Attachments = require(Shared.Config.Attachments)
 local WeaponSkins = require(Shared.Config.WeaponSkins)
 local Remotes = require(Shared.Net.Remotes)
@@ -107,6 +108,35 @@ local function applyArmour(player: Player, state: State)
 	humanoid:SetAttribute("ArmorHead", head)
 	humanoid:SetAttribute("ArmorBody", body)
 	player:SetAttribute("HasNVG", state.worn.Eyes ~= nil) -- NightVisionController (Y)
+	-- the goggles sit on your forehead (everyone sees them)
+	local character = humanoid.Parent :: Model
+	local headPart = character:FindFirstChild("Head")
+	local old = character:FindFirstChild("WornNVG")
+	if old then
+		old:Destroy()
+	end
+	local model = state.worn.Eyes and headPart and headPart:IsA("BasePart") and ItemModelBuilder.build("NVG")
+	if model and headPart and headPart:IsA("BasePart") then
+		model.Name = "WornNVG"
+		model:PivotTo(
+			head.CFrame
+				* CFrame.new(0, head.Size.Y * 0.45, -head.Size.Z / 2 - 0.15)
+				* CFrame.Angles(math.rad(-20), 0, 0)
+		)
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
+				part.Massless = true
+			end
+		end
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = headPart
+		weld.Part1 = model.PrimaryPart
+		weld.Parent = model
+		model.Parent = character
+	end
 end
 
 local function wornChanged(player: Player, state: State)
