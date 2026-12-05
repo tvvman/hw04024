@@ -1,9 +1,12 @@
 --[[
-	ClothingController
-	The "Clothes" tab (TAB screen and main menu). One row per slot (Skin, Hair, Top, Pants, Boots,
-	Hat, Vest, Face, Back, Gloves): "< style >" to change the style, and a row of colour squares.
-	Every change is sent to the server (ClothingService), which dresses your character right away
-	and saves the outfit so it's the same on every server. Press V for third person to look at it.
+	ClothingController  (Character screen, docs/STYLE-GUIDE.md section 31)
+	Laid out like the reference: on the left a scrolling panel of tiles for one category, a column of
+	big category buttons (HEAD / SHIRT / PANTS / GEAR) next to it, your survivor turning in the middle
+	and "Equipped Items" on the right.
+	  every slot = a grid of style tiles + a grid of colour squares (skin tones are big squares)
+	  locked tiles show a padlock: they open when you finish the starter quests (the server checks)
+	Every change goes to the server (ClothingService), which dresses your character and saves the
+	outfit, so it's the same on every server. Shown in the TAB screen and in the main menu.
 ]]
 
 local Players = game:GetService("Players")
@@ -14,9 +17,9 @@ local Clothing = require(Shared.Config.Clothing)
 local Remotes = require(Shared.Net.Remotes)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local InventoryController = require(script.Parent.InventoryController)
+local Toast = require(script.Parent.Parent.UI.Toast)
 
 local Colors = Theme.Colors
-local ROW = 52
 
 local ClothingController = {}
 
@@ -92,122 +95,255 @@ local function refreshAll()
 	end
 end
 
-local function buildRow(slot: Clothing.Slot, order: number, parent: Instance)
-	local row = frame({
-		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, ROW),
-		BackgroundTransparency = 0.5,
-		BackgroundColor3 = Colors.PanelLight,
+local player = Players.LocalPlayer
+local sectionPages: { [string]: ScrollingFrame } = {}
+local sectionButtons: { [string]: TextButton } = {}
+local equippedGrid: Frame
+
+local function unlocked(): boolean
+	return player:GetAttribute("StarterDone") == true
+end
+
+local function lockIcon(parent: Instance)
+	Theme.label("LOCKED", 9, {
+		Name = "Lock",
+		Position = UDim2.fromOffset(4, 3),
+		FontFace = Theme.Fonts.Bold,
+		TextColor3 = Colors.Text,
+		TextStrokeTransparency = 0.3,
 		Parent = parent,
 	})
-	Theme.corner(row)
-	Theme.label(
-		slot.label,
-		14,
-		{ Position = UDim2.fromOffset(12, 8), FontFace = Theme.Fonts.Bold, Parent = row }
-	)
+end
 
-	local styleButton: TextButton? = nil
-	if #slot.styles > 1 then
-		styleButton = Theme.button("", false, {
-			Position = UDim2.fromOffset(12, 26),
-			Size = UDim2.fromOffset(170, 22),
-			Parent = row,
+local function tile(parent: Instance, order: number, size: Vector2, color: Color3, text: string?): TextButton
+	local button = Instance.new("TextButton")
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.LayoutOrder = order
+	button.Size = UDim2.fromOffset(size.X, size.Y)
+	button.BackgroundColor3 = color
+	button.BorderSizePixel = 0
+	Theme.stroke(button, Colors.Stroke, 1)
+	button.Parent = parent
+	if text then
+		Theme.label(text, 11, {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -4),
+			Size = UDim2.new(1, -6, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Parent = button,
 		})
-		local button = styleButton :: TextButton
-		button.TextSize = 12
-		button.Activated:Connect(function()
-			local entry = outfit[slot.id]
-			entry[1] = entry[1] % #slot.styles + 1
-			refreshAll()
-			send()
-		end)
 	end
+	return button
+end
 
-	local swatches =
-		frame({ Position = UDim2.fromOffset(200, 10), Size = UDim2.new(1, -212, 0, 32), Parent = row })
-	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(22, 22)
-	grid.CellPadding = UDim2.fromOffset(5, 5)
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.Parent = swatches
-	local swatchButtons: { TextButton } = {}
-	for index, color in slot.colors do
-		local swatch = Instance.new("TextButton")
-		swatch.Text = ""
-		swatch.AutoButtonColor = false
-		swatch.LayoutOrder = index
-		swatch.BackgroundColor3 = color
-		swatch.BorderSizePixel = 0
-		Theme.corner(swatch)
-		Theme.stroke(swatch, Colors.Stroke, 1)
-		swatch.Parent = swatches
-		swatch.Activated:Connect(function()
-			outfit[slot.id][2] = index
-			refreshAll()
-			send()
-		end)
-		swatchButtons[index] = swatch
+local function grid(parent: Instance, order: number, cell: Vector2): Frame
+	local holder = frame({
+		LayoutOrder = order,
+		Size = UDim2.new(1, -8, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Parent = parent,
+	})
+	local layout = Instance.new("UIGridLayout")
+	layout.CellSize = UDim2.fromOffset(cell.X, cell.Y)
+	layout.CellPadding = UDim2.fromOffset(4, 4)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = holder
+	return holder
+end
+
+local function highlight(button: TextButton, on: boolean)
+	local stroke = button:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = if on then Color3.new(1, 1, 1) else Colors.Stroke
+		stroke.Thickness = if on then 2 else 1
 	end
+end
 
+-- one slot: title, style tiles, colour squares
+local function buildSlot(slot: Clothing.Slot, order: number, parent: Instance)
+	Theme.label(slot.label, 15, {
+		LayoutOrder = order * 10,
+		FontFace = Theme.Fonts.Bold,
+		Parent = parent,
+	})
+	local styleTiles: { TextButton } = {}
+	if #slot.styles > 1 then
+		local styles = grid(parent, order * 10 + 1, Vector2.new(104, 72))
+		for index, name in slot.styles do
+			local button = tile(styles, index, Vector2.new(104, 72), Colors.PanelLight, name)
+			if slot.lockedStyles and slot.lockedStyles[name] then
+				lockIcon(button)
+			end
+			button.Activated:Connect(function()
+				if slot.lockedStyles and slot.lockedStyles[name] and not unlocked() then
+					Toast.show(Clothing.LockText .. " to unlock " .. name)
+					return
+				end
+				outfit[slot.id][1] = index
+				refreshAll()
+				send()
+			end)
+			styleTiles[index] = button
+		end
+	end
+	local big = slot.id == "Skin"
+	local cell = if big then Vector2.new(70, 70) else Vector2.new(36, 36)
+	local colorTiles: { TextButton } = {}
+	if #slot.colors > 1 then
+		local colors = grid(parent, order * 10 + 2, cell)
+		for index, color in slot.colors do
+			local button = tile(colors, index, cell, color)
+			if slot.lockedColors and slot.lockedColors[index] then
+				lockIcon(button)
+			end
+			button.Activated:Connect(function()
+				if slot.lockedColors and slot.lockedColors[index] and not unlocked() then
+					Toast.show(Clothing.LockText .. " to unlock this colour")
+					return
+				end
+				outfit[slot.id][2] = index
+				refreshAll()
+				send()
+			end)
+			colorTiles[index] = button
+		end
+	end
 	table.insert(refreshers, function()
 		local entry = outfit[slot.id]
-		if styleButton then
-			styleButton.Text = "<  " .. slot.styles[entry[1]] .. "  >"
+		local open = unlocked()
+		for index, button in styleTiles do
+			highlight(button, index == entry[1])
+			local lock = button:FindFirstChild("Lock")
+			if lock then
+				(lock :: TextLabel).Visible = not open
+			end
+			-- the chosen colour tints the style tiles, so you see it before you pick
+			button.BackgroundColor3 = if slot.id == "Skin" or slot.id == "Build"
+				then Colors.PanelLight
+				else Colors.PanelLight:Lerp(slot.colors[entry[2]], 0.55)
 		end
-		for index, swatch in swatchButtons do
-			local stroke = swatch:FindFirstChildOfClass("UIStroke")
-			if stroke then
-				stroke.Color = if index == entry[2] then Colors.AccentBright else Colors.Stroke
-				stroke.Thickness = if index == entry[2] then 2 else 1
+		for index, button in colorTiles do
+			highlight(button, index == entry[2])
+			local lock = button:FindFirstChild("Lock")
+			if lock then
+				(lock :: TextLabel).Visible = not open
 			end
 		end
 	end)
 end
 
+local function showSection(name: string)
+	for section, page in sectionPages do
+		page.Visible = section == name
+		Theme.setSelected(sectionButtons[section], section == name)
+	end
+end
+
+local function refreshEquipped()
+	for _, child in equippedGrid:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local order = 0
+	for _, slot in Clothing.Slots do
+		local entry = outfit[slot.id]
+		local style = slot.styles[entry[1]]
+		if style ~= "None" and slot.id ~= "Build" and slot.id ~= "Skin" then
+			order += 1
+			local chip = tile(
+				equippedGrid,
+				order,
+				Vector2.new(96, 64),
+				slot.colors[entry[2]]:Lerp(Colors.Panel, 0.35),
+				style
+			)
+			chip.Active = false
+		end
+	end
+end
+
 function ClothingController.init()
 	local page = frame({ Name = "ClothesPage" })
-	local panel = Theme.panel({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.new(0, 1040, 1, 0),
-		Parent = page,
-	})
-	Theme.label(
-		"CLOTHES",
-		22,
-		{ Position = UDim2.fromOffset(16, 12), FontFace = Theme.Fonts.Bold, Parent = panel }
-	)
-	Theme.label("Saved on every server. Press V to see yourself in third person.", 12, {
-		Position = UDim2.fromOffset(16, 42),
-		TextColor3 = Colors.TextDim,
+	local panel = frame({ Size = UDim2.fromScale(1, 1), Parent = page })
+
+	-- left: the tiles of one category
+	local left =
+		Theme.panel({ Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0, 500, 1, 0), Parent = panel })
+	for index, section in Clothing.Sections do
+		local list = Instance.new("ScrollingFrame")
+		list.BackgroundTransparency = 1
+		list.BorderSizePixel = 0
+		list.Position = UDim2.fromOffset(14, 12)
+		list.Size = UDim2.new(1, -20, 1, -24)
+		list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		list.CanvasSize = UDim2.new()
+		list.ScrollBarThickness = 4
+		list.Visible = index == 1
+		list.Parent = left
+		local layout = Instance.new("UIListLayout")
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.Padding = UDim.new(0, 8)
+		layout.Parent = list
+		sectionPages[section] = list
+	end
+	for index, slot in Clothing.Slots do
+		buildSlot(slot, index, sectionPages[slot.section] or sectionPages.Head)
+	end
+
+	-- the category column
+	local column =
+		frame({ Position = UDim2.fromOffset(522, 0), Size = UDim2.new(0, 110, 1, 0), Parent = panel })
+	local columnLayout = Instance.new("UIListLayout")
+	columnLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	columnLayout.Padding = UDim.new(0, 12)
+	columnLayout.Parent = column
+	for index, section in Clothing.Sections do
+		local button = Theme.button(string.upper(section), false, {
+			LayoutOrder = index,
+			Size = UDim2.fromOffset(110, 110),
+			Parent = column,
+		})
+		button.TextSize = 16
+		button.Activated:Connect(function()
+			showSection(section)
+		end)
+		sectionButtons[section] = button
+	end
+	showSection(Clothing.Sections[1])
+
+	-- right: Equipped Items
+	local right = frame({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 60),
+		Size = UDim2.fromOffset(310, 400),
 		Parent = panel,
 	})
-	local list = Instance.new("ScrollingFrame")
-	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
-	list.Position = UDim2.fromOffset(12, 66)
-	list.Size = UDim2.new(0, 700, 1, -78)
-	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	list.CanvasSize = UDim2.new()
-	list.ScrollBarThickness = 4
-	list.Parent = panel
-	local layout = Instance.new("UIListLayout")
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 6)
-	layout.Parent = list
-
-	for index, slot in Clothing.Slots do
-		buildRow(slot, index, list)
-	end
+	Theme.label("Equipped Items", 15, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		FontFace = Theme.Fonts.Bold,
+		Parent = right,
+	})
+	equippedGrid =
+		frame({ Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 1, -30), Parent = right })
+	local equippedLayout = Instance.new("UIGridLayout")
+	equippedLayout.CellSize = UDim2.fromOffset(96, 64)
+	equippedLayout.CellPadding = UDim2.fromOffset(4, 4)
+	equippedLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	equippedLayout.Parent = equippedGrid
+	table.insert(refreshers, refreshEquipped)
 	refreshAll()
+	player:GetAttributeChangedSignal("StarterDone"):Connect(refreshAll)
 
-	-- live 3D preview on the right
+	-- live 3D preview in the middle
 	viewport = Instance.new("ViewportFrame")
-	viewport.BackgroundTransparency = 0.6
-	viewport.BackgroundColor3 = Colors.PanelLight
-	viewport.Position = UDim2.new(0, 724, 0, 66)
-	viewport.Size = UDim2.new(1, -736, 1, -78)
+	viewport.BackgroundTransparency = 1
+	viewport.Position = UDim2.fromOffset(644, 0)
+	viewport.Size = UDim2.new(1, -644 - 330, 1, 0)
 	viewport.Ambient = Color3.fromRGB(140, 140, 140)
 	viewport.LightColor = Color3.fromRGB(255, 244, 228)
 	viewport.LightDirection = Vector3.new(-1, -1, -1)

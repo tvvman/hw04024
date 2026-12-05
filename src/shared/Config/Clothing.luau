@@ -8,7 +8,15 @@
 	(numbers = positions in these lists). The server checks every number.
 ]]
 
-export type Slot = { id: string, label: string, styles: { string }, colors: { Color3 } }
+export type Slot = {
+	id: string,
+	label: string,
+	section: string, -- which category button on the Character screen shows it
+	styles: { string },
+	colors: { Color3 },
+	lockedStyles: { [string]: boolean }?, -- unlocked by finishing the starter quests
+	lockedColors: { [number]: boolean }?,
+}
 
 local rgb = Color3.fromRGB
 
@@ -21,6 +29,9 @@ local SKIN = {
 	rgb(128, 86, 56),
 	rgb(96, 62, 40),
 	rgb(70, 46, 32),
+	rgb(176, 120, 80),
+	rgb(120, 104, 90),
+	rgb(84, 66, 56),
 }
 local CLOTH = {
 	rgb(40, 40, 42),
@@ -50,53 +61,109 @@ local HAIR = {
 	rgb(130, 50, 30),
 	rgb(150, 150, 150),
 	rgb(230, 230, 226),
+	rgb(150, 30, 30), -- the bright ones are locked (lockedColors)
+	rgb(170, 60, 160),
+	rgb(40, 60, 170),
+	rgb(40, 150, 170),
+	rgb(60, 150, 60),
+}
+local BRIGHT_HAIR = { [9] = true, [10] = true, [11] = true, [12] = true, [13] = true }
+local GEAR = {
+	["Helmet"] = true,
+	["Plate Carrier"] = true,
+	["Chest Rig"] = true,
+	["Gas Mask"] = true,
+	["Duffel"] = true,
 }
 
 local SLOTS: { Slot } = {
-	{ id = "Skin", label = "Skin", styles = { "Skin" }, colors = SKIN },
+	{ id = "Skin", label = "Skin", section = "Head", styles = { "Skin" }, colors = SKIN },
 	{
 		id = "Build",
 		label = "Body",
+		section = "Head",
 		styles = { "Average", "Slim", "Heavy", "Tall", "Short" },
 		colors = { rgb(120, 120, 120) },
 	},
-	{ id = "Brows", label = "Eyebrows", styles = { "Normal", "Thick", "Thin" }, colors = HAIR },
+	{
+		id = "Brows",
+		label = "Eyebrows",
+		section = "Head",
+		styles = { "Normal", "Thick", "Thin" },
+		colors = HAIR,
+		lockedColors = BRIGHT_HAIR,
+	},
 	{
 		id = "Beard",
 		label = "Facial Hair",
-		styles = { "None", "Stubble", "Full Beard", "Mustache", "Goatee" },
+		section = "Head",
+		styles = { "None", "Stubble", "Full Beard", "Mustache", "Goatee", "Long Beard", "Chin Strap" },
 		colors = HAIR,
+		lockedColors = BRIGHT_HAIR,
 	},
 	{
 		id = "Scar",
 		label = "Scar",
+		section = "Head",
 		styles = { "None", "Cheek", "Eye" },
 		colors = { rgb(150, 80, 70), rgb(120, 60, 54) },
 	},
-	{ id = "Hair", label = "Hair", styles = { "None", "Short", "Long", "Ponytail", "Buzz" }, colors = HAIR },
+	{
+		id = "Hair",
+		label = "Hair",
+		section = "Head",
+		styles = { "None", "Short", "Long", "Ponytail", "Buzz", "Messy", "Curly", "Bun", "Side Part" },
+		colors = HAIR,
+		lockedColors = BRIGHT_HAIR,
+	},
 	{
 		id = "Top",
 		label = "Top",
+		section = "Shirt",
 		styles = { "T-Shirt", "Long Sleeve", "Hoodie", "Jacket", "Field Coat" },
 		colors = CLOTH,
 	},
-	{ id = "Pants", label = "Pants", styles = { "Jeans", "Cargo Pants", "Work Pants" }, colors = CLOTH },
-	{ id = "Shoes", label = "Boots", styles = { "Boots", "Sneakers" }, colors = CLOTH },
+	{
+		id = "Pants",
+		label = "Pants",
+		section = "Pants",
+		styles = { "Jeans", "Cargo Pants", "Work Pants" },
+		colors = CLOTH,
+	},
+	{ id = "Shoes", label = "Boots", section = "Pants", styles = { "Boots", "Sneakers" }, colors = CLOTH },
 	{
 		id = "Hat",
 		label = "Hat",
+		section = "Gear",
+		lockedStyles = GEAR,
 		styles = { "None", "Cap", "Beanie", "Boonie Hat", "Helmet" },
 		colors = CLOTH,
 	},
 	{
 		id = "Vest",
 		label = "Vest",
+		section = "Gear",
+		lockedStyles = GEAR,
 		styles = { "None", "Plate Carrier", "Hunting Vest", "Chest Rig" },
 		colors = CLOTH,
 	},
-	{ id = "Face", label = "Face", styles = { "None", "Bandana", "Balaclava", "Gas Mask" }, colors = CLOTH },
-	{ id = "Back", label = "Back", styles = { "None", "Daypack", "Hiking Pack", "Duffel" }, colors = CLOTH },
-	{ id = "Gloves", label = "Gloves", styles = { "None", "Gloves" }, colors = CLOTH },
+	{
+		id = "Face",
+		label = "Face",
+		section = "Gear",
+		lockedStyles = GEAR,
+		styles = { "None", "Bandana", "Balaclava", "Gas Mask" },
+		colors = CLOTH,
+	},
+	{
+		id = "Back",
+		label = "Back",
+		section = "Gear",
+		lockedStyles = GEAR,
+		styles = { "None", "Daypack", "Hiking Pack", "Duffel" },
+		colors = CLOTH,
+	},
+	{ id = "Gloves", label = "Gloves", section = "Gear", styles = { "None", "Gloves" }, colors = CLOTH },
 }
 
 local byId: { [string]: Slot } = {}
@@ -124,13 +191,21 @@ local DEFAULT: { [string]: { number } } = {
 local Clothing = {}
 Clothing.Slots = SLOTS
 Clothing.Default = DEFAULT
+Clothing.Sections = { "Head", "Shirt", "Pants", "Gear" }
+Clothing.LockText = "Finish the starter quests"
+
+function Clothing.isLocked(slot: Slot, style: number, color: number): boolean
+	return (slot.lockedStyles ~= nil and slot.lockedStyles[slot.styles[style]] == true)
+		or (slot.lockedColors ~= nil and slot.lockedColors[color] == true)
+end
 
 function Clothing.slot(id: string): Slot?
 	return byId[id]
 end
 
 -- A clean outfit: only known slots, numbers in range; anything missing = the default.
-function Clothing.clean(outfit: any): { [string]: { number } }
+-- unlocked = false: locked picks (lockedStyles / lockedColors) go back to the default too.
+function Clothing.clean(outfit: any, unlocked: boolean?): { [string]: { number } }
 	local result = {}
 	for _, slot in SLOTS do
 		local entry = type(outfit) == "table" and outfit[slot.id]
@@ -145,6 +220,7 @@ function Clothing.clean(outfit: any): { [string]: { number } }
 			and style <= #slot.styles
 			and color >= 1
 			and color <= #slot.colors
+			and (unlocked ~= false or not Clothing.isLocked(slot, style, color))
 		then
 			result[slot.id] = { style, color }
 		else

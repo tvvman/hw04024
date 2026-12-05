@@ -208,6 +208,26 @@ local function dress(character: Model, outfit: any)
 			beardColor,
 			Enum.Material.SmoothPlastic
 		)
+	elseif beardStyle == "Long Beard" then
+		accessory(
+			folder,
+			head,
+			"Beard",
+			Vector3.new(hs.X * 0.95, hs.Y * 0.8, 0.3),
+			CFrame.new(0, -hs.Y * 0.5, -hs.Z / 2 + 0.05),
+			beardColor,
+			Enum.Material.SmoothPlastic
+		)
+	elseif beardStyle == "Chin Strap" then
+		accessory(
+			folder,
+			head,
+			"ChinStrap",
+			Vector3.new(hs.X * 0.95, 0.12, hs.Z * 0.7),
+			CFrame.new(0, -hs.Y * 0.48, -hs.Z * 0.1),
+			beardColor,
+			Enum.Material.SmoothPlastic
+		)
 	elseif beardStyle == "Goatee" then
 		accessory(
 			folder,
@@ -332,7 +352,13 @@ local function dress(character: Model, outfit: any)
 	local hatStyle, hatColor = pick(outfit, "Hat")
 	local hairMaterial = Enum.Material.SmoothPlastic
 	if hairStyle ~= "None" and hatStyle ~= "Helmet" then
-		local thickness = if hairStyle == "Buzz" then 0.06 else 0.2
+		local thickness = if hairStyle == "Buzz"
+			then 0.06
+			elseif hairStyle == "Messy" or hairStyle == "Curly" then 0.34
+			else 0.2
+		if hairStyle == "Curly" then
+			hairMaterial = Enum.Material.Fabric
+		end
 		accessory(
 			folder,
 			head,
@@ -363,6 +389,38 @@ local function dress(character: Model, outfit: any)
 				hairColor,
 				hairMaterial
 			)
+		elseif hairStyle == "Bun" then
+			accessory(
+				folder,
+				head,
+				"Bun",
+				Vector3.new(0.38, 0.38, 0.38),
+				CFrame.new(0, hs.Y * 0.45, hs.Z / 2 + 0.1),
+				hairColor,
+				hairMaterial
+			)
+		elseif hairStyle == "Side Part" then
+			accessory(
+				folder,
+				head,
+				"Fringe",
+				Vector3.new(hs.X * 0.6, 0.16, 0.14),
+				CFrame.new(-hs.X * 0.18, hs.Y * 0.4, -hs.Z / 2 - 0.02) * CFrame.Angles(0, 0, math.rad(8)),
+				hairColor,
+				hairMaterial
+			)
+		elseif hairStyle == "Messy" or hairStyle == "Curly" then
+			for _, side in { -1, 1 } do
+				accessory(
+					folder,
+					head,
+					"HairSide",
+					Vector3.new(0.14, hs.Y * 0.5, hs.Z * 0.8),
+					CFrame.new(side * (hs.X / 2 + 0.05), hs.Y * 0.2, 0.05),
+					hairColor,
+					hairMaterial
+				)
+			end
 		elseif hairStyle == "Ponytail" then
 			accessory(
 				folder,
@@ -613,7 +671,7 @@ local function onCharacter(player: Player, character: Model)
 end
 
 local function onChange(player: Player, outfit: any)
-	local clean = Clothing.clean(outfit)
+	local clean = Clothing.clean(outfit, player:GetAttribute("StarterDone") == true)
 	local profile = ProfileService.get(player)
 	profile.clothing = clean
 	if player.Character then
