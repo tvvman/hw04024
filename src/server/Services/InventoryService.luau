@@ -217,6 +217,18 @@ local function buildSnapshot(player: Player, state: State)
 end
 
 -- Sends the player a fresh copy of their inventory (batched: many changes in one frame = one message).
+-- a backpack in your pockets gives more pocket space (the biggest one counts)
+local function refreshCapacity(state: State)
+	local extra = 0
+	for _, item in state.pockets.items do
+		local def = Items.get(item.id)
+		if def and def.category == "Backpack" then
+			extra = math.max(extra, def.extraSlots or 0)
+		end
+	end
+	state.pockets.capacity = POCKETS_CAPACITY + extra
+end
+
 function InventoryService.sync(player: Player, openUi: boolean?)
 	local state = states[player]
 	if not state then
@@ -232,6 +244,7 @@ function InventoryService.sync(player: Player, openUi: boolean?)
 		if player.Parent ~= Players then
 			return
 		end
+		refreshCapacity(state)
 		updateAmmoAttributes(player, state)
 		refreshTools(player, state)
 		local open = state.openUiNext
@@ -539,7 +552,11 @@ local function useItem(player: Player, state: State, uid: string): boolean
 	end
 	if def.category ~= "Medical" then
 		local handler = useHandlers[def.category]
-		return handler ~= nil and humanoid.Health > 0 and handler(player, item)
+		local used = handler ~= nil and humanoid.Health > 0 and handler(player, item)
+		if used and item.count <= 0 then
+			detach(state, location :: Location, item, extra) -- eaten / worn: it's gone from here
+		end
+		return used
 	end
 	if humanoid.Health <= 0 or humanoid.Health >= humanoid.MaxHealth then
 		return false

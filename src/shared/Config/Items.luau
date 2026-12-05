@@ -11,7 +11,15 @@
 	icon       optional Roblox image id for the tile ("" = text tile)
 ]]
 
-export type Category = "Weapon" | "Ammo" | "Throwable" | "Medical" | "Fuel" | "Attachment"
+export type Category =
+	"Weapon"
+	| "Ammo"
+	| "Throwable"
+	| "Medical"
+	| "Fuel"
+	| "Attachment"
+	| "Food"
+	| "Backpack"
 
 export type ItemDef = {
 	id: string,
@@ -27,6 +35,9 @@ export type ItemDef = {
 	heal: number?, -- Medical: health restored per use
 	fuelCapacity: number?, -- Fuel: litres when full
 	attachmentId: string?, -- Attachment: id in Attachments.luau
+	hunger: number?, -- Food: hunger restored (0-100)
+	thirst: number?, -- Food: thirst restored (0-100)
+	extraSlots: number?, -- Backpack: more pocket space while you wear it
 }
 
 local ITEMS: { [string]: ItemDef } = {
@@ -254,6 +265,82 @@ local ITEMS: { [string]: ItemDef } = {
 		stack = 1,
 		icon = "",
 		attachmentId = "Foregrip",
+	},
+	-- food & water (right-click -> Eat / Drink)
+	CannedBeans = {
+		id = "CannedBeans",
+		name = "Canned Beans",
+		description = "Salty and filling.",
+		category = "Food",
+		size = 1,
+		stack = 4,
+		icon = "",
+		hunger = 35,
+		thirst = -3,
+	},
+	MRE = {
+		id = "MRE",
+		name = "MRE Ration",
+		description = "A full military meal.",
+		category = "Food",
+		size = 2,
+		stack = 2,
+		icon = "",
+		hunger = 60,
+		thirst = 10,
+	},
+	Chips = {
+		id = "Chips",
+		name = "Bag of Chips",
+		description = "Better than nothing.",
+		category = "Food",
+		size = 1,
+		stack = 5,
+		icon = "",
+		hunger = 15,
+		thirst = -5,
+	},
+	WaterBottle = {
+		id = "WaterBottle",
+		name = "Water Bottle",
+		description = "Clean drinking water.",
+		category = "Food",
+		size = 1,
+		stack = 4,
+		icon = "",
+		thirst = 45,
+	},
+	Soda = {
+		id = "Soda",
+		name = "Can of Soda",
+		description = "Warm and flat, but wet.",
+		category = "Food",
+		size = 1,
+		stack = 6,
+		icon = "",
+		thirst = 25,
+		hunger = 5,
+	},
+	-- backpacks (right-click -> Wear): more pocket space
+	Daypack = {
+		id = "Daypack",
+		name = "Daypack",
+		description = "A small backpack: +10 pocket space.",
+		category = "Backpack",
+		size = 3,
+		stack = 1,
+		icon = "",
+		extraSlots = 10,
+	},
+	HikingPack = {
+		id = "HikingPack",
+		name = "Hiking Pack",
+		description = "A big backpack: +20 pocket space.",
+		category = "Backpack",
+		size = 4,
+		stack = 1,
+		icon = "",
+		extraSlots = 20,
 	},
 	-- ammo
 	Ammo20mm = {

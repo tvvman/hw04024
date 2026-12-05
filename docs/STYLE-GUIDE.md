@@ -402,14 +402,14 @@ pixel style instead of the realistic look below. Not yet: prison, warehouse, rai
 
 - **Starter quests** panel top right: "STARTER QUESTS 0/4": Find food or water, Explore a nearby
   location, Kill a zombie, Find a backpack; under it the nearest place + distance ("Gas Station - 123 M");
-  a reward strip "REWARD IN 4 QUESTS: FREE STARTER PACK" with item icons. ⏳
+  a reward strip "REWARD IN 4 QUESTS: FREE STARTER PACK" with item icons. ✅ (SurvivalHud + QuestService; reward = M1911, .45 ammo, bandages, water, beans; once ever)
 - **Key bar** above the hotbar, one box per key: L-SHIFT Sprint (Hold), C Crouch, X Lay Down,
   L-ALT/V Perspective, M Map, TAB Inventory. ✅
 - **Hotbar:** 7 numbered slots, dark diagonal-striped, selected one outlined white; slot 7 = flashlight /
   radio with a red dot. 7 slots ✅, striped look + flashlight ⏳
 - **Bottom left:** hunger (stomach), thirst (drop), health (heart) icons over one bar; a class line
-  ("MEDIC T1 · HEAL 350 HP · 0/350"). Survival bars ⏳, classes ⏳
-- **Nearest place marker** in the world: house icon + "Gas Station - 117 M" floating over it. ⏳
+  ("MEDIC T1 · HEAL 350 HP · 0/350"). Survival bars ✅ (HEALTH / FOOD / WATER meters), classes ⏳
+- **Nearest place marker** in the world: house icon + "Gas Station - 117 M" floating over it. ✅ (until you finish "Explore")
 - **"PROTECTED"** with a shield in the middle after spawning. ✅ (30 s, ends when you shoot)
 - **Lay down** (prone) on X. ✅
 - **Interaction:** "[E] Search" small key box next to the object. ✅ E is the interaction key now.
@@ -419,3 +419,23 @@ pixel style instead of the realistic look below. Not yet: prison, warehouse, rai
 - **Outside:** snowy suburb, siding houses, wooden power poles with wires along the road, pines,
   sidewalks. Power poles ⏳
 - Zombies in plaid shirts / camo, arms forward. ✅ (reach pose)
+
+## 31. Notes from the second screenshot set (character screen, map, inventory, scope)
+
+- **Character tab:** left panel with Skin swatches (11 tones), Hair Color swatches (some locked), Face grid,
+  Hair grid, Facial Hair grid; a column of big category icons (outfits, head, shirt, pants, hat, cabinet,
+  kit box); "Equipped Items" thumbnails top right; character in the middle on a blurred room. ⏳
+- **Locked items** with a padlock and "0/5" counters. ⏳
+- **Map:** paper-style map with an A–H / 1–8 grid, hand-written place names, a green "YOU" arrow,
+  "STAY ALERT STAY ALIVE" scribbled in a corner, key hints along the bottom. Grid ✅ (exists), paper look ⏳
+- **Inventory:** "Vicinity / Ground" on the left, "Equipment" in the middle (character preview, 2 gun
+  slots + helmet / vest / backpack slots, "Hands"), "Inventory" on the right with "Direct Storage (40/40)"
+  and a bag section ("Military Duffel Bag (64/64)"). Backpacks give space ✅ (Daypack +10, Hiking Pack +20)
+- **HUD:** compass strip top middle with degrees ✅, FPS + "Server: 34/50" top right ✅, survival icons
+  bottom left ✅, hotbar with T (radio) and M (map) slots ⏳, bottom key line
+  "[TAB] Inventory [Z] ShiftLock [V] Perspective [RMB+LMB] Fight [M] Map [ALT] Emotes" ✅ (our key bar)
+- **Gun info** on the left while holding a gun: name, condition ("Pristine" in green), ammo type with
+  count "[88x]", "[X] Semi-Auto" fire mode, "[U] Unload". ⏳
+- **Scope:** full-screen black ring with a duplex reticle, "Sensitivity: 0.04", "[LCTRL / B] Hold Breath". ⏳
+- **Food items:** MRE packs in the inventory. ✅ (CannedBeans, MRE, Chips, Water Bottle, Soda)
+- **World:** snow ground, frosted grass, boarded-up windows, brick foundations. ⏳

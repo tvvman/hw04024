@@ -281,6 +281,14 @@ local function openMenu(item: any, location: Location, at: Vector2)
 			end,
 		})
 	end
+	if own and def and def.category == "Food" then
+		table.insert(options, {
+			text = if (def.thirst or 0) > (def.hunger or 0) then "Drink" else "Eat",
+			run = function()
+				send("Use", item.uid)
+			end,
+		})
+	end
 	if own and def and def.category == "Medical" then
 		table.insert(options, {
 			text = "Use",
@@ -381,6 +389,8 @@ local TILE_COLORS = {
 	Throwable = Color3.fromRGB(34, 44, 38),
 	Medical = Color3.fromRGB(92, 26, 26), -- medical items have a red background (style guide)
 	Fuel = Color3.fromRGB(64, 30, 26),
+	Food = Color3.fromRGB(48, 44, 30),
+	Backpack = Color3.fromRGB(40, 44, 34),
 }
 
 local function makeTile(item: any, location: Location, slot: number?, fill: boolean?): Frame

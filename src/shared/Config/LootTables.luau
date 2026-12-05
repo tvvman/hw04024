@@ -27,6 +27,9 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 3,
 		entries = {
+			{ item = "WaterBottle", weight = 10 },
+			{ item = "CannedBeans", weight = 8 },
+			{ item = "Daypack", weight = 3 },
 			{ item = "M1911", weight = 3 },
 			{ item = "Revolver", weight = 3 },
 			{ item = "DoubleBarrel", weight = 2 },
@@ -49,6 +52,8 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 2,
 		rollsMax = 4,
 		entries = {
+			{ item = "MRE", weight = 12 },
+			{ item = "HikingPack", weight = 3 },
 			{ item = "Suppressor", weight = 4 },
 			{ item = "RedDot", weight = 5 },
 			{ item = "Scope4x", weight = 3 },
@@ -85,6 +90,10 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 0,
 		rollsMax = 2,
 		entries = {
+			{ item = "CannedBeans", weight = 30, countMin = 1, countMax = 2 },
+			{ item = "Chips", weight = 20 },
+			{ item = "WaterBottle", weight = 30 },
+			{ item = "Soda", weight = 20, countMin = 1, countMax = 2 },
 			{ item = "Bottle", weight = 45, countMin = 1, countMax = 3 },
 			{ item = "Bandage", weight = 15, countMin = 1, countMax = 2 },
 			{ item = "Rock", weight = 6, countMin = 1, countMax = 1 },
@@ -97,6 +106,10 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 3,
 		entries = {
+			{ item = "Chips", weight = 20, countMin = 1, countMax = 3 },
+			{ item = "Soda", weight = 20, countMin = 1, countMax = 3 },
+			{ item = "WaterBottle", weight = 18, countMin = 1, countMax = 2 },
+			{ item = "CannedBeans", weight = 14 },
 			{ item = "Ammo45", weight = 8, countMin = 6, countMax = 14 },
 			{ item = "Ammo357", weight = 6, countMin = 6, countMax = 12 },
 			{ item = "Bottle", weight = 30, countMin = 1, countMax = 3 },
@@ -136,6 +149,9 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 1,
 		rollsMax = 2,
 		entries = {
+			{ item = "Daypack", weight = 4 },
+			{ item = "HikingPack", weight = 2 },
+			{ item = "WaterBottle", weight = 8 },
 			{ item = "Scope4x", weight = 2 },
 			{ item = "HuntingRifle", weight = 2 },
 			{ item = "Ammo762", weight = 5, countMin = 5, countMax = 12 },
@@ -196,6 +212,8 @@ local TABLES: { [string]: LootTable } = {
 		rollsMin = 0,
 		rollsMax = 1,
 		entries = {
+			{ item = "Chips", weight = 10 },
+			{ item = "Soda", weight = 10 },
 			{ item = "Bandage", weight = 40, countMin = 1, countMax = 1 },
 			{ item = "Ammo9mm", weight = 30, countMin = 2, countMax = 7 },
 			{ item = "Bottle", weight = 30, countMin = 1, countMax = 1 },

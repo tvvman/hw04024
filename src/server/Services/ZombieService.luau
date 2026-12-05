@@ -61,6 +61,12 @@ type Zombie = {
 }
 
 local ZombieService = {}
+local killedCallbacks: { (Player) -> () } = {}
+
+-- run(player) whenever a player kills a zombie (quests, stats)
+function ZombieService.onKilled(run: (Player) -> ())
+	table.insert(killedCallbacks, run)
+end
 
 local zombies: { Zombie } = {}
 local deathCallbacks: { (Model) -> () } = {}
@@ -486,6 +492,13 @@ function ZombieService.spawn(position: Vector3): Zombie?
 	end
 
 	body.humanoid.Died:Connect(function()
+		local tag = body.humanoid:FindFirstChild("creator")
+		local killer = tag and tag:IsA("ObjectValue") and tag.Value
+		if killer and killer:IsA("Player") then
+			for _, callback in killedCallbacks do
+				task.spawn(callback, killer)
+			end
+		end
 		local index = table.find(zombies, zombie)
 		if index then
 			table.remove(zombies, index)

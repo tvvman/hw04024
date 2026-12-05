@@ -33,6 +33,8 @@ local services = {
 	require(Server.Services.BuildingService),
 	require(Server.Services.SupplyDropService),
 	require(Server.Services.AdminService),
+	require(Server.Services.QuestService),
+	require(Server.Services.SurvivalService),
 }
 
 for _, service in services do

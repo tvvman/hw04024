@@ -8,6 +8,7 @@ local Controllers = script.Parent:WaitForChild("Controllers")
 local controllers = {
 	require(Controllers.CameraController),
 	require(Controllers.HudController),
+	require(Controllers.SurvivalHud),
 	require(Controllers.Hotbar),
 	require(Controllers.WeaponHud),
 	require(Controllers.SeasonController),

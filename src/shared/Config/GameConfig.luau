@@ -41,6 +41,25 @@ local GameConfig = {
 		ProtectionSeconds = 30, -- "PROTECTED" after spawning (ends early when you shoot)
 	},
 
+	-- Hunger & thirst (SurvivalService): minutes from full to empty, x faster when sprinting
+	Survival = {
+		HungerMinutes = 45,
+		ThirstMinutes = 30,
+		SprintMultiplier = 1.6,
+		EmptyDamage = 0.5, -- health per second while starving or dry
+	},
+
+	-- Starter quests (QuestService): the pack you get once for finishing all four
+	Quests = {
+		Reward = {
+			{ id = "M1911", count = 1 },
+			{ id = "Ammo45", count = 21 },
+			{ id = "Bandage", count = 2 },
+			{ id = "WaterBottle", count = 1 },
+			{ id = "CannedBeans", count = 1 },
+		},
+	},
+
 	-- Sprint, crouch and sliding (MovementService decides; studs per second, players walk at 16)
 	Movement = {
 		WalkSpeed = 16,
