@@ -279,33 +279,88 @@ local function radioMast(parent: Instance, x: number, z: number)
 end
 
 local function pineTree(parent: Instance, rng: Random, x: number, z: number)
+	-- a tall, slightly leaning trunk with drooping branch "fans": each layer is three crossed slabs
+	-- tilted down, getting smaller towards the top (reads as a real conifer from afar)
 	local y = groundY(x, z)
-	local scale = rng:NextNumber(0.8, 1.4)
+	local scale = rng:NextNumber(0.85, 1.5)
 	local tree = Instance.new("Model")
 	tree.Name = "Pine"
-	local green = rgb(44, 70, 46):Lerp(rgb(70, 88, 54), rng:NextNumber())
-	part(
+	local green = rgb(38, 62, 42):Lerp(rgb(66, 86, 52), rng:NextNumber())
+	local height = 22 * scale
+	local lean = CFrame.Angles(math.rad(rng:NextNumber(-3, 3)), 0, math.rad(rng:NextNumber(-3, 3)))
+	local base = CFrame.new(x, y - 0.5, z) * lean
+	local trunk = part(
 		tree,
 		"Trunk",
-		Vector3.new(1.2, 7, 1.2) * scale,
-		CFrame.new(x, y + 3.5 * scale - 0.5, z),
-		rgb(82, 62, 46),
+		Vector3.new(height, 1.1 * scale, 1.1 * scale),
+		base * CFrame.new(0, height / 2, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		rgb(78, 58, 42),
 		M.Wood
 	)
-	local layers = { { 7, 4 }, { 5.2, 3.6 }, { 3.4, 3.2 }, { 1.6, 2.4 } }
-	local top = y + 4 * scale
-	for _, layer in layers do
-		local width, height = layer[1] * scale, layer[2] * scale
+	trunk.Shape = Enum.PartType.Cylinder
+	local layers = 5 -- ~22 parts a tree: thousands of trees still stream fine
+	for i = 1, layers do
+		local t = (i - 1) / (layers - 1)
+		local width = (9 - 7 * t) * scale
+		local yAt = (5 + t * (height - 6)) * 1
+		local spin = rng:NextNumber(0, math.pi)
+		for k = 0, 2 do
+			part(
+				tree,
+				"Branches",
+				Vector3.new(width, 0.9 * scale, width * 0.42),
+				base
+					* CFrame.new(0, yAt, 0)
+					* CFrame.Angles(0, spin + k * math.pi / 3, 0)
+					* CFrame.Angles(0, 0, math.rad(rng:NextNumber(-4, 4))),
+				green:Lerp(rgb(30, 46, 34), t * 0.3),
+				M.Grass
+			).CanCollide =
+				false
+		end
+		-- the droop: a lower, wider and darker skirt under each layer
 		part(
 			tree,
-			"Leaves",
-			Vector3.new(width, height, width),
-			CFrame.new(x, top + height / 2, z) * CFrame.Angles(0, rng:NextNumber(0, 1.5), 0),
-			green,
+			"Skirt",
+			Vector3.new(width * 0.75, 1.4 * scale, width * 0.75),
+			base * CFrame.new(0, yAt - 0.9 * scale, 0) * CFrame.Angles(0, spin + 0.5, 0),
+			green:Lerp(rgb(20, 30, 22), 0.35),
 			M.Grass
-		)
-		top += height * 0.8
+		).CanCollide =
+			false
 	end
+	part(tree, "Tip", Vector3.new(0.9, 3 * scale, 0.9), base * CFrame.new(0, height + 1, 0), green, M.Grass).CanCollide =
+		false
+	tree.Parent = parent
+end
+
+-- a bare winter tree: trunk + forked branches (the reference has many of these between the pines)
+local function bareTree(parent: Instance, rng: Random, x: number, z: number)
+	local y = groundY(x, z)
+	local scale = rng:NextNumber(0.8, 1.3)
+	local tree = Instance.new("Model")
+	tree.Name = "BareTree"
+	local bark = rgb(70, 60, 52)
+	local function limb(from: CFrame, length: number, thick: number, depth: number)
+		local p = part(
+			tree,
+			"Branch",
+			Vector3.new(length, thick, thick),
+			from * CFrame.new(0, length / 2, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			bark,
+			M.Wood
+		)
+		p.Shape = Enum.PartType.Cylinder
+		if depth > 0 then
+			local tip = from * CFrame.new(0, length, 0)
+			for _ = 1, 2 + (if depth > 1 then 1 else 0) do
+				local turn = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+					* CFrame.Angles(math.rad(rng:NextNumber(25, 45)), 0, 0)
+				limb(tip * turn, length * rng:NextNumber(0.55, 0.7), thick * 0.6, depth - 1)
+			end
+		end
+	end
+	limb(CFrame.new(x, y - 0.5, z), 9 * scale, 1.0 * scale, 2)
 	tree.Parent = parent
 end
 
@@ -694,7 +749,7 @@ function IslandBuilder.build()
 		end
 	end
 
-	-- forests: blocky pines
+	-- forests: pines mixed with bare winter trees
 	local treeCount = 0
 	for x = -1200, 1200, 30 do
 		for z = -1200, 1200, 30 do
@@ -702,7 +757,11 @@ function IslandBuilder.build()
 			local y, kind = Island.sample(tx, tz)
 			local chance = if kind == "forest" then 0.6 elseif kind == "grass" then 0.025 else 0
 			if y > 1.5 and rng:NextNumber() < chance then
-				pineTree(trees, rng, tx, tz)
+				if rng:NextNumber() < (if kind == "forest" then 0.2 else 0.5) then
+					bareTree(trees, rng, tx, tz)
+				else
+					pineTree(trees, rng, tx, tz)
+				end
 				treeCount += 1
 			end
 		end

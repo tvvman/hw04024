@@ -1469,6 +1469,206 @@ local function decorate(b: Builder)
 		local function across(offset: number): CFrame -- a point on the front / back face
 			return if alongX then cf * CFrame.new(0, 0, offset) else cf * CFrame.new(offset, 0, 0)
 		end
+		local function leg(x: number, z: number, height: number, thick: number, color: Color3)
+			add(
+				"Leg",
+				Vector3.new(thick, height, thick),
+				cf * CFrame.new(x, -size.Y / 2 + height / 2, z),
+				color,
+				M.Wood
+			)
+		end
+		local darker = item.Color:Lerp(Color3.new(0, 0, 0), 0.2)
+		if name == "Chair" then
+			-- the block becomes a seat on four legs
+			local seatY = size.Y / 2 - 0.12
+			item.Size = Vector3.new(size.X, 0.24, size.Z)
+			item.CFrame = b.origin * cf * CFrame.new(0, seatY, 0)
+			for _, o in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+				leg(o[1] * (size.X / 2 - 0.12), o[2] * (size.Z / 2 - 0.12), size.Y - 0.24, 0.18, darker)
+			end
+		elseif name == "Sofa" or name == "Armchair" then
+			-- seat cushions + arm rests
+			local long = if alongX then size.X else size.Z
+			local cushions = if name == "Sofa" then 3 else 1
+			for i = 1, cushions do
+				local at = -long / 2 + 0.4 + (long - 0.8) * (i - 0.5) / cushions
+				local offset = if alongX
+					then CFrame.new(at, size.Y / 2 + 0.15, 0)
+					else CFrame.new(0, size.Y / 2 + 0.15, at)
+				add(
+					"Cushion",
+					if alongX
+						then Vector3.new((long - 0.8) / cushions - 0.08, 0.3, size.Z * 0.9)
+						else Vector3.new(size.X * 0.9, 0.3, (long - 0.8) / cushions - 0.08),
+					cf * offset,
+					item.Color:Lerp(Color3.new(1, 1, 1), 0.06),
+					M.Fabric
+				)
+			end
+			for _, sideSign in { -1, 1 } do
+				local offset = if alongX
+					then CFrame.new(sideSign * (long / 2 - 0.2), size.Y / 2 + 0.45, 0)
+					else CFrame.new(0, size.Y / 2 + 0.45, sideSign * (long / 2 - 0.2))
+				add(
+					"ArmRest",
+					if alongX then Vector3.new(0.4, 0.9, size.Z) else Vector3.new(size.X, 0.9, 0.4),
+					cf * offset,
+					darker,
+					M.Fabric
+				)
+			end
+		elseif name == "Mattress" then
+			-- blanket over most of it + a pillow at one end
+			local long = if alongX then size.X else size.Z
+			add(
+				"Blanket",
+				if alongX
+					then Vector3.new(long * 0.68, 0.12, size.Z + 0.1)
+					else Vector3.new(size.X + 0.1, 0.12, long * 0.68),
+				cf
+					* (
+						if alongX
+							then CFrame.new(long * 0.16, size.Y / 2, 0)
+							else CFrame.new(0, size.Y / 2, long * 0.16)
+					),
+				Color3.fromRGB(70, 84, 110):Lerp(Color3.fromRGB(110, 60, 50), b.rng:NextNumber()),
+				M.Fabric
+			)
+			add(
+				"Pillow",
+				if alongX then Vector3.new(1.0, 0.35, size.Z * 0.7) else Vector3.new(size.X * 0.7, 0.35, 1.0),
+				cf
+					* (
+						if alongX
+							then CFrame.new(-long / 2 + 0.7, size.Y / 2 + 0.15, 0)
+							else CFrame.new(0, size.Y / 2 + 0.15, -long / 2 + 0.7)
+					),
+				Color3.fromRGB(226, 222, 210),
+				M.Fabric
+			)
+		elseif name == "TV" then
+			for _, sideSign in { -1, 1 } do
+				local face = if alongX then size.Z / 2 else size.X / 2
+				add(
+					"Screen",
+					if alongX
+						then Vector3.new(size.X - 0.3, size.Y - 0.3, 0.04)
+						else Vector3.new(0.04, size.Y - 0.3, size.Z - 0.3),
+					across(sideSign * (face + 0.01)),
+					Color3.fromRGB(8, 10, 14),
+					M.Glass
+				)
+			end
+		elseif
+			string.find(name, "Dresser")
+			or name == "Nightstand"
+			or string.find(name, "Filing")
+			or name == "Desk"
+		then
+			-- drawers with handles on both faces
+			local rows = if name == "Desk" then 2 else 3
+			local long = if alongX then size.X else size.Z
+			for sideSign = -1, 1, 2 do
+				local face = if alongX then size.Z / 2 else size.X / 2
+				for row = 1, rows do
+					local y = -size.Y / 2 + size.Y * (row - 0.5) / rows
+					local spot = across(sideSign * (face + 0.03)) * CFrame.new(0, y, 0)
+					add(
+						"Drawer",
+						if alongX
+							then Vector3.new(long - 0.25, size.Y / rows - 0.14, 0.05)
+							else Vector3.new(0.05, size.Y / rows - 0.14, long - 0.25),
+						spot,
+						item.Color:Lerp(Color3.new(1, 1, 1), 0.1),
+						item.Material
+					)
+					add(
+						"Pull",
+						if alongX then Vector3.new(0.5, 0.1, 0.1) else Vector3.new(0.1, 0.1, 0.5),
+						spot
+							* (
+								if alongX
+									then CFrame.new(0, 0, sideSign * 0.06)
+									else CFrame.new(sideSign * 0.06, 0, 0)
+							),
+						Color3.fromRGB(170, 160, 130),
+						M.Metal
+					)
+				end
+			end
+		elseif string.find(name, "Crate") then
+			-- wooden / military crate: frame boards around every face + stencil band
+			for _, dy in { -1, 1 } do
+				add(
+					"CrateBand",
+					Vector3.new(size.X + 0.08, 0.22, size.Z + 0.08),
+					cf * CFrame.new(0, dy * (size.Y / 2 - 0.15), 0),
+					darker,
+					item.Material
+				)
+			end
+			for _, o in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+				add(
+					"CratePost",
+					Vector3.new(0.22, size.Y, 0.22),
+					cf * CFrame.new(o[1] * (size.X / 2 - 0.07), 0, o[2] * (size.Z / 2 - 0.07)),
+					darker,
+					item.Material
+				)
+			end
+			add(
+				"Stencil",
+				Vector3.new(size.X * 0.5, size.Y * 0.18, size.Z + 0.1),
+				cf,
+				Color3.fromRGB(200, 196, 170),
+				M.SmoothPlastic
+			)
+		elseif string.find(name, "Locker") then
+			-- metal locker: vents at the top, a handle, door seam
+			for sideSign = -1, 1, 2 do
+				local face = if alongX then size.Z / 2 else size.X / 2
+				for v = 1, 3 do
+					add(
+						"Vent",
+						if alongX
+							then Vector3.new(size.X * 0.6, 0.06, 0.04)
+							else Vector3.new(0.04, 0.06, size.Z * 0.6),
+						across(sideSign * (face + 0.01)) * CFrame.new(0, size.Y / 2 - 0.4 - v * 0.2, 0),
+						Color3.fromRGB(20, 20, 20),
+						M.Metal
+					)
+				end
+				add(
+					"LockerHandle",
+					Vector3.new(0.12, 0.5, 0.12),
+					across(sideSign * (face + 0.07))
+						* (if alongX then CFrame.new(size.X * 0.3, 0, 0) else CFrame.new(0, 0, size.Z * 0.3)),
+					Color3.fromRGB(150, 150, 150),
+					M.Metal
+				)
+			end
+		elseif name == "Bathtub" then
+			add(
+				"TubWater",
+				Vector3.new(size.X - 0.5, 0.05, size.Z - 0.5),
+				cf * CFrame.new(0, size.Y / 2 + 0.01, 0),
+				Color3.fromRGB(236, 236, 232),
+				M.SmoothPlastic
+			)
+			add(
+				"TubTap",
+				Vector3.new(0.15, 0.5, 0.15),
+				cf
+					* (
+						if alongX
+							then CFrame.new(size.X / 2 - 0.3, size.Y / 2 + 0.25, 0)
+							else CFrame.new(0, size.Y / 2 + 0.25, size.Z / 2 - 0.3)
+					),
+				Color3.fromRGB(170, 170, 174),
+				M.Metal
+			)
+		end
 		if name == "Stove" then
 			for _, o in { { -0.55, -0.5 }, { 0.55, -0.5 }, { -0.55, 0.5 }, { 0.55, 0.5 } } do
 				local burner = add(
