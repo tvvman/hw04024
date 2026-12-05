@@ -357,6 +357,11 @@ function InventoryService.sync(player: Player, openUi: boolean?)
 			return
 		end
 		refreshCapacity(state)
+		local hasRadio = false
+		for _, item in InventoryService.items(player) do
+			hasRadio = hasRadio or item.id == "Radio"
+		end
+		player:SetAttribute("HasRadio", hasRadio) -- the [T] slot on the hotbar lights up
 		updateAmmoAttributes(player, state)
 		refreshTools(player, state)
 		local open = state.openUiNext

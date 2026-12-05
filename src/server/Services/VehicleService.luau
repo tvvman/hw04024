@@ -9,7 +9,7 @@
 
 	Seats: [F] Drive / [F] Ride prompts. Exit: [X] (gamepad B) on the client.
 	Fuel: right-click a Jerry Can in the inventory -> "Refuel nearby vehicle".
-	Spawns: parts tagged "VehicleSpawn" with attribute VehicleType ("Sedan" / "Motorcycle"),
+	Spawns: parts tagged "VehicleSpawn" with attribute VehicleType ("Sedan" / "Pickup" / "Motorcycle"),
 	plus two test vehicles near the spawn in Studio.
 ]]
 
@@ -387,7 +387,7 @@ function VehicleService.start()
 
 	if RunService:IsStudio() and not Workspace:GetAttribute("IslandMap") then
 		-- test vehicles next to the spawn (with some fuel so you can drive right away)
-		for index, vehicleId in { "Sedan", "Motorcycle" } do
+		for index, vehicleId in { "Sedan", "Motorcycle", "Pickup" } do
 			local x = 30 + (index - 1) * 12
 			groundParams.FilterDescendantsInstances = { folder }
 			local result = Workspace:Raycast(Vector3.new(x, 60, 6), Vector3.new(0, -200, 0), groundParams)

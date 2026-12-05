@@ -52,6 +52,30 @@ local VEHICLES: { [string]: VehicleDef } = {
 		noiseRadius = 70,
 	},
 
+	Pickup = {
+		id = "Pickup",
+		displayName = "Pickup Truck",
+		maxSpeed = 62,
+		reverseSpeed = 18,
+		acceleration = 24,
+		brake = 55,
+		steerAngle = 28,
+		grip = 0.85,
+		fuelCapacity = 70,
+		fuelPerSecond = 0.24,
+		wheelRadius = 1.3,
+		suspension = 1.6,
+		wheels = {
+			Vector3.new(-2.8, -0.5, -4.2),
+			Vector3.new(2.8, -0.5, -4.2),
+			Vector3.new(-2.8, -0.5, 4.1),
+			Vector3.new(2.8, -0.5, 4.1),
+		},
+		steerWheels = { 1, 2 },
+		driveWheels = { 1, 2, 3, 4 }, -- 4x4
+		noiseRadius = 85,
+	},
+
 	Motorcycle = {
 		id = "Motorcycle",
 		displayName = "Dirt Bike",

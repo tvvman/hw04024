@@ -336,6 +336,99 @@ local function buildSedan(def: Vehicles.VehicleDef): Model
 	return b.model
 end
 
+-- Pickup: high cab in front, open bed behind with side walls and a tailgate; 2 seats in the cab,
+-- 2 riders in the bed
+local function buildPickup(def: Vehicles.VehicleDef): Model
+	local b = newBuilder("Pickup", Vector3.new(6, 1, 12.4))
+	local paint = PAINTS[rng:NextInteger(1, #PAINTS)]
+	local dark = rgb(26, 26, 27)
+	local glass = rgb(60, 70, 74)
+	b.part("Body", Vector3.new(6.2, 1.5, 13), CFrame.new(0, -0.3, 0), paint, M.Metal)
+	b.part("Hood", Vector3.new(6.0, 0.6, 3.6), CFrame.new(0, 0.75, -4.6), paint, M.Metal)
+	b.part(
+		"Cab",
+		Vector3.new(5.8, 3.0, 4.2),
+		CFrame.new(0, 1.95, -0.9),
+		paint:Lerp(rgb(30, 30, 30), 0.1),
+		M.Metal
+	)
+	local windshield = b.part(
+		"Windshield",
+		Vector3.new(5.4, 2.2, 0.2),
+		CFrame.new(0, 2.0, -3.02) * CFrame.Angles(math.rad(-12), 0, 0),
+		glass,
+		M.Glass
+	)
+	windshield.Transparency = 0.35
+	local back = b.part("BackWindow", Vector3.new(4.6, 1.3, 0.12), CFrame.new(0, 2.4, 1.22), glass, M.Glass)
+	back.Transparency = 0.35
+	for _, x in { -2.92, 2.92 } do
+		b.part("SideWindow", Vector3.new(0.12, 1.4, 3.2), CFrame.new(x, 2.3, -0.9), glass, M.Glass).Transparency =
+			0.35
+		b.part(
+			"BedWall",
+			Vector3.new(0.3, 1.4, 5.6),
+			CFrame.new(x - (if x < 0 then -0.15 else 0.15), 1.15, 3.9),
+			paint,
+			M.Metal
+		)
+		b.part(
+			"Mirror",
+			Vector3.new(0.5, 0.4, 0.3),
+			CFrame.new(x + (if x < 0 then -0.35 else 0.35), 1.9, -2.6),
+			dark,
+			M.Metal
+		).CanCollide =
+			false
+		b.part(
+			"DoorHandle",
+			Vector3.new(0.08, 0.12, 0.5),
+			CFrame.new(x + (if x < 0 then -0.06 else 0.06), 1.0, -0.3),
+			rgb(150, 150, 150),
+			M.Metal
+		).CanCollide =
+			false
+		for _, z in { -4.2, 4.1 } do
+			b.part(
+				"Fender",
+				Vector3.new(0.4, 0.4, 3.0),
+				CFrame.new(x + (if x < 0 then -0.1 else 0.1), 0.45, z),
+				dark,
+				M.Metal
+			).CanCollide =
+				false
+		end
+	end
+	b.part("BedFloor", Vector3.new(5.6, 0.2, 5.6), CFrame.new(0, 0.55, 3.9), rgb(40, 40, 40), M.DiamondPlate)
+	b.part("Tailgate", Vector3.new(5.8, 1.4, 0.3), CFrame.new(0, 1.15, 6.6), paint, M.Metal)
+	b.part("RollBar", Vector3.new(5.6, 0.25, 0.25), CFrame.new(0, 3.5, 1.4), dark, M.Metal).CanCollide = false
+	b.part("Grille", Vector3.new(4.4, 1.0, 0.15), CFrame.new(0, 0.35, -6.45), dark, M.Metal)
+	b.part("BumperFront", Vector3.new(6.4, 0.6, 0.5), CFrame.new(0, -0.65, -6.6), rgb(120, 120, 124), M.Metal)
+	b.part("BumperRear", Vector3.new(6.4, 0.5, 0.4), CFrame.new(0, -0.7, 6.75), dark, M.Metal)
+	headlight(b, CFrame.new(-2.3, 0.4, -6.5), Vector3.new(0.9, 0.6, 0.14))
+	headlight(b, CFrame.new(2.3, 0.4, -6.5), Vector3.new(0.9, 0.6, 0.14))
+	for _, x in { -2.6, 2.6 } do
+		b.part(
+			"Taillight",
+			Vector3.new(0.4, 0.8, 0.14),
+			CFrame.new(x, 1.2, 6.78),
+			rgb(110, 20, 18),
+			M.SmoothPlastic
+		)
+	end
+	b.part("Rust", Vector3.new(0.06, 0.8, 1.8), CFrame.new(3.12, -0.2, 2.5), rgb(90, 52, 30), M.CorrodedMetal).CanCollide =
+		false
+	for index, position in def.wheels do
+		local x = if position.X < 0 then -2.85 else 2.85
+		wheel(b, index, Vector3.new(x, position.Y - def.suspension * 0.5, position.Z), def.wheelRadius, 1.0)
+	end
+	seat(b, "DriverSeat", CFrame.new(-1.3, 0.1, -0.6), true, Vector3.new(1.8, 0.3, 1.8))
+	seat(b, "Passenger1", CFrame.new(1.3, 0.1, -0.6), false, Vector3.new(1.8, 0.3, 1.8))
+	seat(b, "Passenger2", CFrame.new(-1.3, 0.75, 3.6), false, Vector3.new(1.8, 0.3, 1.8))
+	seat(b, "Passenger3", CFrame.new(1.3, 0.75, 3.6), false, Vector3.new(1.8, 0.3, 1.8))
+	return b.model
+end
+
 local function buildMotorcycle(def: Vehicles.VehicleDef): Model
 	local b = newBuilder("Motorcycle", Vector3.new(0.9, 0.6, 3.8))
 	local paint = PAINTS[rng:NextInteger(1, #PAINTS)]
@@ -455,7 +548,10 @@ end
 function VehicleFactory.build(vehicleId: string, groundCFrame: CFrame): Model
 	local def = Vehicles.get(vehicleId)
 	assert(def, "Unknown vehicle " .. vehicleId)
-	local model = if vehicleId == "Motorcycle" then buildMotorcycle(def) else buildSedan(def)
+	local model = if vehicleId == "Motorcycle"
+		then buildMotorcycle(def)
+		elseif vehicleId == "Pickup" then buildPickup(def)
+		else buildSedan(def)
 	model:SetAttribute("VehicleType", vehicleId)
 	dressWithModel(model, vehicleId)
 

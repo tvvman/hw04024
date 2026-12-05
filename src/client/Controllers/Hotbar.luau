@@ -207,7 +207,7 @@ end
 
 local function build(gui: ScreenGui)
 	local size, gap = Layout.HotbarSlot, Layout.HotbarGap
-	local width = SLOT_COUNT * size + (SLOT_COUNT - 1) * gap
+	local width = (SLOT_COUNT + 2) * size + (SLOT_COUNT + 1) * gap + 8 -- + the [T] radio and [M] map slots
 	local bar = Instance.new("Frame")
 	bar.Name = "Hotbar"
 	bar.AnchorPoint = Vector2.new(0.5, 1)
@@ -253,6 +253,48 @@ local function build(gui: ScreenGui)
 		icon.Parent = slotFrame
 
 		slots[index] = { frame = slotFrame, stroke = stroke, name = nameLabel, icon = icon, tool = nil }
+	end
+
+	-- like the reference: two fixed slots at the end, [T] radio (lit when you carry one) and [M] map
+	for k, info in { { "T", "Radio" }, { "M", "Map" } } do
+		local extra = Theme.panel({
+			Name = info[2] .. "Slot",
+			Position = UDim2.fromOffset(SLOT_COUNT * (size + gap) + 8 + (k - 1) * (size + gap), 0),
+			Size = UDim2.fromOffset(size, size),
+		})
+		extra.Parent = bar
+		local key = Theme.label(info[1], 10, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -4, 0, 2),
+			TextColor3 = Colors.Text,
+			ZIndex = 3,
+			Parent = extra,
+		})
+		Theme.stroke(key, Colors.Stroke, 1)
+		if info[2] == "Radio" then
+			ItemIcon.attach(extra, "Radio")
+			local dot = Instance.new("Frame")
+			dot.Size = UDim2.fromOffset(6, 6)
+			dot.Position = UDim2.fromOffset(5, 5)
+			dot.BorderSizePixel = 0
+			dot.Parent = extra
+			Theme.corner(dot)
+			local function refreshRadio()
+				local has = player:GetAttribute("HasRadio") == true
+				dot.BackgroundColor3 = if has then Color3.fromRGB(80, 200, 90) else Color3.fromRGB(70, 70, 70)
+				extra.BackgroundTransparency = if has then Theme.PanelTransparency else 0.7
+			end
+			player:GetAttributeChangedSignal("HasRadio"):Connect(refreshRadio)
+			refreshRadio()
+		else
+			Theme.label("MAP", 12, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.55),
+				FontFace = Theme.Fonts.Bold,
+				TextColor3 = Color3.fromRGB(150, 190, 140),
+				Parent = extra,
+			})
+		end
 	end
 end
 

@@ -554,7 +554,13 @@ function IslandBuilder.build()
 						CFrame.lookAt(position, position + Vector3.new(direction.X, 0, direction.Y))
 							* CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0)
 					)
-					m:SetAttribute("VehicleType", if vehicleIndex % 3 == 0 then "Motorcycle" else "Sedan")
+					m:SetAttribute(
+						"VehicleType",
+						if vehicleIndex % 3 == 0
+							then "Motorcycle"
+							elseif vehicleIndex % 3 == 1 then "Pickup"
+							else "Sedan"
+					)
 				end
 			end
 		end
