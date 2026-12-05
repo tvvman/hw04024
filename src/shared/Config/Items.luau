@@ -468,6 +468,9 @@ local ITEMS: { [string]: ItemDef } = {
 		stack = 1,
 		icon = "",
 		extraSlots = 10,
+		wearSlot = "Back",
+		wearStyle = "Daypack",
+		wearColor = 7,
 	},
 	HikingPack = {
 		id = "HikingPack",
@@ -478,6 +481,9 @@ local ITEMS: { [string]: ItemDef } = {
 		stack = 1,
 		icon = "",
 		extraSlots = 20,
+		wearSlot = "Back",
+		wearStyle = "Hiking Pack",
+		wearColor = 7,
 	},
 	-- ammo
 	Ammo20mm = {

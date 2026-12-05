@@ -2,7 +2,7 @@
 	InventoryController  (docs/STYLE-GUIDE.md section 8: Inventory screen, TAB)
 	Full-screen overlay, world dimmed and blurred behind it. Three columns:
 	  Vicinity   the crate / locker / body you're searching + "Ground" (items lying near you)
-	  Equipment  a preview of your character and the 5 hotbar slots
+	  Equipment  character preview, 2 big gun slots (hotbar 1-2) + hotbar 3-7, Helmet / Vest / Backpack, Hands
 	  Inventory  Direct Storage (used / capacity) + your backpack as its own section; Hands = held item
 
 	Mouse:   drag a tile onto a column / hotbar slot to move it, drag it outside the panels to drop it
@@ -58,7 +58,8 @@ local pocketsTitle: TextLabel
 local bagTitle: TextLabel
 local bagFlow: Frame
 local handsLabel: TextLabel
-local wornFlow: Frame
+local gearSlots: { [string]: Frame } = {}
+local handsBox: Frame
 local pocketsFlow: Frame
 local hotbarSlots: { Frame } = {}
 local viewport: ViewportFrame
@@ -158,6 +159,21 @@ local function flow(parent: Instance, order: number): Frame
 	})
 	list(f, Enum.FillDirection.Horizontal, 0, true)
 	return f
+end
+
+-- empty grid cells after the items, so storage reads as a grid with free space (like the reference)
+local function emptyCells(parent: Instance, count: number, firstOrder: number)
+	for index = 1, math.max(0, count) do
+		local cell = frame({
+			Name = "Empty",
+			LayoutOrder = firstOrder + index,
+			Size = UDim2.fromOffset(CELL, CELL),
+			BackgroundTransparency = 0.55,
+			BackgroundColor3 = Color3.fromRGB(16, 17, 19),
+			Parent = parent,
+		})
+		Theme.stroke(cell, Colors.Stroke, 1)
+	end
 end
 
 local function mousePosition(): Vector2
@@ -286,7 +302,7 @@ local function openMenu(item: any, location: Location, at: Vector2)
 			end,
 		})
 	end
-	if own and def and def.category == "Armour" then
+	if own and def and def.wearSlot then
 		table.insert(options, {
 			text = "Wear",
 			run = function()
@@ -575,18 +591,33 @@ local function render()
 		filled += def and def.size or 1
 		tile.Parent = if hasBag and filled > base then bagFlow else pocketsFlow
 	end
-
-	-- Wearing
-	clear(wornFlow)
-	for index, item in snapshot.worn or {} do
-		local tile = makeTile(item, "Worn")
-		tile.LayoutOrder = index
-		tile.Parent = wornFlow
+	emptyCells(pocketsFlow, base - math.min(pockets.used, base), 10000)
+	if hasBag then
+		emptyCells(bagFlow, (pockets.capacity - base) - math.max(0, pockets.used - base), 10000)
 	end
 
-	-- Hands: what you're holding right now
+	-- Helmet / Vest / Backpack slots: what you wear
+	for _, box in gearSlots do
+		clear(box:FindFirstChild("Item") :: Frame)
+	end
+	for _, item in snapshot.worn or {} do
+		local def = Items.get(item.id)
+		local box = def and def.wearSlot and gearSlots[def.wearSlot]
+		if box then
+			makeTile(item, "Worn", nil, true).Parent = box:FindFirstChild("Item")
+		end
+	end
+
+	-- Hands: the item you're holding right now
+	clear(handsBox:FindFirstChild("Item") :: Frame)
 	local held = player.Character and player.Character:FindFirstChildOfClass("Tool")
-	handsLabel.Text = if held then held.Name else "Empty"
+	local heldUid = held and held:GetAttribute("ItemUid")
+	handsLabel.Text = if held then "" else "Empty"
+	for _, item in snapshot.hotbar do
+		if item and item.uid == heldUid then
+			makeTile(item, "Hotbar", nil, true).Parent = handsBox:FindFirstChild("Item")
+		end
+	end
 
 	-- Looting column
 	clear(lootFlow)
@@ -606,11 +637,15 @@ local function render()
 		end
 	end
 	groundTitle.Text = string.format("Ground (%d)", #snapshot.ground)
+	local groundCells = 0
 	for index, item in snapshot.ground do
 		local tile = makeTile(item, "Ground")
 		tile.LayoutOrder = index
 		tile.Parent = groundFlow
+		local def = Items.get(item.id)
+		groundCells += def and def.size or 1
 	end
+	emptyCells(groundFlow, 8 - groundCells, 10000)
 
 	-- Hotbar slots
 	for slot, slotFrame in hotbarSlots do
@@ -786,6 +821,12 @@ local function finishDrag(at: Vector2)
 			return
 		end
 	end
+	for _, box in gearSlots do
+		if inside(box, at) then
+			send("Use", info.item.uid) -- wear it (the server checks it fits that slot)
+			return
+		end
+	end
 	if inside(pocketsPanel, at) then
 		if info.location ~= "Pockets" then
 			send("Move", info.item.uid, "Pockets")
@@ -913,45 +954,57 @@ local function build()
 	equipmentPanel, equipContent = columnPanel("Equipment", 0.34)
 	viewport = Instance.new("ViewportFrame")
 	viewport.LayoutOrder = 1
-	viewport.Size = UDim2.new(1, 0, 0, 300)
+	viewport.Size = UDim2.new(1, 0, 0, 250)
 	viewport.BackgroundTransparency = 1
 	viewport.Ambient = Color3.fromRGB(150, 150, 150)
 	viewport.LightColor = Color3.fromRGB(230, 230, 225)
 	viewport.Parent = equipContent
-	sectionTitle(equipContent, 2).Text = "Hotbar"
-	local slotRow = frame({ LayoutOrder = 3, Size = UDim2.new(1, 0, 0, CELL + 18), Parent = equipContent })
-	local rowLayout = list(slotRow, Enum.FillDirection.Horizontal, 6)
-	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	for slot = 1, 7 do
-		local slotFrame = Theme.panel({
-			Name = "Slot" .. slot,
-			LayoutOrder = slot,
-			Size = UDim2.fromOffset(CELL, CELL),
-			BackgroundTransparency = 0.5,
-		})
-		slotFrame.Parent = slotRow
-		Theme.label(tostring(slot), 10, {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 1, 2),
-			TextColor3 = Colors.TextDim,
-			Parent = slotFrame,
-		})
-		frame({ Name = "Item", Size = UDim2.fromScale(1, 1), Parent = slotFrame })
-		hotbarSlots[slot] = slotFrame
+	-- like the owner's reference: two big gun slots (hotbar 1 + 2), the other hotbar slots small,
+	-- then Helmet / Vest / Backpack, then what's in your Hands
+	local function slotBox(parent: Instance, order: number, size: UDim2, number: string?): Frame
+		local box = Theme.panel({ LayoutOrder = order, Size = size, BackgroundTransparency = 0.5 })
+		box.Parent = parent
+		if number then
+			local tag = Theme.label(number, 10, {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -4, 0, 3),
+				TextColor3 = Colors.Text,
+				ZIndex = 3,
+				Parent = box,
+			})
+			Theme.stroke(tag, Colors.Stroke, 1)
+		end
+		frame({ Name = "Item", Size = UDim2.fromScale(1, 1), Parent = box })
+		return box
 	end
-	Theme.label("Hotbar: guns, melee, throwables and medical (click to use).", 11, {
-		LayoutOrder = 4,
-		TextColor3 = Colors.TextDim,
-		FontFace = Theme.Fonts.Regular,
-		Parent = equipContent,
-	})
-	sectionTitle(equipContent, 7).Text = "Armour  (right-click armour -> Wear)"
-	wornFlow = flow(equipContent, 8)
+	local bigRow = frame({ LayoutOrder = 2, Size = UDim2.new(1, 0, 0, CELL + 30), Parent = equipContent })
+	list(bigRow, Enum.FillDirection.Horizontal, 6).HorizontalAlignment = Enum.HorizontalAlignment.Center
+	for slot = 1, 2 do
+		hotbarSlots[slot] = slotBox(bigRow, slot, UDim2.new(0.5, -4, 1, 0), tostring(slot))
+	end
+	local smallRow = frame({ LayoutOrder = 3, Size = UDim2.new(1, 0, 0, CELL), Parent = equipContent })
+	list(smallRow, Enum.FillDirection.Horizontal, 6).HorizontalAlignment = Enum.HorizontalAlignment.Center
+	for slot = 3, 7 do
+		hotbarSlots[slot] = slotBox(smallRow, slot, UDim2.fromOffset(CELL, CELL), tostring(slot))
+	end
+	local gearRow = frame({ LayoutOrder = 4, Size = UDim2.new(1, 0, 0, CELL + 16), Parent = equipContent })
+	list(gearRow, Enum.FillDirection.Horizontal, 6).HorizontalAlignment = Enum.HorizontalAlignment.Center
+	for index, gear in { { "Hat", "Helmet" }, { "Vest", "Vest" }, { "Back", "Backpack" } } do
+		local box = slotBox(gearRow, index, UDim2.fromOffset(CELL + 16, CELL + 16))
+		Theme.label(gear[2], 9, {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -3),
+			TextColor3 = Colors.TextDim,
+			Parent = box,
+		})
+		gearSlots[gear[1]] = box
+	end
 	sectionTitle(equipContent, 5).Text = "Hands"
-	handsLabel = Theme.label("Empty", 13, {
-		LayoutOrder = 6,
+	handsBox = slotBox(equipContent, 6, UDim2.new(1, 0, 0, CELL + 30))
+	handsLabel = Theme.label("Empty", 12, {
+		Position = UDim2.fromOffset(8, 6),
 		TextColor3 = Colors.TextDim,
-		Parent = equipContent,
+		Parent = handsBox,
 	})
 
 	-- Inventory

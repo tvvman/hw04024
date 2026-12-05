@@ -89,17 +89,6 @@ local function wornLook(state: State): { [string]: { number } }
 			look[slot] = { style, def.wearColor }
 		end
 	end
-	-- the biggest backpack you carry shows on your back
-	local back, slots = nil, 0
-	for _, item in state.pockets.items do
-		local def = Items.get(item.id)
-		if def and def.category == "Backpack" and (def.extraSlots or 0) > slots then
-			back, slots = item.id, def.extraSlots or 0
-		end
-	end
-	if back then
-		look.Back = { if back == "HikingPack" then 3 else 2, 7 }
-	end
 	return look
 end
 
@@ -242,14 +231,9 @@ end
 
 -- the name of the backpack that gives your extra space (the biggest one), or nil
 local function bagName(state: State): string?
-	local best, bestSlots = nil, 0
-	for _, item in state.pockets.items do
-		local def = Items.get(item.id)
-		if def and def.category == "Backpack" and (def.extraSlots or 0) > bestSlots then
-			best, bestSlots = def.name, def.extraSlots or 0
-		end
-	end
-	return best
+	local bag = state.worn.Back
+	local def = bag and Items.get(bag.id)
+	return def and def.name
 end
 
 local function wornSnapshot(state: State)
@@ -309,14 +293,10 @@ end
 -- Sends the player a fresh copy of their inventory (batched: many changes in one frame = one message).
 -- a backpack in your pockets gives more pocket space (the biggest one counts)
 local function refreshCapacity(state: State)
-	local extra = 0
-	for _, item in state.pockets.items do
-		local def = Items.get(item.id)
-		if def and def.category == "Backpack" then
-			extra = math.max(extra, def.extraSlots or 0)
-		end
-	end
-	state.pockets.capacity = POCKETS_CAPACITY + extra
+	-- the backpack you WEAR (Equipment > Backpack slot) gives the extra space
+	local bag = state.worn.Back
+	local def = bag and Items.get(bag.id)
+	state.pockets.capacity = POCKETS_CAPACITY + (def and def.extraSlots or 0)
 end
 
 function InventoryService.sync(player: Player, openUi: boolean?)
@@ -335,7 +315,6 @@ function InventoryService.sync(player: Player, openUi: boolean?)
 			return
 		end
 		refreshCapacity(state)
-		wornChanged(player, state) -- a backpack picked up / dropped shows on your back
 		updateAmmoAttributes(player, state)
 		refreshTools(player, state)
 		local open = state.openUiNext
@@ -643,6 +622,18 @@ end
 local function takeOff(player: Player, state: State, uid: string): boolean
 	for slot, item in state.worn do
 		if item.uid == uid then
+			if slot == "Back" then
+				-- taking the bag off: everything must fit in your pockets without it
+				local def = Items.get(item.id)
+				if state.pockets:used() + (def and def.size or 1) > POCKETS_CAPACITY then
+					return false
+				end
+				state.worn[slot] = nil
+				refreshCapacity(state)
+				state.pockets:add(item)
+				wornChanged(player, state)
+				return true
+			end
 			if state.pockets:add(item) > 0 then
 				return false -- pockets full
 			end
@@ -661,7 +652,7 @@ local function useItem(player: Player, state: State, uid: string): boolean
 	if not (item and def and humanoid) or (location ~= "Pockets" and location ~= "Hotbar") then
 		return false
 	end
-	if def.category == "Armour" and def.wearSlot then
+	if (def.category == "Armour" or def.category == "Backpack") and def.wearSlot then
 		-- put it on; what you wore in that slot goes back into your pockets (needs the space)
 		detach(state, location :: Location, item, extra)
 		local old = state.worn[def.wearSlot]
@@ -670,6 +661,7 @@ local function useItem(player: Player, state: State, uid: string): boolean
 			return false
 		end
 		state.worn[def.wearSlot] = item
+		refreshCapacity(state)
 		wornChanged(player, state)
 		return true
 	end
