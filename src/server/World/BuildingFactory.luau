@@ -227,6 +227,97 @@ local function wall(
 			if door then
 				door:SetAttribute("StartOpen", b.rng:NextNumber() < 0.5)
 				CollectionService:AddTag(door, "Door")
+				-- details welded to the door so they swing with it: a knob on both sides and,
+				-- on about half the doors, a 4-pane glass window in the upper half (owner's reference)
+				local function onDoor(
+					name: string,
+					size: Vector3,
+					offset: CFrame,
+					c: Color3,
+					mat: Enum.Material
+				)
+					local p = Instance.new("Part")
+					p.Name = name
+					p.Size = size
+					p.CFrame = door.CFrame * offset
+					p.Color = c
+					p.Material = mat
+					p.Anchored = false
+					p.Massless = true
+					p.CanCollide = false
+					p.CanQuery = false
+					p.CanTouch = false
+					local weld = Instance.new("WeldConstraint")
+					weld.Part0 = door
+					weld.Part1 = p
+					weld.Parent = p
+					p.Parent = door
+					return p
+				end
+				local ds = door.Size
+				local wide = if axis == "X" then ds.X else ds.Z
+				local function along(
+					u: number,
+					v: number,
+					w: number
+				): CFrame -- u along the door, v up, w through
+					return if axis == "X" then CFrame.new(u, v, w) else CFrame.new(w, v, u)
+				end
+				local function sized(u: number, v: number, w: number): Vector3
+					return if axis == "X" then Vector3.new(u, v, w) else Vector3.new(w, v, u)
+				end
+				for _, side in { -1, 1 } do
+					onDoor(
+						"Knob",
+						Vector3.new(0.25, 0.25, 0.25),
+						along(wide / 2 - 0.45, -0.2, side * 0.25),
+						rgb(170, 150, 90),
+						M.Metal
+					).Shape =
+						Enum.PartType.Ball
+				end
+				if b.rng:NextNumber() < 0.5 then
+					local paneW, paneH = wide * 0.6, ds.Y * 0.32
+					local centreY = ds.Y * 0.22
+					onDoor(
+						"DoorGlass",
+						sized(paneW, paneH, 0.34),
+						along(0, centreY, 0),
+						rgb(70, 84, 90),
+						M.Glass
+					).Transparency =
+						0.45
+					local trim = rgb(214, 210, 200)
+					onDoor("DoorMuntin", sized(paneW, 0.1, 0.38), along(0, centreY, 0), trim, M.Wood)
+					onDoor("DoorMuntin", sized(0.1, paneH, 0.38), along(0, centreY, 0), trim, M.Wood)
+					for _, v in { -1, 1 } do
+						onDoor(
+							"DoorFrame",
+							sized(paneW + 0.2, 0.12, 0.4),
+							along(0, centreY + v * paneH / 2, 0),
+							trim,
+							M.Wood
+						)
+						onDoor(
+							"DoorFrame",
+							sized(0.12, paneH, 0.4),
+							along(v * paneW / 2, centreY, 0),
+							trim,
+							M.Wood
+						)
+					end
+				else
+					-- solid doors get two raised panels instead
+					for _, v in { -0.22, 0.2 } do
+						onDoor(
+							"DoorPanel",
+							sized(wide * 0.6, ds.Y * 0.3, 0.38),
+							along(0, ds.Y * v, 0),
+							door.Color:Lerp(Color3.new(0, 0, 0), 0.15),
+							M.WoodPlanks
+						)
+					end
+				end
 			end
 		end
 		cursor = a2

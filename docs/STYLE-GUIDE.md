@@ -415,7 +415,7 @@ pixel style instead of the realistic look below. Not yet: prison, warehouse, rai
 - **Interaction:** "[E] Search" small key box next to the object. ✅ E is the interaction key now.
 - **Houses:** white/grey walls, dark wood floors, kitchen with fridge, stove with burners, sink, microwave,
   wall cabinets, a tiled kitchen floor, dining table + chairs, windows with frames and crossbars, doors
-  with glass panes, bookshelves full of books, small wall shelves. ✅ detail pass (burners, oven window, microwave, cabinet doors + knobs, fridge handle, tap, books on every shelf, window crossbars); tiled kitchen floor ✅, door glass ⏳
+  with glass panes, bookshelves full of books, small wall shelves. ✅ detail pass (burners, oven window, microwave, cabinet doors + knobs, fridge handle, tap, books on every shelf, window crossbars); tiled kitchen floor ✅, door glass + panels + knobs ✅
 - **Outside:** snowy suburb, siding houses, wooden power poles with wires along the road, pines,
   sidewalks. Power poles ✅ (every 70 studs along all roads, sagging wires, transformers)
 - Zombies in plaid shirts / camo, arms forward. ✅ (reach pose)
