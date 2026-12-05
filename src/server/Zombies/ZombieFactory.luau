@@ -86,7 +86,27 @@ end
 
 -- Realistic rotten look (style guide section 0): blotchy grey-green skin per body part, torn and
 -- stained clothes of a few kinds of people, sunken eyes, a bloody mouth, a hunched pose.
-local KINDS = { "Civilian", "Civilian", "Civilian", "Worker", "Hiker", "Soldier", "Patient" }
+local KINDS = {
+	"Civilian",
+	"Civilian",
+	"Civilian",
+	"Worker",
+	"Hiker",
+	"Soldier",
+	"Patient",
+	"Police",
+	"Doctor",
+	"Prisoner",
+	"Firefighter",
+	"Farmer",
+	"Office",
+}
+-- how it moves / fights: most are normal "Walkers"; Runners are fast but frail, Brutes big and tough
+local TYPES = {
+	Walker = { speed = 1, health = 1, damage = 1, scale = 1 },
+	Runner = { speed = 1.4, health = 0.7, damage = 0.9, scale = 0.95 },
+	Brute = { speed = 0.8, health = 2.4, damage = 1.6, scale = 1.25 },
+}
 local rgb = Color3.fromRGB
 local ROT =
 	{ rgb(122, 128, 112), rgb(110, 116, 104), rgb(134, 132, 118), rgb(100, 108, 98), rgb(118, 112, 100) }
@@ -134,6 +154,18 @@ local function decorate(model: Model)
 		shirt, pants = rgb(70, 74, 54), rgb(64, 66, 50)
 	elseif kind == "Patient" then
 		shirt, pants = rgb(138, 156, 164), rgb(138, 156, 164)
+	elseif kind == "Police" then
+		shirt, pants = rgb(40, 50, 74), rgb(30, 34, 46)
+	elseif kind == "Doctor" then
+		shirt, pants = rgb(206, 204, 196), rgb(90, 110, 120)
+	elseif kind == "Prisoner" then
+		shirt, pants = rgb(190, 96, 40), rgb(190, 96, 40)
+	elseif kind == "Firefighter" then
+		shirt, pants = rgb(150, 120, 70), rgb(150, 120, 70)
+	elseif kind == "Farmer" then
+		shirt, pants = rgb(130, 50, 40), rgb(60, 80, 110)
+	elseif kind == "Office" then
+		shirt, pants = rgb(36, 38, 44), rgb(36, 38, 44)
 	end
 	local function skinOf(): Color3
 		return skin:Lerp(rgb(80, 90, 70), rng:NextNumber(0, 0.25))
@@ -374,6 +406,124 @@ local function decorate(model: Model)
 			CFrame.new(0, 0, -ts.Z / 2 - 0.12),
 			rgb(60, 64, 48)
 		)
+	elseif kind == "Police" then
+		add(
+			head,
+			"PoliceCap",
+			Vector3.new(hs.X + 0.12, 0.3, hs.Z + 0.12),
+			CFrame.new(0, hs.Y / 2 + 0.08, 0),
+			rgb(30, 34, 46),
+			Enum.Material.SmoothPlastic
+		)
+		add(
+			head,
+			"CapBrim",
+			Vector3.new(hs.X * 0.8, 0.05, 0.35),
+			CFrame.new(0, hs.Y / 2 - 0.04, -hs.Z / 2 - 0.12),
+			rgb(20, 20, 22),
+			Enum.Material.SmoothPlastic
+		)
+		add(
+			upper,
+			"Badge",
+			Vector3.new(0.22, 0.26, 0.04),
+			CFrame.new(-ts.X * 0.25, ts.Y * 0.2, -ts.Z / 2 - 0.03),
+			rgb(190, 160, 70),
+			Enum.Material.Metal
+		)
+		add(
+			lower,
+			"DutyBelt",
+			Vector3.new(lower.Size.X + 0.12, 0.25, lower.Size.Z + 0.12),
+			CFrame.new(0, lower.Size.Y / 2 - 0.12, 0),
+			rgb(20, 20, 20),
+			Enum.Material.Leather
+		)
+	elseif kind == "Doctor" then
+		add(
+			upper,
+			"LabCoat",
+			Vector3.new(ts.X + 0.08, ts.Y + 0.9, ts.Z + 0.08),
+			CFrame.new(0, -0.45, 0),
+			rgb(220, 220, 214)
+		)
+		add(
+			upper,
+			"Stethoscope",
+			Vector3.new(ts.X * 0.5, 0.06, 0.06),
+			CFrame.new(0, ts.Y / 2 - 0.25, -ts.Z / 2 - 0.06),
+			rgb(30, 30, 30),
+			Enum.Material.SmoothPlastic
+		)
+	elseif kind == "Prisoner" then
+		add(
+			upper,
+			"Number",
+			Vector3.new(0.5, 0.18, 0.04),
+			CFrame.new(ts.X * 0.2, ts.Y * 0.2, -ts.Z / 2 - 0.03),
+			rgb(20, 20, 20),
+			Enum.Material.SmoothPlastic
+		)
+	elseif kind == "Firefighter" then
+		add(
+			head,
+			"FireHelmet",
+			Vector3.new(hs.X + 0.3, 0.5, hs.Z + 0.5),
+			CFrame.new(0, hs.Y / 2 + 0.12, 0.1),
+			rgb(150, 30, 26),
+			Enum.Material.SmoothPlastic
+		)
+		for _, y in { -0.35, 0.15 } do
+			add(
+				upper,
+				"ReflectStripe",
+				Vector3.new(ts.X + 0.06, 0.12, ts.Z + 0.06),
+				CFrame.new(0, y, 0),
+				rgb(210, 200, 90),
+				Enum.Material.SmoothPlastic
+			)
+		end
+	elseif kind == "Farmer" then
+		add(
+			head,
+			"StrawHat",
+			Vector3.new(hs.X + 1.0, 0.08, hs.Z + 1.0),
+			CFrame.new(0, hs.Y / 2 + 0.02, 0),
+			rgb(190, 160, 90),
+			Enum.Material.Fabric
+		)
+		add(
+			head,
+			"HatCrown",
+			Vector3.new(hs.X + 0.1, 0.35, hs.Z + 0.1),
+			CFrame.new(0, hs.Y / 2 + 0.2, 0),
+			rgb(190, 160, 90),
+			Enum.Material.Fabric
+		)
+		add(
+			upper,
+			"Overalls",
+			Vector3.new(ts.X * 0.7, ts.Y * 0.6, ts.Z + 0.06),
+			CFrame.new(0, -ts.Y * 0.2, 0),
+			rgb(60, 80, 110)
+		)
+	elseif kind == "Office" then
+		add(
+			upper,
+			"ShirtFront",
+			Vector3.new(ts.X * 0.3, ts.Y * 0.8, 0.04),
+			CFrame.new(0, ts.Y * 0.05, -ts.Z / 2 - 0.02),
+			rgb(200, 200, 196),
+			Enum.Material.SmoothPlastic
+		)
+		add(
+			upper,
+			"Tie",
+			Vector3.new(0.12, ts.Y * 0.65, 0.05),
+			CFrame.new(0, ts.Y * 0.05, -ts.Z / 2 - 0.05),
+			rgb(120, 30, 30),
+			Enum.Material.SmoothPlastic
+		)
 	elseif kind == "Patient" then
 		add(
 			lower,
@@ -395,6 +545,17 @@ local function decorate(model: Model)
 			* CFrame.Angles(math.rad(-rng:NextNumber(5, 15)), 0, math.rad(rng:NextNumber(-12, 12)))
 	end
 	model:SetAttribute("ZombieKind", kind)
+	-- Walker / Runner / Brute (ZombieService reads these to set speed, health and damage)
+	local roll = rng:NextNumber()
+	local typeName = if roll < 0.12 then "Runner" elseif roll < 0.22 then "Brute" else "Walker"
+	local stats = TYPES[typeName]
+	model:SetAttribute("ZombieType", typeName)
+	model:SetAttribute("TypeSpeed", stats.speed)
+	model:SetAttribute("TypeHealth", stats.health)
+	model:SetAttribute("TypeDamage", stats.damage)
+	if stats.scale ~= 1 then
+		model:ScaleTo(stats.scale)
+	end
 end
 
 -- Call once at server start (it takes a moment).

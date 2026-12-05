@@ -471,9 +471,12 @@ function ZombieService.spawn(position: Vector3): Zombie?
 	local zoneName = Island.zoneAt(position.X, position.Z)
 	local zone = GameConfig.Zones[zoneName]
 	body.model:SetAttribute("Zone", zoneName)
-	body.model:SetAttribute("SpeedMult", zone.speed)
-	body.model:SetAttribute("DamageMult", zone.damage)
-	body.humanoid.MaxHealth *= zone.health
+	local function typeStat(name: string): number
+		return (body.model:GetAttribute(name) :: number?) or 1
+	end
+	body.model:SetAttribute("SpeedMult", zone.speed * typeStat("TypeSpeed"))
+	body.model:SetAttribute("DamageMult", zone.damage * typeStat("TypeDamage"))
+	body.humanoid.MaxHealth *= zone.health * typeStat("TypeHealth")
 	body.humanoid.Health = body.humanoid.MaxHealth
 	local now = os.clock()
 	local zombie: Zombie = {
